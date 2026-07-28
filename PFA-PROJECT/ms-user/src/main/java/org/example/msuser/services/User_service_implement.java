@@ -1,0 +1,105 @@
+package org.example.msuser.services;
+
+import org.example.msuser.dto.LoginResponse;
+import org.example.msuser.dto.RegisterRequest;
+import org.example.msuser.dto.UserResetPasswordInfo;
+import org.example.msuser.entities.User;
+import org.example.msuser.repositories.User_repositorie;
+import org.springframework.stereotype.Service;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+
+import java.util.List;
+
+@Service
+public class User_service_implement implements User_service {
+
+    private final User_repositorie user_repositorie;
+
+    public  User_service_implement(User_repositorie user_repositorie) {
+        this.user_repositorie = user_repositorie;
+    }
+
+    @Override
+    public User getUserById(String id) {
+        return user_repositorie.findById(id).orElse(null);
+    }
+
+    @Override
+    public User getUserByEmail(String email) {
+        return user_repositorie.findByEmail(email).orElse(null);
+    }
+
+    @Override
+    public List<User> getAllUsers() {
+        return user_repositorie.findAll();
+    }
+
+    @Override
+    public void deleteUser(String id) {
+        user_repositorie.deleteById(id);
+    }
+
+    @Override
+    public boolean existsByEmail(String email) {
+        return user_repositorie.existsByEmail(email);
+    }
+
+    @Override
+    public User saved(RegisterRequest request) {
+        User user = new User();
+
+        user.setNom(request.getNom());
+        user.setPrenom(request.getPrenom());
+        user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword());
+        user.setNationnalite(request.getNationalite());
+        user.setRole(request.getRole());
+        user.setFaceDescriptor(request.getFaceDescriptor());
+
+        return user_repositorie.save(user);
+    }
+
+    @Override
+    public LoginResponse getUserForLogin(String email) {
+        User user = user_repositorie.findByEmail(email).orElse(null);
+
+        if (user == null) {
+            return null;
+        }
+
+        LoginResponse response = new LoginResponse();
+        response.setId(user.getId());
+        response.setEmail(user.getEmail());
+        response.setPassword(user.getPassword()); // Hash BCrypt
+        response.setRole(user.getRole().name());
+
+        return response;
+    }
+
+    @Override
+    public UserResetPasswordInfo getUserForResetPassword(String email) {
+        User user = user_repositorie.findByEmail(email).orElse(null);
+
+        if (user == null) {
+            return null;
+        }
+
+        UserResetPasswordInfo response = new UserResetPasswordInfo();
+        response.setId(user.getId());
+        response.setEmail(user.getEmail());
+        response.setRole(user.getRole().name());
+        response.setFaceDescriptor(user.getFaceDescriptor());
+
+        return response;
+    }
+
+    @Override
+    public void updatePassword(String email, String newPassword) {
+        User user = user_repositorie.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé avec l'email : " + email));
+
+        user.setPassword(newPassword); // Le mot de passe est déjà haché par ms-authentication
+        user_repositorie.save(user);
+    }
+}
