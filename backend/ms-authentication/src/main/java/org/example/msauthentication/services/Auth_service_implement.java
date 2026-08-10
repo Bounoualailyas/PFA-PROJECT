@@ -108,7 +108,8 @@ public class Auth_service_implement implements Auth_service{
             throw new RuntimeException("Code de vérification invalide ou expiré.");
         }
 
-        String userRole = "ROLE_USER";
+        UserLoginInfo userInfo = userClient.getUserForLogin(request.getEmail());
+        String userRole = "ROLE_" + userInfo.getRole();
 
         String accessToken = jwtService.generateAccessToken(request.getEmail(), userRole);
         String refreshToken = jwtService.generateRefreshToken(request.getEmail());

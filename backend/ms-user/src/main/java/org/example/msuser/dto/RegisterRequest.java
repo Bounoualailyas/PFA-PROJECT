@@ -1,5 +1,6 @@
 package org.example.msuser.dto;
 
+import jakarta.persistence.Column;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Data;
@@ -8,26 +9,68 @@ import org.example.msuser.enums.Role;
 
 @Data
 public class RegisterRequest {
-        @NotBlank
-        private String nom;
+    @NotBlank
+    private String nom;
 
-        @NotBlank
-        private String prenom;
+    @NotBlank
+    private String prenom;
 
-        @Email
-        @NotBlank
-        private String email;
+    @Email
+    @NotBlank
+    private String email;
 
-        @NotBlank
-        private String password;
+    @NotBlank
+    private String password;
 
-        @NotBlank
-        private String nationalite;
+    @NotBlank
+    private String telephoneFixe;
 
-        @NotBlank
-        private Role role;
+    @NotBlank
+    private String telephoneMobile;
 
-        @NotBlank
-        private String faceDescriptor;
+    @NotBlank
+    private String adresse;
 
-    }
+    @NotBlank
+    private Role role;
+
+    @NotBlank
+    private String faceDescriptor;
+
+    @NotBlank
+    private String raisonSociale;
+
+    @NotBlank
+    private String centreRC;
+
+    @NotBlank
+    private String ifu;
+
+    @NotBlank
+    private String numeroEnregistrement;
+
+    @NotBlank
+    private String numeroRC;
+
+    @NotBlank
+    private String codePIN;
+
+    @NotBlank
+    private String taxeProfessionnelle;
+
+    @NotBlank
+    private String numeroFichierDCE;
+
+    @NotBlank
+    private String numeroVoie;
+
+    @NotBlank
+    private String LibelleVoie;
+
+    @NotBlank
+    private String codePostal;
+
+    @NotBlank
+    private String localite;
+
+}

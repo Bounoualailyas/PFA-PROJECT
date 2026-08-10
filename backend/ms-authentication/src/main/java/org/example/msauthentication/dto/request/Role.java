@@ -1,6 +1,7 @@
 package org.example.msauthentication.dto.request;
 
 public enum Role {
-    ADMIN,
-    USER
+    OPERATEUR,
+    AGENT,
+    SUPERVISEUR
 }

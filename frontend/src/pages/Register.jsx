@@ -1,6 +1,8 @@
-{/*cette page est pour l'inscription, et se fait via deux etape : 
+{
+  /*cette page est pour l'inscription, et se fait via deux etape : 
   1.le remplissage des info indiqué dans le formulaire et bien apres que le client va appyer sur le button s'inscrire un code de verification envoyé vers l'email du client 
-  2. le client doit saisir le code qu'il a reçus pour avoir un compte sinon le compte ne va pas être crée */}
+  2. le client doit saisir le code qu'il a reçus pour avoir un compte sinon le compte ne va pas être crée */
+}
 import React, { useState, useEffect, useRef } from "react";
 import { authService } from "../services/authService";
 import MonImageFond from "../assets/bg-auth.jpg";
@@ -20,9 +22,24 @@ function Register() {
     prenom: "",
     email: "",
     password: "",
-    nationalite: "",
-    role: "USER",
+    telephoneFixe: "",
+    telephoneMobile: "",
+    adresse: "",
+    role: "OPERATEUR",
     faceDescriptor: null,
+    //Infos Operateur
+    raisonSociale: "",
+    centreRC: "",
+    ifu: "",
+    numeroEnregistrement: "",
+    numeroRC: "",
+    codePIN: "",
+    taxeProfessionnelle: "",
+    numeroFichierDCE: "",
+    numeroVoie: "",
+    libelleVoie: "",
+    codePostal: "",
+    localite: "",
   });
 
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -32,7 +49,8 @@ function Register() {
   const [error, setError] = useState("");
   const navigate = useNavigate();
   const [isCompleted, setIsCompleted] = useState(false);
-  const passwordRegex =/^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{10,20}$/;
+  const passwordRegex =
+    /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{10,20}$/;
   const [showCamera, setShowCamera] = useState(false);
   const [isModelsLoaded, setIsModelsLoaded] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
@@ -79,15 +97,18 @@ function Register() {
         setCode("");
       }, 300000);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Une erreur est survenue lors de l'inscription.",
-      );
+  
+  if (err.response?.status === 500) {
+    setError("Une erreur technique est survenue. Veuillez contacter l'administrateur.");
+  } else {
+    setError(err.response?.data?.message || "Une erreur est survenue lors de l'envoi du code.");
+  }
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
     }
   };
+
   // 1. Ouvrir la caméra et charger les modèles IA s'ils ne sont pas encore chargés
   const openCamera = async () => {
     setError("");
@@ -197,7 +218,11 @@ function Register() {
       );
       setIsCompleted(true);
     } catch (err) {
-      setError(err.response?.data?.message || "Code invalide ou expiré.");
+  if (err.response?.status === 500) {
+    setError("Une erreur serveur est survenue lors de la création de votre compte. Veuillez réessayer plus tard.");
+  } else {
+    setError(err.response?.data?.message || "Code invalide ou expiré.");
+  }
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
@@ -274,21 +299,37 @@ function Register() {
               </div>
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Pays de résidence</label>
-                <select
-                  name="nationalite"
-                  value={formData.nationalite}
+                <label style={styles.label}>Téléphone Fix</label>
+                <input
+                  type="text"
+                  name="telephoneFixe" 
+                  value={formData.telephoneFixe}
                   onChange={handleInputChange}
                   required
-                  style={styles.selectInput}
-                >
-                  <option value="">-- Sélectionnez votre nationalité --</option>
-                  {PAYS_LIST.map((pays, index) => (
-                    <option key={index} value={pays}>
-                      {pays}
-                    </option>
-                  ))}
-                </select>
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Téléphone Mobile</label>
+                <input
+                  type="text"
+                  name="telephoneMobile" 
+                  value={formData.telephoneMobile}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Adresse</label>
+                <input
+                  type="text"
+                  name="adresse" 
+                  value={formData.adresse}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
               </div>
 
               <div style={styles.inputGroup}>
@@ -402,6 +443,146 @@ function Register() {
                   </span>
                 )}
               </div>
+              
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Raison sociale</label>
+                <input
+                  type="text"
+                  name="raisonSociale" 
+                  value={formData.raisonSociale}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Centre RC</label>
+                <input
+                  type="text"
+                  name="centreRC" 
+                  value={formData.centreRC}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>IFU</label>
+                <input
+                  type="text"
+                  name="ifu" 
+                  value={formData.ifu}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>N° d'Enregistrement</label>
+                <input
+                  type="text"
+                  name="numeroEnregistrement" 
+                  value={formData.numeroEnregistrement}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>N° RC</label>
+                <input
+                  type="text"
+                  name="numeroRC" 
+                  value={formData.numeroRC}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Code PIN</label>
+                <input
+                  type="text"
+                  name="codePIN" 
+                  value={formData.codePIN}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Taxe Professionnelle</label>
+                <input
+                  type="text"
+                  name="taxeProfessionnelle" 
+                  value={formData.taxeProfessionnelle}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>N° Fichier DCE</label>
+                <input
+                  type="text"
+                  name="numeroFichierDCE" 
+                  value={formData.numeroFichierDCE}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>N° Voie</label>
+                <input
+                  type="text"
+                  name="numeroVoie" 
+                  value={formData.numeroVoie}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Libellé Voie</label>
+                <input
+                  type="text"
+                  name="libelleVoie" 
+                  value={formData.libelleVoie}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Code Postal</label>
+                <input
+                  type="text"
+                  name="codePostal" 
+                  value={formData.codePostal}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Localité</label>
+                <input
+                  type="text"
+                  name="localite" 
+                  value={formData.localite}
+                  onChange={handleInputChange}
+                  required
+                  style={styles.input}
+                />
+              </div>
+              
 
               <button
                 type="submit"

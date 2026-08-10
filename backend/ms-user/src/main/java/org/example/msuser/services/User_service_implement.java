@@ -49,13 +49,30 @@ public class User_service_implement implements User_service {
     public User saved(RegisterRequest request) {
         User user = new User();
 
+        // Infos communes
         user.setNom(request.getNom());
         user.setPrenom(request.getPrenom());
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
-        user.setNationnalite(request.getNationalite());
+        user.setTelephoneFixe(request.getTelephoneFixe());
+        user.setTelephoneMobile(request.getTelephoneMobile());
+        user.setAdresse(request.getAdresse());
         user.setRole(request.getRole());
         user.setFaceDescriptor(request.getFaceDescriptor());
+
+        // Infos Opérateur Économique
+        user.setRaisonSociale(request.getRaisonSociale());
+        user.setCentreRC(request.getCentreRC());
+        user.setIfu(request.getIfu());
+        user.setNumeroEnregistrement(request.getNumeroEnregistrement());
+        user.setNumeroRC(request.getNumeroRC());
+        user.setCodePIN(request.getCodePIN());
+        user.setTaxeProfessionnelle(request.getTaxeProfessionnelle());
+        user.setNumeroFichierDCE(request.getNumeroFichierDCE());
+        user.setNumeroVoie(request.getNumeroVoie());
+        user.setLibelleVoie(request.getLibelleVoie());
+        user.setCodePostal(request.getCodePostal());
+        user.setLocalite(request.getLocalite());
 
         return user_repositorie.save(user);
     }
@@ -71,7 +88,7 @@ public class User_service_implement implements User_service {
         LoginResponse response = new LoginResponse();
         response.setId(user.getId());
         response.setEmail(user.getEmail());
-        response.setPassword(user.getPassword()); // Hash BCrypt
+        response.setPassword(user.getPassword());
         response.setRole(user.getRole().name());
 
         return response;

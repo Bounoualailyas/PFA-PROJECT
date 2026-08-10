@@ -15,5 +15,5 @@ public class LoginRequest {
     private String password;
 
     @NotNull
-    private Role role; // Le rôle envoyé par le Front-end (ex: USER ou ADMIN)
+    private Role role;
 }

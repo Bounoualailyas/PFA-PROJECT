@@ -6,6 +6,6 @@ import lombok.Data;
 public class LoginResponse {
     private String id;
     private String email;
-    private String password; // Requis pour la vérification côté Auth
+    private String password;
     private String role;
 }

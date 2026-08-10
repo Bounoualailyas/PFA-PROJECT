@@ -22,7 +22,7 @@ function Login() {
   const [credentials, setCredentials] = useState({
     email: "",
     password: "",
-    role: "USER",
+    role: "OPERATEUR",
   });
   const [otpData, setOtpData] = useState({ email: "", code: "" });
   const [step, setStep] = useState(1);
@@ -48,9 +48,13 @@ function Login() {
       setOtpData({ ...otpData, email: credentials.email });
       setStep(2);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Email ou mot de passe incorrect.",
-      );
+  if (err.response?.status === 500) {
+    setError("Une erreur technique est survenue. Veuillez réessayer plus tard.");
+  } else {
+    setError(
+      err.response?.data?.message || "Email ou mot de passe incorrect."
+    );
+  } 
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
@@ -66,12 +70,17 @@ function Login() {
     try {
       const res = await authService.confirmLogin(otpData);
       setMessage("Connexion réussie ! Redirection...");
-      setStep(3);
+      setTimeout(() => {
+        navigate("/profile"); // Remplacez "/profile" par votre route exacte
+      }, 1500);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Code de vérification invalide ou expiré.",
-      );
+  if (err.response?.status === 500) {
+    setError("Une erreur serveur est survenue lors de la vérification. Veuillez réessayer plus tard.");
+  } else {
+    setError(
+      err.response?.data?.message || "Code de vérification invalide ou expiré."
+    );
+  }
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
