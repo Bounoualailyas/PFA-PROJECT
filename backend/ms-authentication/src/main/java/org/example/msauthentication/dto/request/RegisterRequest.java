@@ -29,7 +29,7 @@ public class RegisterRequest {
     @NotBlank
     private String adresse;
 
-    @NotBlank
+    @NotNull
     private Role role;
 
     @NotBlank

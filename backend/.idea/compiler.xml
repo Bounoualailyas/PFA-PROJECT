@@ -3,6 +3,13 @@
   <component name="CompilerConfiguration">
     <annotationProcessing>
       <profile default="true" name="Default" enabled="true" />
+      <profile name="Maven default annotation processors profile" enabled="true">
+        <sourceOutputDir name="target/generated-sources/annotations" />
+        <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
+        <outputRelativeToContentRoot value="true" />
+        <module name="ms-discovery" />
+        <module name="ms-gatway" />
+      </profile>
       <profile name="Annotation profile for ms-user" enabled="true">
         <sourceOutputDir name="target/generated-sources/annotations" />
         <sourceTestOutputDir name="target/generated-test-sources/test-annotations" />
@@ -16,12 +23,16 @@
     </annotationProcessing>
     <bytecodeTargetLevel>
       <module name="ms-authentification" target="21" />
+      <module name="ms-gateway" target="21" />
     </bytecodeTargetLevel>
   </component>
   <component name="JavacSettings">
     <option name="ADDITIONAL_OPTIONS_OVERRIDE">
       <module name="ms-authentication" options="-parameters" />
       <module name="ms-authentification" options="-parameters" />
+      <module name="ms-discovery" options="-parameters" />
+      <module name="ms-gateway" options="-parameters" />
+      <module name="ms-gatway" options="-parameters" />
       <module name="ms-user" options="-parameters" />
     </option>
   </component>

@@ -17,6 +17,13 @@
   }
 }
 
+main, .main-content, .content-container {
+  width: 100% !important;
+  max-width: 100% !important; /* 👈 Supprime la limite de largeur */
+  margin: 0 !important;
+  box-sizing: border-box;
+}
+
 .hero {
   position: relative;
 

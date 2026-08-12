@@ -15,7 +15,6 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/auth")
-@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true") // Remplace 3000 par le port de ton Front (React, Angular, etc.)
 public class Auth_controller {
 
     private final Auth_service_implement authService;

@@ -7,6 +7,9 @@
         <option value="$PROJECT_DIR$/ms-user/pom.xml" />
         <option value="$PROJECT_DIR$/ms-authentification/pom.xml" />
         <option value="$PROJECT_DIR$/ms-authentication/pom.xml" />
+        <option value="$PROJECT_DIR$/ms-discovery/pom.xml" />
+        <option value="$PROJECT_DIR$/ms-gateway/pom.xml" />
+        <option value="$PROJECT_DIR$/ms-gatway/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">

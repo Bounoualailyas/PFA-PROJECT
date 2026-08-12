@@ -3,6 +3,9 @@
   <component name="Encoding">
     <file url="file://$PROJECT_DIR$/ms-authentication/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ms-authentification/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ms-discovery/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ms-gateway/src/main/java" charset="UTF-8" />
+    <file url="file://$PROJECT_DIR$/ms-gatway/src/main/java" charset="UTF-8" />
     <file url="file://$PROJECT_DIR$/ms-user/src/main/java" charset="UTF-8" />
   </component>
 </project>

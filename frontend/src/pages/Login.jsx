@@ -1,7 +1,9 @@
-{/*ce fichier est pour login via deux etapes :
+{
+  /*ce fichier est pour login via deux etapes :
   1- saisir l'email et le mot de passe.
   2- sasir le code de verification 
-  aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */}
+  aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */
+}
 
 import React, { useState, useEffect } from "react";
 import { authService } from "../services/authService";
@@ -48,13 +50,12 @@ function Login() {
       setOtpData({ ...otpData, email: credentials.email });
       setStep(2);
     } catch (err) {
-  if (err.response?.status === 500) {
-    setError("Une erreur technique est survenue. Veuillez réessayer plus tard.");
-  } else {
-    setError(
-      err.response?.data?.message || "Email ou mot de passe incorrect."
-    );
-  } 
+      console.error("Erreur startLogin :", err.response?.data);
+    
+    // Récupère le message d'erreur précis renvoyé par le backend
+    const backendMessage = err.response?.data?.message || err.response?.data;
+    setError(typeof backendMessage === "string" ? backendMessage : "Email ou mot de passe incorrect.");
+      
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
@@ -62,30 +63,40 @@ function Login() {
   };
 
   const handleConfirmLogin = async (e) => {
-    e.preventDefault();
-    setError("");
-    setMessage("");
-    // 🟢 ACTIVER LE CHARGEMENT
-    setIsLoading(true);
-    try {
-      const res = await authService.confirmLogin(otpData);
-      setMessage("Connexion réussie ! Redirection...");
-      setTimeout(() => {
-        navigate("/profile"); // Remplacez "/profile" par votre route exacte
-      }, 1500);
-    } catch (err) {
-  if (err.response?.status === 500) {
-    setError("Une erreur serveur est survenue lors de la vérification. Veuillez réessayer plus tard.");
-  } else {
-    setError(
-      err.response?.data?.message || "Code de vérification invalide ou expiré."
-    );
-  }
-    } finally {
-      // 🟢 DÉSACTIVER LE CHARGEMENT
-      setIsLoading(false);
+  e.preventDefault();
+  setError("");
+  setMessage("");
+  setIsLoading(true);
+
+  try {
+    const res = await authService.confirmLogin(otpData);
+    
+    // 🟢 Extraire 'data' si authService retourne la réponse Axios brute
+    const data = res.data || res;
+
+    if (data.accessToken) {
+      sessionStorage.setItem("accessToken", data.accessToken);
+      sessionStorage.setItem("refreshToken", data.refreshToken);
+      sessionStorage.setItem("userEmail", data.email);
+      sessionStorage.setItem("userRole", data.role);
+    } else {
+      console.error("Structure de la réponse inattendue:", res);
     }
-  };
+
+    setMessage("Connexion réussie ! Redirection...");
+    setTimeout(() => {
+      navigate("/profile"); 
+    }, 1500);
+  } catch (err) {
+    if (err.response?.status === 500) {
+      setError("Une erreur serveur est survenue lors de la vérification.");
+    } else {
+      setError(err.response?.data?.message || "Code de vérification invalide ou expiré.");
+    }
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   if (step === 3) {
     return (

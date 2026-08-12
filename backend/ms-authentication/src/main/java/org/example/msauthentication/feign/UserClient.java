@@ -6,7 +6,7 @@ import org.example.msauthentication.dto.response.UserResetPasswordInfo;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
-@FeignClient(name = "user-client", url = "http://localhost:8080")
+@FeignClient(name = "ms-user")
 public interface UserClient {
 
     @GetMapping("/users/exists")

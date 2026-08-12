@@ -27,6 +27,7 @@ public class GlobalExceptionHandler {
             if (message.contains("utilisé")) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(new MessageResponse(message));
             }
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new MessageResponse(message));
         }
 
         return ResponseEntity
