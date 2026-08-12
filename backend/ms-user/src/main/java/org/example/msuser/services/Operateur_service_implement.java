@@ -19,10 +19,10 @@ public class Operateur_service_implement implements Operateur_service {
         User user = user_repositorie.findByEmail(email)
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
 
-        // Convertit le rôle en chaîne de caractères sécurisée (pour éviter les NullPointerException)
+
         String userRoleStr = (user.getRole() != null) ? user.getRole().toString().trim().toUpperCase() : "";
 
-// Vérifie tous les formats possibles : "OPERATEUR", "ROLE_OPERATEUR", "0", ou si c'est un Enum
+
         boolean isOperateur = "OPERATEUR".equalsIgnoreCase(userRoleStr)
                 || "ROLE_OPERATEUR".equalsIgnoreCase(userRoleStr)
                 || "0".equals(userRoleStr)
