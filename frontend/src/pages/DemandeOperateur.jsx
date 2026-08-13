@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download, Pencil, Search, RotateCcw } from 'lucide-react';
+import {
+  Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2,
+  Download, Pencil, Search, RotateCcw, FileText, CheckCircle2, AlertCircle
+} from 'lucide-react';
 
 export const PAYS_LIST = [
   "Maroc", "Afghanistan", "Afrique du Sud", "Albanie", "Algérie", "Allemagne", "Andorre", "Angola",
@@ -39,7 +42,6 @@ const DemandeOperateur = () => {
   const [editingNumeroDfd, setEditingNumeroDfd] = useState(null);
   const [selectedDemande, setSelectedDemande] = useState(null);
 
-  // État des critères de recherche
   const initialSearchState = {
     numeroDfd: '',
     categorie: '',
@@ -107,7 +109,6 @@ const DemandeOperateur = () => {
     }
   };
 
-  // Traitement du filtrage
   const handleSearch = (e) => {
     if (e) e.preventDefault();
     let resultats = [...demandes];
@@ -330,30 +331,33 @@ const DemandeOperateur = () => {
       {/* Header */}
       <div style={styles.header}>
         <div>
-          <h2 style={styles.mainTitle}>Gestion des demandes</h2>
-          <span style={styles.breadcrumb}>Accueil &gt; Gestion des demandes</span>
+          <h2 style={styles.mainTitle}>Gestion des Demandes de Franchise</h2>
+          <span style={styles.breadcrumb}>Espace Opérateur &gt; Liste et Suivi</span>
         </div>
         <button style={styles.btnPrimaryHeader} onClick={handleToggleForm}>
-          <Plus size={18} /> {showForm ? 'Fermer' : '+ Ajouter'}
+          <Plus size={18} /> {showForm ? 'Fermer le Formulaire' : 'Nouvelle Demande'}
         </button>
       </div>
 
       {message && (
         <div style={message.type === 'success' ? styles.alertSuccess : styles.alertError}>
-          {message.text}
+          {message.type === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+          <span>{message.text}</span>
         </div>
       )}
 
-      {/* Barre de Recherche (Paramètres de Recherche) */}
+      {/* Barre de Recherche */}
       <div style={styles.searchCard}>
-        <h3 style={styles.searchCardTitle}>Paramètres de recherche</h3>
+        <h3 style={styles.searchCardTitle}>
+          <Search size={18} style={{ color: '#1E3A8A' }} /> Filtres de recherche
+        </h3>
         <form onSubmit={handleSearch}>
           <div style={styles.searchGrid}>
             <div style={styles.inputGroup}>
               <label style={styles.label}>N° DFD</label>
               <input
                 type="text"
-                placeholder="Ex: 2020300..."
+                placeholder="Ex: DFD-12345..."
                 value={searchParams.numeroDfd}
                 onChange={(e) => setSearchParams({ ...searchParams, numeroDfd: e.target.value })}
                 style={styles.input}
@@ -385,7 +389,7 @@ const DemandeOperateur = () => {
                 style={styles.select}
               >
                 <option value="">Tous les états</option>
-                <option value="NOUVEAU">Nouveau</option>
+                <option value="NOUVEAU">Nouveau (Brouillon)</option>
                 <option value="SOUMISE_MCE">Soumise pour visa MCE</option>
                 <option value="VALIDE">Validé</option>
               </select>
@@ -413,22 +417,19 @@ const DemandeOperateur = () => {
 
             <div style={styles.inputGroup}>
               <label style={styles.label}>Nomenclature douanière</label>
-              <div style={styles.inputIconWrapper}>
-                <input
-                  type="text"
-                  placeholder="Code SH..."
-                  value={searchParams.nomenclatureDouaniere}
-                  onChange={(e) => setSearchParams({ ...searchParams, nomenclatureDouaniere: e.target.value })}
-                  style={styles.input}
-                />
-                <Search size={16} style={styles.searchIconInside} />
-              </div>
+              <input
+                type="text"
+                placeholder="Code SH..."
+                value={searchParams.nomenclatureDouaniere}
+                onChange={(e) => setSearchParams({ ...searchParams, nomenclatureDouaniere: e.target.value })}
+                style={styles.input}
+              />
             </div>
           </div>
 
           <div style={styles.searchActions}>
             <button type="button" onClick={handleResetSearch} style={styles.btnReset}>
-              <RotateCcw size={16} /> Effacer
+              <RotateCcw size={16} /> Réinitialiser
             </button>
             <button type="submit" style={styles.btnSearch}>
               <Search size={16} /> Rechercher
@@ -441,7 +442,7 @@ const DemandeOperateur = () => {
       {showForm && (
         <form style={styles.formCard} onSubmit={handleSubmitBrouillon}>
           <h3 style={styles.formTitle}>
-            {editingNumeroDfd ? `Modifier le brouillon (${editingNumeroDfd})` : 'Créer une demande (Brouillon)'}
+            {editingNumeroDfd ? `Modification du brouillon (${editingNumeroDfd})` : 'Saisie d\'une nouvelle demande'}
           </h3>
 
           <div style={styles.grid}>
@@ -473,7 +474,7 @@ const DemandeOperateur = () => {
               <label style={styles.label}>Expéditeur</label>
               <input
                 type="text"
-                placeholder="Nom de l'expéditeur"
+                placeholder="Nom ou Raison sociale"
                 value={formData.expediteur}
                 onChange={(e) => setFormData({ ...formData, expediteur: e.target.value })}
                 style={styles.input}
@@ -495,7 +496,7 @@ const DemandeOperateur = () => {
               <label style={styles.label}>Devise</label>
               <input
                 type="text"
-                placeholder="ex: MAD, EUR, USD"
+                placeholder="MAD, EUR, USD..."
                 value={formData.devise}
                 onChange={(e) => setFormData({ ...formData, devise: e.target.value })}
                 style={styles.input}
@@ -506,7 +507,7 @@ const DemandeOperateur = () => {
               <label style={styles.label}>N° Titre de Change</label>
               <input
                 type="text"
-                placeholder="Référence titre de change"
+                placeholder="Référence bancaire"
                 value={formData.numeroTitreDeChange}
                 onChange={(e) => setFormData({ ...formData, numeroTitreDeChange: e.target.value })}
                 style={styles.input}
@@ -516,7 +517,7 @@ const DemandeOperateur = () => {
 
           {/* Section Marchandises */}
           <div style={styles.sectionBlock}>
-            <h4 style={styles.sectionTitle}><Package size={18} /> Ajout de Marchandise</h4>
+            <h4 style={styles.sectionTitle}><Package size={18} /> Liste des marchandises</h4>
             <div style={styles.grid}>
               <div style={styles.inputGroup}>
                 <label style={styles.label}>Nomenclature Douanière</label>
@@ -533,7 +534,7 @@ const DemandeOperateur = () => {
                 <label style={styles.label}>Désignation Commerciale</label>
                 <input
                   type="text"
-                  placeholder="Nom du produit"
+                  placeholder="Nom ou description"
                   value={marchandise.designationCommerciale}
                   onChange={(e) => setMarchandise({ ...marchandise, designationCommerciale: e.target.value })}
                   style={styles.input}
@@ -544,7 +545,7 @@ const DemandeOperateur = () => {
                 <label style={styles.label}>Poids Net (KG)</label>
                 <input
                   type="number"
-                  placeholder="Ex: 1500"
+                  placeholder="Ex: 1000"
                   value={marchandise.poidsNet}
                   onChange={(e) => setMarchandise({ ...marchandise, poidsNet: e.target.value })}
                   style={styles.input}
@@ -563,7 +564,7 @@ const DemandeOperateur = () => {
               </div>
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Pays de Provenance</label>
+                <label style={styles.label}>Pays Provenance</label>
                 <select
                   value={marchandise.paysProvenance}
                   onChange={(e) => setMarchandise({ ...marchandise, paysProvenance: e.target.value })}
@@ -589,7 +590,7 @@ const DemandeOperateur = () => {
               </div>
             </div>
 
-            <button type="button" onClick={handleAddMarchandise} style={{ ...styles.btnAdd, marginTop: '1rem' }}>
+            <button type="button" onClick={handleAddMarchandise} style={styles.btnAddItem}>
               + Ajouter la marchandise
             </button>
 
@@ -597,8 +598,8 @@ const DemandeOperateur = () => {
               <ul style={styles.itemList}>
                 {formData.marchandises.map((m, idx) => (
                   <li key={idx} style={styles.itemRow}>
-                    <span>
-                      <strong>{m.designationCommerciale}</strong> ({m.poidsNet} KG) - {m.montantFob} {formData.devise} [Origine: {m.paysOrigine}]
+                    <span style={{ fontSize: '0.875rem' }}>
+                      <strong>{m.designationCommerciale}</strong> | SH: {m.nomenclatureDouniere || '-'} | {m.poidsNet} KG - {m.montantFob} {formData.devise} (Origine: {m.paysOrigine})
                     </span>
                     <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveMarchandise(idx)}>
                       <Trash2 size={16} />
@@ -611,10 +612,10 @@ const DemandeOperateur = () => {
 
           {/* Section Documents */}
           <div style={styles.sectionBlock}>
-            <h4 style={styles.sectionTitle}><Paperclip size={18} /> Documents Joints</h4>
+            <h4 style={styles.sectionTitle}><Paperclip size={18} /> Pièces jointes</h4>
             <div style={styles.grid}>
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Nom du Fichier</label>
+                <label style={styles.label}>Nom du fichier</label>
                 <input
                   type="text"
                   placeholder="ex: Facture_2026.pdf"
@@ -628,7 +629,7 @@ const DemandeOperateur = () => {
                 <label style={styles.label}>Type de Document</label>
                 <input
                   type="text"
-                  placeholder="ex: Facture, Certificat, BL..."
+                  placeholder="ex: Facture, Certificat..."
                   value={doc.typeDocument}
                   onChange={(e) => setDoc({ ...doc, typeDocument: e.target.value })}
                   style={styles.input}
@@ -636,7 +637,7 @@ const DemandeOperateur = () => {
               </div>
             </div>
 
-            <button type="button" onClick={handleAddDocument} style={{ ...styles.btnAdd, marginTop: '1rem' }}>
+            <button type="button" onClick={handleAddDocument} style={styles.btnAddItem}>
               + Ajouter le document
             </button>
 
@@ -644,7 +645,9 @@ const DemandeOperateur = () => {
               <ul style={styles.itemList}>
                 {formData.documents.map((d, idx) => (
                   <li key={idx} style={styles.itemRow}>
-                    <span><strong>{d.nomFichier}</strong> ({d.typeDocument})</span>
+                    <span style={{ fontSize: '0.875rem' }}>
+                      <strong>{d.nomFichier}</strong> ({d.typeDocument})
+                    </span>
                     <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveDocument(idx)}>
                       <Trash2 size={16} />
                     </button>
@@ -654,15 +657,15 @@ const DemandeOperateur = () => {
             )}
           </div>
 
-          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
-            <button type="submit" style={styles.btnPrimary} disabled={loading}>
-              {loading ? 'Enregistrement...' : editingNumeroDfd ? 'Mettre à jour le Brouillon' : 'Enregistrer le Brouillon'}
-            </button>
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem', justifyContent: 'flex-end' }}>
             {editingNumeroDfd && (
               <button type="button" style={styles.btnSecondary} onClick={resetForm}>
-                Annuler l'édition
+                Annuler
               </button>
             )}
+            <button type="submit" style={styles.btnPrimary} disabled={loading}>
+              {loading ? 'Enregistrement...' : editingNumeroDfd ? 'Mettre à jour' : 'Enregistrer le Brouillon'}
+            </button>
           </div>
         </form>
       )}
@@ -670,142 +673,160 @@ const DemandeOperateur = () => {
       {/* Tableau Liste des demandes */}
       <div style={styles.tableCard}>
         <div style={styles.tableCardHeader}>
-          <h3 style={styles.tableCardTitle}>Liste des demandes</h3>
+          <h3 style={styles.tableCardTitle}>
+            <FileText size={18} style={{ color: '#1E3A8A' }} /> Liste des demandes ({demandesFiltrees.length})
+          </h3>
         </div>
-        <table style={styles.table}>
-          <thead>
-            <tr style={styles.tableHeaderRow}>
-              <th style={styles.th}>N°</th>
-              <th style={styles.th}>Catégorie</th>
-              <th style={styles.th}>Date création</th>
-              <th style={styles.th}>Bureau douanier</th>
-              <th style={styles.th}>Marchandise</th>
-              <th style={styles.th}>Etat</th>
-              <th style={styles.th}>Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            {!Array.isArray(demandesFiltrees) || demandesFiltrees.length === 0 ? (
-              <tr>
-                <td colSpan="7" style={{ textAlign: 'center', padding: '1.5rem', color: '#64748b' }}>
-                  Aucune demande trouvée.
-                </td>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={styles.table}>
+            <thead>
+              <tr style={styles.tableHeaderRow}>
+                <th style={styles.th}>N° DFD</th>
+                <th style={styles.th}>Catégorie</th>
+                <th style={styles.th}>Date Création</th>
+                <th style={styles.th}>Bureau Douanier</th>
+                <th style={styles.th}>Marchandises</th>
+                <th style={styles.th}>État</th>
+                <th style={{ ...styles.th, textAlign: 'center' }}>Actions</th>
               </tr>
-            ) : (
-              demandesFiltrees.map((item) => (
-                <tr key={item.numeroDfd} style={styles.tableRow}>
-                  <td style={styles.td}><strong>{item.numeroDfd}</strong></td>
-                  <td style={styles.td}>{item.categorie}</td>
-                  <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</td>
-                  <td style={styles.td}>{item.bureauDouanier}</td>
-                  <td style={styles.td}>
-                    {item.marchandises && item.marchandises.length > 0
-                      ? item.marchandises.map(m => m.designationCommerciale || m.nomenclatureDouniere).join(', ')
-                      : '-'}
-                  </td>
-                  <td style={styles.td}>
-                    <span style={getBadgeStyle(item.etat)}>
-                      {item.etat === 'SOUMISE_MCE' ? 'Soumise pour visa MCE' : item.etat === 'NOUVEAU' ? 'Nouveau' : item.etat}
-                    </span>
-                  </td>
-                  <td style={{ ...styles.td, ...styles.actions }}>
-                    <button style={styles.btnIconView} onClick={() => handleVoirDetails(item.numeroDfd)}>
-                      <Eye size={16} />
-                    </button>
-                    <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
-                      <Download size={16} />
-                    </button>
-
-                    {item.etat === 'NOUVEAU' && (
-                      <>
-                        <button style={styles.btnIconEdit} onClick={() => handleEditDemande(item)}>
-                          <Pencil size={16} />
-                        </button>
-                        <button style={styles.btnIconDelete} disabled={actionLoading} onClick={() => handleSupprimerDemande(item.numeroDfd)}>
-                          <Trash2 size={16} />
-                        </button>
-                        <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
-                          <Send size={16} />
-                        </button>
-                      </>
-                    )}
+            </thead>
+            <tbody>
+              {!Array.isArray(demandesFiltrees) || demandesFiltrees.length === 0 ? (
+                <tr>
+                  <td colSpan="7" style={{ textAlign: 'center', padding: '2rem', color: '#64748B', fontSize: '0.9rem' }}>
+                    Aucune demande enregistrée ou ne correspond aux critères.
                   </td>
                 </tr>
-              ))
-            )}
-          </tbody>
-        </table>
+              ) : (
+                demandesFiltrees.map((item) => (
+                  <tr key={item.numeroDfd} style={styles.tableRow}>
+                    <td style={styles.td}><strong style={{ color: '#1E3A8A' }}>{item.numeroDfd}</strong></td>
+                    <td style={styles.td}>{item.categorie}</td>
+                    <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</td>
+                    <td style={styles.td}>{item.bureauDouanier}</td>
+                    <td style={styles.td}>
+                      {item.marchandises && item.marchandises.length > 0
+                        ? item.marchandises.map(m => m.designationCommerciale || m.nomenclatureDouniere).join(', ')
+                        : '-'}
+                    </td>
+                    <td style={styles.td}>
+                      <span style={getBadgeStyle(item.etat)}>
+                        {item.etat === 'SOUMISE_MCE' ? 'Soumise pour visa MCE' : item.etat === 'NOUVEAU' ? 'Nouveau' : item.etat}
+                      </span>
+                    </td>
+                    <td style={{ ...styles.td, ...styles.actionsCell }}>
+                      <button title="Détails" style={styles.btnIconView} onClick={() => handleVoirDetails(item.numeroDfd)}>
+                        <Eye size={16} />
+                      </button>
+                      <button title="Télécharger PDF" style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
+                        <Download size={16} />
+                      </button>
+
+                      {item.etat === 'NOUVEAU' && (
+                        <>
+                          <button title="Modifier" style={styles.btnIconEdit} onClick={() => handleEditDemande(item)}>
+                            <Pencil size={16} />
+                          </button>
+                          <button title="Supprimer" style={styles.btnIconDelete} disabled={actionLoading} onClick={() => handleSupprimerDemande(item.numeroDfd)}>
+                            <Trash2 size={16} />
+                          </button>
+                          <button title="Soumettre" style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
+                            <Send size={16} />
+                          </button>
+                        </>
+                      )}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
-      {/* Modal de consultation */}
+      {/* Modal de consultation des détails */}
       {selectedDemande && (
         <div style={styles.modalOverlay}>
           <div style={styles.modalContent}>
             <div style={styles.modalHeader}>
-              <h3>Détail de la demande : {selectedDemande.numeroDfd}</h3>
+              <div>
+                <h3 style={styles.modalTitle}>Détail de la demande</h3>
+                <span style={{ fontSize: '0.85rem', color: '#64748B' }}>Réf: {selectedDemande.numeroDfd}</span>
+              </div>
               <button style={styles.btnClose} onClick={() => setSelectedDemande(null)}>
                 <X size={20} />
               </button>
             </div>
 
             <div style={styles.modalBody}>
-              <div style={styles.detailSection}>
-                <h4>Général</h4>
+              <div style={styles.detailCard}>
+                <h4 style={styles.detailCardTitle}>Informations Générales</h4>
                 <div style={styles.grid2Col}>
-                  <p><strong>Catégorie :</strong> {selectedDemande.categorie}</p>
-                  <p><strong>Bureau Douanier :</strong> {selectedDemande.bureauDouanier}</p>
-                  <p><strong>Expéditeur :</strong> {selectedDemande.expediteur || '-'}</p>
-                  <p><strong>N° Titre de Change :</strong> {selectedDemande.numeroTitreDeChange || '-'}</p>
-                  <p><strong>État :</strong> <span style={getBadgeStyle(selectedDemande.etat)}>{selectedDemande.etat}</span></p>
-                  <p><strong>Date Création :</strong> {new Date(selectedDemande.dateCreation).toLocaleString()}</p>
+                  <p style={styles.detailText}><strong>Catégorie :</strong> {selectedDemande.categorie}</p>
+                  <p style={styles.detailText}><strong>Bureau Douanier :</strong> {selectedDemande.bureauDouanier}</p>
+                  <p style={styles.detailText}><strong>Expéditeur :</strong> {selectedDemande.expediteur || '-'}</p>
+                  <p style={styles.detailText}><strong>N° Titre de Change :</strong> {selectedDemande.numeroTitreDeChange || '-'}</p>
+                  <p style={styles.detailText}>
+                    <strong>État :</strong> <span style={getBadgeStyle(selectedDemande.etat)}>{selectedDemande.etat}</span>
+                  </p>
+                  <p style={styles.detailText}><strong>Date de création :</strong> {new Date(selectedDemande.dateCreation).toLocaleString()}</p>
                 </div>
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Package size={16} /> Marchandises ({selectedDemande.marchandises?.length || 0})</h4>
+              <div style={styles.detailCard}>
+                <h4 style={styles.detailCardTitle}><Package size={16} /> Marchandises ({selectedDemande.marchandises?.length || 0})</h4>
                 {selectedDemande.marchandises?.length > 0 ? (
-                  <ul>
+                  <div style={styles.detailList}>
                     {selectedDemande.marchandises.map((m, i) => (
-                      <li key={i}>{m.designationCommerciale} - {m.poidsNet} {m.unitePoids || 'KG'} - {m.montantFob} {selectedDemande.devise} (Origine: {m.paysOrigine})</li>
+                      <div key={i} style={styles.detailListItem}>
+                        <strong>{m.designationCommerciale}</strong> (Poids: {m.poidsNet} {m.unitePoids || 'KG'}) - {m.montantFob} {selectedDemande.devise} | Origine: {m.paysOrigine}
+                      </div>
                     ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucune marchandise.</p>}
+                  </div>
+                ) : <p style={styles.emptyText}>Aucune marchandise associée.</p>}
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Paperclip size={16} /> Documents ({selectedDemande.documents?.length || 0})</h4>
+              <div style={styles.detailCard}>
+                <h4 style={styles.detailCardTitle}><Paperclip size={16} /> Documents joints ({selectedDemande.documents?.length || 0})</h4>
                 {selectedDemande.documents?.length > 0 ? (
-                  <ul>
+                  <div style={styles.detailList}>
                     {selectedDemande.documents.map((d, i) => (
-                      <li key={i}>{d.nomFichier} ({d.typeDocument})</li>
+                      <div key={i} style={styles.detailListItem}>
+                        <FileText size={14} style={{ marginRight: '6px', color: '#1E3A8A' }} />
+                        <strong>{d.nomFichier}</strong> — Type: {d.typeDocument}
+                      </div>
                     ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucun document.</p>}
+                  </div>
+                ) : <p style={styles.emptyText}>Aucun document joint.</p>}
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Clock size={16} /> Historique</h4>
+              <div style={styles.detailCard}>
+                <h4 style={styles.detailCardTitle}><Clock size={16} /> Historique du dossier</h4>
                 {selectedDemande.historiques?.length > 0 ? (
-                  <ul>
+                  <div style={styles.detailList}>
                     {selectedDemande.historiques.map((h, i) => (
-                      <li key={i}>{new Date(h.dateAction).toLocaleString()} - {h.observation} [{h.etatAtteint}]</li>
+                      <div key={i} style={styles.detailListItem}>
+                        <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block' }}>{new Date(h.dateAction).toLocaleString()}</span>
+                        <span>{h.observation} <strong>[{h.etatAtteint}]</strong></span>
+                      </div>
                     ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucun historique.</p>}
+                  </div>
+                ) : <p style={styles.emptyText}>Aucun historique enregistré.</p>}
               </div>
             </div>
 
             <div style={styles.modalFooter}>
-              <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(selectedDemande.numeroDfd)}>
-                <Download size={16} /> Imprimer / Télécharger PDF
+              <button style={styles.btnPdfDownload} disabled={pdfLoading} onClick={() => handleTelechargerPdf(selectedDemande.numeroDfd)}>
+                <Download size={16} /> Exporter en PDF
               </button>
+
               {selectedDemande.etat === 'NOUVEAU' && (
                 <>
-                  <button style={styles.btnIconEdit} onClick={() => { setSelectedDemande(null); handleEditDemande(selectedDemande); }}>
+                  <button style={styles.btnSecondary} onClick={() => { setSelectedDemande(null); handleEditDemande(selectedDemande); }}>
                     <Pencil size={16} /> Modifier
                   </button>
                   <button style={styles.btnPrimary} disabled={actionLoading} onClick={() => handleSoumettre(selectedDemande.numeroDfd)}>
-                    <Send size={16} /> Soumettre la demande
+                    <Send size={16} /> Soumettre
                   </button>
                 </>
               )}
@@ -818,125 +839,491 @@ const DemandeOperateur = () => {
   );
 };
 
-// Styles des Badges sous forme de Pilule (Style exact de votre interface)
+// Fonction dynamique de badge d'état
 const getBadgeStyle = (etat) => {
   const isSoumise = etat === 'SOUMISE_MCE';
+  const isValide = etat === 'VALIDE';
+
+  let bg = '#F1F5F9';
+  let color = '#475569';
+  let border = '#CBD5E1';
+
+  if (isSoumise) {
+    bg = '#FEF3C7';
+    color = '#92400E';
+    border = '#FCD34D';
+  } else if (isValide) {
+    bg = '#D1FAE5';
+    color = '#065F46';
+    border = '#6EE7B7';
+  } else if (etat === 'NOUVEAU') {
+    bg = '#EFF6FF';
+    color = '#1E40AF';
+    border = '#BFDBFE';
+  }
+
   return {
-    padding: '0.35rem 0.9rem',
+    padding: '0.3rem 0.8rem',
     borderRadius: '20px',
     fontSize: '0.75rem',
-    fontWeight: '700',
+    fontWeight: '600',
     display: 'inline-block',
-    backgroundColor: isSoumise ? '#1d61ac' : '#1b2a4a',
-    color: '#ffffff',
-    textAlign: 'center'
+    backgroundColor: bg,
+    color: color,
+    border: `1px solid ${border}`
   };
 };
 
+// =========================================================================
+// ARCHITECTURE DES STYLES CSS-IN-JS COMPLÈTE & PROFESSIONNELLE
+// =========================================================================
 const styles = {
-  container: { maxWidth: '1280px', margin: '0 auto', padding: '1.5rem', fontFamily: 'system-ui, -apple-system, sans-serif', color: '#1e293b' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  mainTitle: { margin: 0, fontSize: '1.6rem', color: '#1b2a4a', fontWeight: '800' },
-  breadcrumb: { fontSize: '0.85rem', color: '#64748b' },
-  btnPrimaryHeader: { backgroundColor: '#1b2a4a', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' },
-
-  // Card Paramètres de recherche
-  searchCard: {
-    backgroundColor: '#f1f3f6',
-    border: '1px solid #dcdfe6',
-    borderRadius: '8px',
-    padding: '1.25rem 1.5rem',
+  container: {
+    padding: '2rem',
+    backgroundColor: '#F8FAFC',
+    minHeight: '100vh',
+    fontFamily: "'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
+    color: '#1E293B'
+  },
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
     marginBottom: '1.5rem'
   },
-  searchCardTitle: { margin: '0 0 1rem 0', color: '#1b2a4a', fontSize: '1.1rem', fontWeight: '700' },
-  searchGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' },
-  searchActions: { display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' },
-
-  btnSearch: { backgroundColor: '#1b2a4a', color: '#ffffff', border: 'none', padding: '0.5rem 1.25rem', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' },
-  btnReset: { backgroundColor: '#ffffff', color: '#1b2a4a', border: '1px solid #1b2a4a', padding: '0.5rem 1.25rem', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' },
-
-  inputIconWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
-  searchIconInside: { position: 'absolute', right: '10px', color: '#64748b', pointerEvents: 'none' },
-
-  // Cartes & Blocs Formulaire
-  formCard: {
-    backgroundColor: '#ffffff',
-    padding: '2rem',
-    borderRadius: '12px',
-    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-    border: '1px solid #e2e8f0',
-    marginBottom: '2rem'
+  mainTitle: {
+    fontSize: '1.6rem',
+    fontWeight: '700',
+    color: '#0F172A',
+    margin: 0
   },
-  formTitle: { margin: '0 0 1.5rem 0', color: '#0f172a', fontSize: '1.25rem', fontWeight: '600' },
-  sectionBlock: { marginTop: '2rem', paddingTop: '1.5rem', borderTop: '2px dashed #e2e8f0' },
-  sectionTitle: { color: '#334155', fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
-
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.2rem' },
-  grid2Col: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' },
-  inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.3rem' },
-  label: { fontSize: '0.85rem', fontWeight: '600', color: '#334155' },
-
+  breadcrumb: {
+    fontSize: '0.85rem',
+    color: '#64748B'
+  },
+  btnPrimaryHeader: {
+    backgroundColor: '#1E3A8A',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '8px',
+    padding: '0.6rem 1.2rem',
+    fontSize: '0.875rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    boxShadow: '0 2px 4px rgba(30, 58, 138, 0.2)',
+    transition: 'all 0.2s'
+  },
+  alertSuccess: {
+    padding: '0.85rem 1.2rem',
+    backgroundColor: '#ECFDF5',
+    color: '#065F46',
+    border: '1px solid #A7F3D0',
+    borderRadius: '8px',
+    marginBottom: '1.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.6rem',
+    fontSize: '0.875rem'
+  },
+  alertError: {
+    padding: '0.85rem 1.2rem',
+    backgroundColor: '#FEF2F2',
+    color: '#991B1B',
+    border: '1px solid #FECACA',
+    borderRadius: '8px',
+    marginBottom: '1.5rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.6rem',
+    fontSize: '0.875rem'
+  },
+  searchCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '12px',
+    padding: '1.25rem 1.5rem',
+    marginBottom: '1.5rem',
+    border: '1px solid #E2E8F0',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)'
+  },
+  searchCardTitle: {
+    fontSize: '1rem',
+    fontWeight: '600',
+    marginBottom: '1rem',
+    color: '#1E293B',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem'
+  },
+  searchGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+    gap: '1rem'
+  },
+  searchActions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '0.75rem',
+    marginTop: '1.25rem'
+  },
+  btnReset: {
+    backgroundColor: '#F1F5F9',
+    color: '#475569',
+    border: '1px solid #CBD5E1',
+    borderRadius: '6px',
+    padding: '0.5rem 1rem',
+    fontSize: '0.85rem',
+    fontWeight: '500',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  },
+  btnSearch: {
+    backgroundColor: '#1E3A8A',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.5rem 1.25rem',
+    fontSize: '0.85rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  },
+  formCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '12px',
+    padding: '1.5rem',
+    marginBottom: '1.5rem',
+    border: '1px solid #E2E8F0',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.05)'
+  },
+  formTitle: {
+    fontSize: '1.1rem',
+    fontWeight: '700',
+    color: '#1E3A8A',
+    marginBottom: '1.25rem',
+    paddingBottom: '0.5rem',
+    borderBottom: '2px solid #F1F5F9'
+  },
+  grid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gap: '1rem'
+  },
+  inputGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.35rem'
+  },
+  label: {
+    fontSize: '0.8rem',
+    fontWeight: '600',
+    color: '#475569'
+  },
   input: {
     padding: '0.55rem 0.75rem',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
-    fontSize: '0.9rem',
-    color: '#0f172a',
+    border: '1px solid #CBD5E1',
+    fontSize: '0.875rem',
     outline: 'none',
-    boxSizing: 'border-box',
-    width: '100%'
+    backgroundColor: '#FFFFFF'
   },
   select: {
     padding: '0.55rem 0.75rem',
     borderRadius: '6px',
-    border: '1px solid #cbd5e1',
-    backgroundColor: '#ffffff',
-    fontSize: '0.9rem',
-    color: '#0f172a',
+    border: '1px solid #CBD5E1',
+    fontSize: '0.875rem',
     outline: 'none',
-    cursor: 'pointer',
-    width: '100%',
-    boxSizing: 'border-box'
+    backgroundColor: '#FFFFFF'
   },
-
-  // Boutons secondaires & formulaire
-  btnPrimary: { display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '0.7rem 1.4rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' },
-  btnSecondary: { backgroundColor: '#ffffff', color: '#475569', border: '2px solid #cbd5e1', padding: '0.65rem 1.2rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' },
-  btnAdd: { backgroundColor: '#f1f5f9', color: '#0f172a', border: '2px dashed #94a3b8', padding: '0.6rem 1.2rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', width: '100%' },
-
-  btnIconSubmit: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#16a34a', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
-  btnIconEdit: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
-  btnIconDelete: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#dc2626', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
-  btnIconView: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#475569', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
-  btnIconPdf: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
-  btnDeleteIcon: { background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', padding: '0.2rem' },
-
-  itemList: { marginTop: '1rem', paddingLeft: '0', listStyle: 'none' },
-  itemRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 1rem', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '0.5rem', border: '1px solid #e2e8f0' },
-
-  // Tableau
-  tableCard: { backgroundColor: '#fff', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden', border: '1px solid #e2e8f0' },
-  tableCardHeader: { padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#fafafa' },
-  tableCardTitle: { margin: 0, color: '#1b2a4a', fontSize: '1.1rem', fontWeight: '700' },
-  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
-  tableHeaderRow: { backgroundColor: '#ffffff', borderBottom: '2px solid #e2e8f0' },
-  th: { padding: '0.85rem 1rem', fontSize: '0.85rem', color: '#1b2a4a', fontWeight: '700' },
-  td: { padding: '0.85rem 1rem', borderBottom: '1px solid #f1f5f9', color: '#334155', fontSize: '0.88rem' },
-  tableRow: { transition: 'background-color 0.15s ease' },
-  actions: { display: 'flex', gap: '0.3rem', alignItems: 'center' },
-
-  // Alertes
-  alertSuccess: { padding: '1rem', backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', borderRadius: '8px', marginBottom: '1.5rem', fontWeight: '500' },
-  alertError: { padding: '1rem', backgroundColor: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '1.5rem', fontWeight: '500' },
-
-  // Modal
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
-  modalContent: { backgroundColor: '#fff', width: '90%', maxWidth: '750px', maxHeight: '85vh', borderRadius: '12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
-  modalHeader: { padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  modalBody: { padding: '1.5rem', flex: 1 },
-  modalFooter: { padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', backgroundColor: '#f8fafc' },
-  btnClose: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }
+  sectionBlock: {
+    marginTop: '1.5rem',
+    padding: '1rem',
+    backgroundColor: '#F8FAFC',
+    borderRadius: '8px',
+    border: '1px solid #E2E8F0'
+  },
+  sectionTitle: {
+    fontSize: '0.95rem',
+    fontWeight: '600',
+    color: '#334155',
+    marginBottom: '1rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem'
+  },
+  btnAddItem: {
+    backgroundColor: '#2563EB',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.45rem 0.9rem',
+    fontSize: '0.8rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+    marginTop: '1rem'
+  },
+  itemList: {
+    listStyle: 'none',
+    padding: 0,
+    marginTop: '0.75rem'
+  },
+  itemRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '0.5rem 0.75rem',
+    backgroundColor: '#FFFFFF',
+    borderRadius: '6px',
+    border: '1px solid #E2E8F0',
+    marginBottom: '0.5rem'
+  },
+  btnDeleteIcon: {
+    background: 'none',
+    border: 'none',
+    color: '#EF4444',
+    cursor: 'pointer',
+    padding: '0.2rem'
+  },
+  btnPrimary: {
+    backgroundColor: '#1E3A8A',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.6rem 1.2rem',
+    fontSize: '0.875rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  },
+  btnSecondary: {
+    backgroundColor: '#F1F5F9',
+    color: '#475569',
+    border: '1px solid #CBD5E1',
+    borderRadius: '6px',
+    padding: '0.6rem 1.2rem',
+    fontSize: '0.875rem',
+    fontWeight: '500',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  },
+  tableCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '12px',
+    border: '1px solid #E2E8F0',
+    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
+    overflow: 'hidden'
+  },
+  tableCardHeader: {
+    padding: '1rem 1.5rem',
+    borderBottom: '1px solid #E2E8F0',
+    backgroundColor: '#FFFFFF'
+  },
+  tableCardTitle: {
+    fontSize: '1rem',
+    fontWeight: '700',
+    color: '#0F172A',
+    margin: 0,
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem'
+  },
+  table: {
+    width: '100%',
+    borderCollapse: 'collapse',
+    textAlign: 'left',
+    fontSize: '0.875rem'
+  },
+  tableHeaderRow: {
+    backgroundColor: '#F8FAFC',
+    borderBottom: '1px solid #E2E8F0'
+  },
+  th: {
+    padding: '0.85rem 1rem',
+    color: '#475569',
+    fontWeight: '600',
+    fontSize: '0.8rem',
+    textTransform: 'uppercase',
+    letterSpacing: '0.025em'
+  },
+  tableRow: {
+    borderBottom: '1px solid #F1F5F9',
+    transition: 'background-color 0.15s'
+  },
+  td: {
+    padding: '0.85rem 1rem',
+    verticalAlignment: 'middle'
+  },
+  actionsCell: {
+    display: 'flex',
+    gap: '0.4rem',
+    justifyContent: 'center',
+    alignItems: 'center'
+  },
+  btnIconView: {
+    backgroundColor: '#EFF6FF',
+    color: '#2563EB',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.4rem',
+    cursor: 'pointer'
+  },
+  btnIconPdf: {
+    backgroundColor: '#F1F5F9',
+    color: '#475569',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.4rem',
+    cursor: 'pointer'
+  },
+  btnIconEdit: {
+    backgroundColor: '#FEF3C7',
+    color: '#D97706',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.4rem',
+    cursor: 'pointer'
+  },
+  btnIconDelete: {
+    backgroundColor: '#FEE2E2',
+    color: '#DC2626',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.4rem',
+    cursor: 'pointer'
+  },
+  btnIconSubmit: {
+    backgroundColor: '#D1FAE5',
+    color: '#059669',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.4rem',
+    cursor: 'pointer'
+  },
+  modalOverlay: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(15, 23, 42, 0.5)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 1000,
+    padding: '1rem'
+  },
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '12px',
+    width: '100%',
+    maxWidth: '700px',
+    maxHeight: '90vh',
+    display: 'flex',
+    flexDirection: 'column',
+    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
+  },
+  modalHeader: {
+    padding: '1.25rem 1.5rem',
+    borderBottom: '1px solid #E2E8F0',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  modalTitle: {
+    fontSize: '1.1rem',
+    fontWeight: '700',
+    color: '#0F172A',
+    margin: 0
+  },
+  btnClose: {
+    background: 'none',
+    border: 'none',
+    color: '#64748B',
+    cursor: 'pointer'
+  },
+  modalBody: {
+    padding: '1.5rem',
+    overflowY: 'auto',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.25rem'
+  },
+  detailCard: {
+    backgroundColor: '#F8FAFC',
+    borderRadius: '8px',
+    padding: '1rem',
+    border: '1px solid #E2E8F0'
+  },
+  detailCardTitle: {
+    fontSize: '0.9rem',
+    fontWeight: '700',
+    color: '#1E3A8A',
+    marginBottom: '0.75rem',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  },
+  grid2Col: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+    gap: '0.75rem'
+  },
+  detailText: {
+    fontSize: '0.85rem',
+    margin: 0,
+    color: '#334155'
+  },
+  detailList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem'
+  },
+  detailListItem: {
+    fontSize: '0.825rem',
+    backgroundColor: '#FFFFFF',
+    padding: '0.5rem 0.75rem',
+    borderRadius: '6px',
+    border: '1px solid #E2E8F0'
+  },
+  emptyText: {
+    fontSize: '0.825rem',
+    color: '#94A3B8',
+    fontStyle: 'italic',
+    margin: 0
+  },
+  modalFooter: {
+    padding: '1rem 1.5rem',
+    borderTop: '1px solid #E2E8F0',
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '0.75rem',
+    backgroundColor: '#F8FAFC',
+    borderBottomLeftRadius: '12px',
+    borderBottomRightRadius: '12px'
+  },
+  btnPdfDownload: {
+    backgroundColor: '#0F172A',
+    color: '#FFFFFF',
+    border: 'none',
+    borderRadius: '6px',
+    padding: '0.5rem 1rem',
+    fontSize: '0.85rem',
+    fontWeight: '600',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.4rem'
+  }
 };
 
 export default DemandeOperateur;

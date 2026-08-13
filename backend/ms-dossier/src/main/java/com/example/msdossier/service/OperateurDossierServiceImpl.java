@@ -7,18 +7,35 @@ import com.example.msdossier.entity.*;
 import com.example.msdossier.repository.DemandeFranchiseRepository;
 import com.example.msdossier.repository.HistoriqueDemandeRepository;
 
-// Imports iText 7
+// Imports iText 7 core
+import com.itextpdf.kernel.colors.ColorConstants;
+import com.itextpdf.kernel.colors.DeviceRgb;
+import com.itextpdf.kernel.events.Event;
+import com.itextpdf.kernel.events.IEventHandler;
+import com.itextpdf.kernel.events.PdfDocumentEvent;
+import com.itextpdf.kernel.font.PdfFontFactory;
+import com.itextpdf.io.font.constants.StandardFonts;
 import com.itextpdf.kernel.pdf.PdfDocument;
+import com.itextpdf.kernel.pdf.PdfPage;
 import com.itextpdf.kernel.pdf.PdfWriter;
+import com.itextpdf.kernel.pdf.canvas.PdfCanvas;
+
+// Imports iText 7 layout
+import com.itextpdf.layout.borders.Border;
+import com.itextpdf.layout.borders.SolidBorder;
+import com.itextpdf.layout.element.Cell;
 import com.itextpdf.layout.element.Paragraph;
 import com.itextpdf.layout.element.Table;
+import com.itextpdf.layout.properties.TextAlignment;
 import com.itextpdf.layout.properties.UnitValue;
+import com.itextpdf.layout.properties.VerticalAlignment;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -109,25 +126,19 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         return savedDemande;
     }
 
-    // ==========================================
-    //  NOUVELLE MÉTHODE : UPDATE (MODIFIER)
-    // ==========================================
     @Override
     public DemandeFranchise modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        // Vérification de sécurité
         if (!demande.getOperateurId().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé à cette demande.");
         }
 
-        // Règle métier : Seule une demande à l'état NOUVEAU peut être modifiée
         if (demande.getEtat() != EtatDemande.NOUVEAU) {
             throw new RuntimeException("Seules les demandes à l'état 'NOUVEAU' (brouillon) peuvent être modifiées.");
         }
 
-        // Mise à jour des champs simples
         demande.setCategorie(dto.getCategorie());
         demande.setBureauDouanier(dto.getBureauDouanier());
         demande.setExpediteur(dto.getExpediteur());
@@ -135,7 +146,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         demande.setDevise(dto.getDevise());
         demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
 
-        // Mise à jour de la liste des Marchandises (Clear + Add pour OrphanRemoval)
         if (demande.getMarchandises() != null) {
             demande.getMarchandises().clear();
         } else {
@@ -162,7 +172,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             }
         }
 
-        // Mise à jour de la liste des Documents Joints (Clear + Add pour OrphanRemoval)
         if (demande.getDocuments() != null) {
             demande.getDocuments().clear();
         } else {
@@ -186,31 +195,24 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
         DemandeFranchise updatedDemande = demandeRepository.save(demande);
 
-        // Historique de modification
         addHistorique(updatedDemande, "Mise à jour du brouillon de demande", demande.getEtat().name());
 
         return updatedDemande;
     }
 
-    // ==========================================
-    //  NOUVELLE MÉTHODE : DELETE (SUPPRIMER)
-    // ==========================================
     @Override
     public void supprimerDemandeBrouillon(String numeroDfd, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        // Vérification de sécurité
         if (!demande.getOperateurId().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé à cette demande.");
         }
 
-        // Règle métier : Seule une demande à l'état NOUVEAU peut être supprimée
         if (demande.getEtat() != EtatDemande.NOUVEAU) {
             throw new RuntimeException("Seules les demandes à l'état 'NOUVEAU' (brouillon) peuvent être supprimées.");
         }
 
-        // Suppression de la demande (CascadeType.ALL supprimera automatiquement Marchandises, Documents, Historiques)
         demandeRepository.delete(demande);
     }
 
@@ -247,6 +249,9 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         return demande;
     }
 
+    // =========================================================================
+    //  MÉTHODE RESTRUCTURÉE & DECORÉE POUR LA GÉNÉRATION DU PDF PROFESSIONNEL
+    // =========================================================================
     @Override
     public byte[] genererPdfDossier(String numeroDfd, String operateurEmail) {
         DemandeFranchise demande = getDemandeParNumero(numeroDfd, operateurEmail);
@@ -256,55 +261,179 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         try {
             PdfWriter writer = new PdfWriter(out);
             PdfDocument pdfDoc = new PdfDocument(writer);
+
+            // Marges du document (Haut, Droite, Bas, Gauche)
             com.itextpdf.layout.Document document = new com.itextpdf.layout.Document(pdfDoc);
+            document.setMargins(40, 36, 50, 36);
 
-            // En-tête du document
-            document.add(new Paragraph("DEMANDE DE FRANCHISE DOUANIERE")
-                    .setBold()
-                    .setFontSize(18));
+            // Palette de couleurs institutionnelles
+            DeviceRgb primaryColor = new DeviceRgb(24, 43, 73);      // Bleu marine officiel
+            DeviceRgb secondaryColor = new DeviceRgb(70, 130, 180);  // Bleu acier
+            DeviceRgb lightGray = new DeviceRgb(245, 247, 250);       // Gris clair de fond
+            DeviceRgb borderColor = new DeviceRgb(220, 224, 230);     // Gris de séparation
 
-            document.add(new Paragraph("N° DFD : " + demande.getNumeroDfd()).setBold());
-            document.add(new Paragraph("État : " + demande.getEtat()));
-            document.add(new Paragraph("Date création : " + demande.getDateCreation()));
-            document.add(new Paragraph("Bureau Douanier : " + (demande.getBureauDouanier() != null ? demande.getBureauDouanier() : "-")));
-            document.add(new Paragraph("Expéditeur : " + (demande.getExpediteur() != null ? demande.getExpediteur() : "-")));
-            document.add(new Paragraph("Adresse Expéditeur : " + (demande.getAdresseExpediteur() != null ? demande.getAdresseExpediteur() : "-")));
-            document.add(new Paragraph("Opérateur (Email) : " + demande.getOperateurId()));
-            document.add(new Paragraph("\n"));
+            // Événement pour le pied de page (Numérotation)
+            pdfDoc.addEventHandler(PdfDocumentEvent.END_PAGE, new FooterEventHandler());
 
-            // Section Marchandises
-            document.add(new Paragraph("Liste des Marchandises").setBold().setFontSize(14));
+            // -----------------------------------------------------------------
+            // 1. EN-TÊTE PROFESSIONNEL
+            // -----------------------------------------------------------------
+            Table headerTable = new Table(UnitValue.createPercentArray(new float[]{70, 30})).useAllAvailableWidth();
+            headerTable.setMarginBottom(10);
+
+            Cell titleCell = new Cell()
+                    .add(new Paragraph("ADMINISTRATION DES DOUANES")
+                            .setFontSize(9)
+                            .setBold()
+                            .setFontColor(secondaryColor))
+                    .add(new Paragraph("DOSSIER DE DEMANDE DE FRANCHISE")
+                            .setFontSize(15)
+                            .setBold()
+                            .setFontColor(primaryColor))
+                    .setBorder(Border.NO_BORDER);
+
+            Cell numCell = new Cell()
+                    .add(new Paragraph("N° DFD")
+                            .setFontSize(8)
+                            .setFontColor(ColorConstants.GRAY)
+                            .setTextAlignment(TextAlignment.RIGHT))
+                    .add(new Paragraph(demande.getNumeroDfd())
+                            .setFontSize(11)
+                            .setBold()
+                            .setFontColor(primaryColor)
+                            .setTextAlignment(TextAlignment.RIGHT))
+                    .setBorder(Border.NO_BORDER)
+                    .setVerticalAlignment(VerticalAlignment.MIDDLE);
+
+            headerTable.addCell(titleCell);
+            headerTable.addCell(numCell);
+            document.add(headerTable);
+
+            // Séparateur
+            Table lineTable = new Table(1).useAllAvailableWidth();
+            lineTable.addCell(new Cell().setHeight(2).setBackgroundColor(primaryColor).setBorder(Border.NO_BORDER));
+            document.add(lineTable);
+            document.add(new Paragraph("\n").setFontSize(3));
+
+            // -----------------------------------------------------------------
+            // 2. INFORMATIONS GÉNÉRALES (BLOC D'INFORMATIONS 2 COLONNES)
+            // -----------------------------------------------------------------
+            document.add(createSectionTitle("1. INFORMATIONS GÉNÉRALES DU DOSSIER", primaryColor));
+
+            Table infoTable = new Table(UnitValue.createPercentArray(new float[]{50, 50})).useAllAvailableWidth();
+            infoTable.setMarginBottom(15);
+
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+            String dateFormatted = demande.getDateCreation() != null ? demande.getDateCreation().format(formatter) : "-";
+
+            Cell leftInfo = new Cell()
+                    .setBackgroundColor(lightGray)
+                    .setBorder(new SolidBorder(borderColor, 1))
+                    .setPadding(8)
+                    .add(createKeyValueParagraph("État de la demande : ", demande.getEtat() != null ? demande.getEtat().name() : "-"))
+                    .add(createKeyValueParagraph("Catégorie : ", demande.getCategorie() != null ? demande.getCategorie() : "-"))
+                    .add(createKeyValueParagraph("Bureau Douanier : ", demande.getBureauDouanier() != null ? demande.getBureauDouanier() : "-"))
+                    .add(createKeyValueParagraph("Date de création : ", dateFormatted));
+
+            Cell rightInfo = new Cell()
+                    .setBackgroundColor(lightGray)
+                    .setBorder(new SolidBorder(borderColor, 1))
+                    .setPadding(8)
+                    .add(createKeyValueParagraph("Opérateur : ", demande.getOperateurId() != null ? demande.getOperateurId() : "-"))
+                    .add(createKeyValueParagraph("Expéditeur : ", demande.getExpediteur() != null ? demande.getExpediteur() : "-"))
+                    .add(createKeyValueParagraph("Adresse Expéditeur : ", demande.getAdresseExpediteur() != null ? demande.getAdresseExpediteur() : "-"))
+                    .add(createKeyValueParagraph("N° Titre de Change : ", demande.getNumeroTitreDeChange() != null ? demande.getNumeroTitreDeChange() : "-"));
+
+            infoTable.addCell(leftInfo);
+            infoTable.addCell(rightInfo);
+            document.add(infoTable);
+
+            // -----------------------------------------------------------------
+            // 3. TABLEAU DES MARCHANDISES
+            // -----------------------------------------------------------------
+            document.add(createSectionTitle("2. LISTE DES MARCHANDISES", primaryColor));
 
             if (demande.getMarchandises() != null && !demande.getMarchandises().isEmpty()) {
-                Table table = new Table(UnitValue.createPercentArray(new float[]{3, 4, 2, 2, 2})).useAllAvailableWidth();
-                table.addHeaderCell("Nomenclature");
-                table.addHeaderCell("Désignation");
-                table.addHeaderCell("Poids Net");
-                table.addHeaderCell("Montant FOB");
-                table.addHeaderCell("Pays Origine");
+                Table table = new Table(UnitValue.createPercentArray(new float[]{2.5f, 3.5f, 1.5f, 1.5f, 1.5f})).useAllAvailableWidth();
+                table.setMarginBottom(15);
 
+                String[] headers = {"Nomenclature", "Désignation", "Poids Net", "Montant FOB", "Pays Origine"};
+                for (String h : headers) {
+                    table.addHeaderCell(new Cell()
+                            .setBackgroundColor(primaryColor)
+                            .setFontColor(ColorConstants.WHITE)
+                            .setBold()
+                            .setFontSize(8.5f)
+                            .setPadding(5)
+                            .setTextAlignment(TextAlignment.CENTER)
+                            .add(new Paragraph(h)));
+                }
+
+                boolean isEven = false;
                 for (Marchandise m : demande.getMarchandises()) {
-                    table.addCell(m.getNomenclatureDouniere() != null ? m.getNomenclatureDouniere() : "");
-                    table.addCell(m.getDesignationCommerciale() != null ? m.getDesignationCommerciale() : "");
-                    table.addCell(m.getPoidsNet() != null ? m.getPoidsNet().toString() : "");
-                    table.addCell(m.getMontantFob() != null ? m.getMontantFob().toString() : "");
-                    table.addCell(m.getPaysOrigine() != null ? m.getPaysOrigine() : "");
+                    DeviceRgb rowBg = isEven ? lightGray : new DeviceRgb(255, 255, 255);
+
+                    table.addCell(createTableCell(m.getNomenclatureDouniere(), rowBg, borderColor, TextAlignment.LEFT));
+                    table.addCell(createTableCell(m.getDesignationCommerciale(), rowBg, borderColor, TextAlignment.LEFT));
+
+                    String poids = (m.getPoidsNet() != null ? m.getPoidsNet().toString() : "-") +
+                            (m.getUnitePoids() != null ? " " + m.getUnitePoids() : "");
+                    table.addCell(createTableCell(poids, rowBg, borderColor, TextAlignment.RIGHT));
+
+                    String fob = (m.getMontantFob() != null ? m.getMontantFob().toString() : "-") +
+                            (demande.getDevise() != null ? " " + demande.getDevise() : "");
+                    table.addCell(createTableCell(fob, rowBg, borderColor, TextAlignment.RIGHT));
+
+                    table.addCell(createTableCell(m.getPaysOrigine(), rowBg, borderColor, TextAlignment.CENTER));
+
+                    isEven = !isEven;
                 }
                 document.add(table);
             } else {
-                document.add(new Paragraph("Aucune marchandise associée."));
+                document.add(new Paragraph("Aucune marchandise associée à cette demande.")
+                        .setFontSize(8.5f)
+                        .setItalic()
+                        .setFontColor(ColorConstants.GRAY)
+                        .setMarginBottom(15));
             }
 
-            document.add(new Paragraph("\n"));
+            // -----------------------------------------------------------------
+            // 4. TABLEAU DES DOCUMENTS JOINTS
+            // -----------------------------------------------------------------
+            document.add(createSectionTitle("3. DOCUMENTS JOINTS", primaryColor));
 
-            // Section Documents joints
-            document.add(new Paragraph("Documents Joints").setBold().setFontSize(14));
             if (demande.getDocuments() != null && !demande.getDocuments().isEmpty()) {
-                for (Document doc : demande.getDocuments()) {
-                    document.add(new Paragraph("- " + doc.getNomFichier() + " (" + doc.getTypeDocument() + ")"));
+                Table docTable = new Table(UnitValue.createPercentArray(new float[]{4, 3, 3})).useAllAvailableWidth();
+                docTable.setMarginBottom(15);
+
+                String[] docHeaders = {"Nom du fichier", "Type de document", "Description"};
+                for (String h : docHeaders) {
+                    docTable.addHeaderCell(new Cell()
+                            .setBackgroundColor(secondaryColor)
+                            .setFontColor(ColorConstants.WHITE)
+                            .setBold()
+                            .setFontSize(8.5f)
+                            .setPadding(5)
+                            .setTextAlignment(TextAlignment.LEFT)
+                            .add(new Paragraph(h)));
                 }
+
+                boolean isEven = false;
+                for (Document doc : demande.getDocuments()) {
+                    DeviceRgb rowBg = isEven ? lightGray : new DeviceRgb(255, 255, 255);
+
+                    docTable.addCell(createTableCell(doc.getNomFichier(), rowBg, borderColor, TextAlignment.LEFT));
+                    docTable.addCell(createTableCell(doc.getTypeDocument(), rowBg, borderColor, TextAlignment.LEFT));
+                    docTable.addCell(createTableCell(doc.getDescription(), rowBg, borderColor, TextAlignment.LEFT));
+
+                    isEven = !isEven;
+                }
+                document.add(docTable);
             } else {
-                document.add(new Paragraph("Aucun document joint."));
+                document.add(new Paragraph("Aucun document joint à ce dossier.")
+                        .setFontSize(8.5f)
+                        .setItalic()
+                        .setFontColor(ColorConstants.GRAY));
             }
 
             document.close();
@@ -313,6 +442,57 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         }
 
         return out.toByteArray();
+    }
+
+    // =========================================================================
+    // MÉTHODES ASSISTANTES & EVENT HANDLERS
+    // =========================================================================
+    private Paragraph createSectionTitle(String title, DeviceRgb color) {
+        return new Paragraph(title)
+                .setFontSize(10)
+                .setBold()
+                .setFontColor(color)
+                .setMarginTop(8)
+                .setMarginBottom(4);
+    }
+
+    private Paragraph createKeyValueParagraph(String key, String value) {
+        Paragraph p = new Paragraph().setFontSize(8.5f).setMarginBottom(2);
+        p.add(new Paragraph(key).setBold());
+        p.add(new Paragraph(value != null ? value : "-"));
+        return p;
+    }
+
+    private Cell createTableCell(String text, DeviceRgb bgColor, DeviceRgb borderColor, TextAlignment alignment) {
+        return new Cell()
+                .add(new Paragraph(text != null ? text : "-").setFontSize(8f))
+                .setBackgroundColor(bgColor)
+                .setBorder(new SolidBorder(borderColor, 0.5f))
+                .setPadding(4)
+                .setTextAlignment(alignment)
+                .setVerticalAlignment(VerticalAlignment.MIDDLE);
+    }
+
+    private static class FooterEventHandler implements IEventHandler {
+        @Override
+        public void handleEvent(Event event) {
+            PdfDocumentEvent docEvent = (PdfDocumentEvent) event;
+            PdfDocument pdfDoc = docEvent.getDocument();
+            PdfPage page = docEvent.getPage();
+            int pageNum = pdfDoc.getPageNumber(page);
+
+            PdfCanvas canvas = new PdfCanvas(page.newContentStreamBefore(), page.getResources(), pdfDoc);
+            canvas.beginText();
+            try {
+                canvas.setFontAndSize(PdfFontFactory.createFont(StandardFonts.HELVETICA), 8);
+            } catch (Exception ignored) {}
+
+            canvas.setFillColor(ColorConstants.GRAY);
+            canvas.moveText(230, 20);
+            canvas.showText("Dossier de Franchise Douanière — Page " + pageNum);
+            canvas.endText();
+            canvas.release();
+        }
     }
 
     private void addHistorique(DemandeFranchise demande, String observation, String etat) {
