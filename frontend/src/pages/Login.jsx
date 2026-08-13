@@ -1,8 +1,8 @@
 {
-  /*ce fichier est pour login via deux etapes :
-  1- saisir l'email et le mot de passe.
-  2- sasir le code de verification 
-  aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */
+  /* Ce fichier gère la connexion en deux étapes pour la plateforme de Gestion des Franchises Douanières :
+  1- Saisie de l'email et du mot de passe.
+  2- Saisie du code de vérification (OTP).
+  Après la validation, l'utilisateur est redirigé vers sa page de profil / tableau de bord. */
 }
 
 import React, { useState, useEffect } from "react";
@@ -51,11 +51,14 @@ function Login() {
       setStep(2);
     } catch (err) {
       console.error("Erreur startLogin :", err.response?.data);
-    
-    // Récupère le message d'erreur précis renvoyé par le backend
-    const backendMessage = err.response?.data?.message || err.response?.data;
-    setError(typeof backendMessage === "string" ? backendMessage : "Email ou mot de passe incorrect.");
-      
+
+      // Récupère le message d'erreur précis renvoyé par le backend
+      const backendMessage = err.response?.data?.message || err.response?.data;
+      setError(
+        typeof backendMessage === "string"
+          ? backendMessage
+          : "Email ou mot de passe incorrect.",
+      );
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
@@ -63,40 +66,43 @@ function Login() {
   };
 
   const handleConfirmLogin = async (e) => {
-  e.preventDefault();
-  setError("");
-  setMessage("");
-  setIsLoading(true);
+    e.preventDefault();
+    setError("");
+    setMessage("");
+    setIsLoading(true);
 
-  try {
-    const res = await authService.confirmLogin(otpData);
-    
-    // 🟢 Extraire 'data' si authService retourne la réponse Axios brute
-    const data = res.data || res;
+    try {
+      const res = await authService.confirmLogin(otpData);
 
-    if (data.accessToken) {
-      sessionStorage.setItem("accessToken", data.accessToken);
-      sessionStorage.setItem("refreshToken", data.refreshToken);
-      sessionStorage.setItem("userEmail", data.email);
-      sessionStorage.setItem("userRole", data.role);
-    } else {
-      console.error("Structure de la réponse inattendue:", res);
+      // 🟢 Extraire 'data' si authService retourne la réponse Axios brute
+      const data = res.data || res;
+
+      if (data.accessToken) {
+        sessionStorage.setItem("accessToken", data.accessToken);
+        sessionStorage.setItem("refreshToken", data.refreshToken);
+        sessionStorage.setItem("userEmail", data.email);
+        sessionStorage.setItem("userRole", data.role);
+      } else {
+        console.error("Structure de la réponse inattendue:", res);
+      }
+
+      setMessage("Connexion réussie ! Redirection...");
+      setTimeout(() => {
+        navigate("/profile");
+      }, 1500);
+    } catch (err) {
+      if (err.response?.status === 500) {
+        setError("Une erreur serveur est survenue lors de la vérification.");
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Code de vérification invalide ou expiré.",
+        );
+      }
+    } finally {
+      setIsLoading(false);
     }
-
-    setMessage("Connexion réussie ! Redirection...");
-    setTimeout(() => {
-      navigate("/profile"); 
-    }, 1500);
-  } catch (err) {
-    if (err.response?.status === 500) {
-      setError("Une erreur serveur est survenue lors de la vérification.");
-    } else {
-      setError(err.response?.data?.message || "Code de vérification invalide ou expiré.");
-    }
-  } finally {
-    setIsLoading(false);
-  }
-};
+  };
 
   if (step === 3) {
     return (
@@ -129,23 +135,22 @@ function Login() {
         </div>
 
         <h2 style={styles.mainTitle}>
-          Simulateur Des Coûts
+          Gestion des Franchises Douanières
           <br />
         </h2>
 
         <p style={styles.descriptionText}>
-          Le Portail Marocain des Procédures du Commerce Extérieur met à votre
-          disposition un espace de simulation des coûts d'importation et
-          d'exportation. Conçu pour simplifier vos démarches, cet outil vous
-          permet d'obtenir une estimation claire et fiable des coûts liés à vos
-          opérations, tout en vous offrant une meilleure visibilité pour
-          faciliter votre prise de décision.
+          Le Portail Marocain des Procédures du Commerce Extérieur vous permet
+          de saisir, soumettre et suivre vos demandes de franchise douanière
+          en ligne (DFD). Cet outil simplifie vos démarches administratives,
+          assure le suivi chronologique de vos dossiers et centralise tous vos
+          documents justificatifs.
         </p>
 
         <div style={styles.featuresContainer}>
-          <div style={styles.featureBadge}>🛡️ Connexion sécurisée</div>
-          <div style={styles.featureBadge}>🕒 Disponibilité 24/24</div>
-          <div style={styles.featureBadge}>📈 Performance et traçabilité</div>
+          <div style={styles.featureBadge}>🛡️ Demandes en ligne</div>
+          <div style={styles.featureBadge}>📋 Suivi & Traçabilité DFD</div>
+          <div style={styles.featureBadge}>📁 Centralisation des pièces</div>
         </div>
       </div>
 
@@ -153,7 +158,7 @@ function Login() {
         <div style={styles.formCard}>
           <h3 style={styles.formTitle}>Connexion</h3>
           <p style={styles.formSubtitle}>
-            Accédez à votre compte opérateur en toute sécurité.
+            Accédez à votre espace utilisateur (Opérateur, Agent, Superviseur).
           </p>
 
           {message && <p style={styles.successAlert}>{message}</p>}
@@ -249,7 +254,7 @@ function Login() {
 
               <div style={styles.registerPromptContainer}>
                 <span style={styles.registerPromptText}>
-                  Vous n'avez pas de compte ?{" "}
+                  Vous n'avez pas de compte opérateur ?{" "}
                 </span>
                 <button
                   type="button"
@@ -262,8 +267,6 @@ function Login() {
             </form>
           ) : (
             <form onSubmit={handleConfirmLogin}>
-              {/*<p style={styles.otpNotice}>Un code de vérification vous a été envoyé par mail pour sécuriser votre accès.</p>*/}
-
               <div style={styles.inputGroup}>
                 <label style={styles.label}>Code de vérification</label>
                 <input
@@ -517,12 +520,6 @@ const styles = {
     fontSize: "14px",
     marginBottom: "20px",
     border: "1px solid #fed7d7",
-  },
-  otpNotice: {
-    fontSize: "14px",
-    color: "#099b22",
-    lineHeight: "1.5",
-    marginBottom: "20px",
   },
   primaryButton: {
     width: "100%",

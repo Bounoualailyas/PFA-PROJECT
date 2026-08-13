@@ -11,4 +11,6 @@ public interface OperateurDossierService {
     List<DemandeFranchise> getDemandesParOperateur(String operateurId);
     DemandeFranchise getDemandeParNumero(String numeroDfd, String operateurId);
     byte[] genererPdfDossier(String numeroDfd, String operateurEmail);
+    DemandeFranchise modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail);
+    void supprimerDemandeBrouillon(String numeroDfd, String operateurEmail);
 }

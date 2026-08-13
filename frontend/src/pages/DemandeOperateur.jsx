@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download } from 'lucide-react';
+import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download, Pencil } from 'lucide-react';
 
 const DemandeOperateur = () => {
   const [demandes, setDemandes] = useState([]);
@@ -10,11 +10,14 @@ const DemandeOperateur = () => {
   const [pdfLoading, setPdfLoading] = useState(false);
   const [message, setMessage] = useState(null);
 
+  // Mode Édition : null si création, contient le numeroDfd si modification
+  const [editingNumeroDfd, setEditingNumeroDfd] = useState(null);
+
   // Modal de consultation
   const [selectedDemande, setSelectedDemande] = useState(null);
 
-  // État du formulaire principal
-  const [formData, setFormData] = useState({
+  // État initial du formulaire
+  const initialFormState = {
     categorie: '',
     bureauDouanier: '',
     expediteur: '',
@@ -23,9 +26,12 @@ const DemandeOperateur = () => {
     numeroTitreDeChange: '',
     marchandises: [],
     documents: []
-  });
+  };
 
-  // État pour la marchandise en cours de saisie (sans aucune imputation)
+  // État du formulaire principal
+  const [formData, setFormData] = useState(initialFormState);
+
+  // État pour la marchandise en cours de saisie
   const [marchandise, setMarchandise] = useState({
     nomenclatureDouniere: '',
     designationCommerciale: '',
@@ -70,6 +76,20 @@ const DemandeOperateur = () => {
     }
   };
 
+  // Réinitialiser le formulaire
+  const resetForm = () => {
+    setFormData(initialFormState);
+    setEditingNumeroDfd(null);
+  };
+
+  // Basculer l'affichage du formulaire
+  const handleToggleForm = () => {
+    if (showForm) {
+      resetForm();
+    }
+    setShowForm(!showForm);
+  };
+
   // 2. Consulter les détails d'une demande
   const handleVoirDetails = async (numeroDfd) => {
     try {
@@ -103,7 +123,44 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 4. Gestion des Marchandises
+  // 4. Préparer la modification d'un brouillon
+  const handleEditDemande = (item) => {
+    setEditingNumeroDfd(item.numeroDfd);
+    setFormData({
+      categorie: item.categorie || '',
+      bureauDouanier: item.bureauDouanier || '',
+      expediteur: item.expediteur || '',
+      adresseExpediteur: item.adresseExpediteur || '',
+      devise: item.devise || 'MAD',
+      numeroTitreDeChange: item.numeroTitreDeChange || '',
+      marchandises: item.marchandises || [],
+      documents: item.documents || []
+    });
+    setShowForm(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  // 5. Supprimer un brouillon
+  const handleSupprimerDemande = async (numeroDfd) => {
+    if (!window.confirm(`Êtes-vous sûr de vouloir supprimer la demande ${numeroDfd} ?`)) return;
+
+    setActionLoading(true);
+    try {
+      await demandeService.supprimerDemande(numeroDfd);
+      setMessage({ type: 'success', text: `Demande ${numeroDfd} supprimée avec succès.` });
+      if (selectedDemande && selectedDemande.numeroDfd === numeroDfd) {
+        setSelectedDemande(null);
+      }
+      chargerDemandes();
+    } catch (err) {
+      console.error("Erreur lors de la suppression :", err);
+      setMessage({ type: 'error', text: 'Impossible de supprimer la demande.' });
+    } finally {
+      setActionLoading(false);
+    }
+  };
+
+  // 6. Gestion des Marchandises
   const handleAddMarchandise = () => {
     if (!marchandise.designationCommerciale) return;
     setFormData({
@@ -132,7 +189,7 @@ const DemandeOperateur = () => {
     });
   };
 
-  // 5. Gestion des Documents
+  // 7. Gestion des Documents
   const handleAddDocument = () => {
     if (!doc.nomFichier) return;
     setFormData({
@@ -155,35 +212,33 @@ const DemandeOperateur = () => {
     });
   };
 
-  // 6. Enregistrer la demande (Brouillon)
+  // 8. Enregistrer (Créer ou Modifier le Brouillon)
   const handleSubmitBrouillon = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
     try {
-      await demandeService.creerDemande(formData);
-      setMessage({ type: 'success', text: 'Brouillon créé avec succès !' });
+      if (editingNumeroDfd) {
+        // Mode Édition
+        await demandeService.modifierDemande(editingNumeroDfd, formData);
+        setMessage({ type: 'success', text: 'Brouillon mis à jour avec succès !' });
+      } else {
+        // Mode Création
+        await demandeService.creerDemande(formData);
+        setMessage({ type: 'success', text: 'Brouillon créé avec succès !' });
+      }
       setShowForm(false);
-      setFormData({
-        categorie: '',
-        bureauDouanier: '',
-        expediteur: '',
-        adresseExpediteur: '',
-        devise: 'MAD',
-        numeroTitreDeChange: '',
-        marchandises: [],
-        documents: []
-      });
+      resetForm();
       chargerDemandes();
     } catch (err) {
       console.error(err);
-      setMessage({ type: 'error', text: 'Erreur lors de la création de la demande.' });
+      setMessage({ type: 'error', text: "Erreur lors de l'enregistrement de la demande." });
     } finally {
       setLoading(false);
     }
   };
 
-  // 7. Soumettre la demande
+  // 9. Soumettre la demande
   const handleSoumettre = async (numeroDfd) => {
     if (!window.confirm(`Voulez-vous vraiment soumettre la demande ${numeroDfd} ?`)) return;
 
@@ -206,7 +261,7 @@ const DemandeOperateur = () => {
     <div style={styles.container}>
       <div style={styles.header}>
         <h2>Espace Opérateur - Demandes de Franchise</h2>
-        <button style={styles.btnPrimary} onClick={() => setShowForm(!showForm)}>
+        <button style={styles.btnPrimary} onClick={handleToggleForm}>
           <Plus size={18} /> {showForm ? 'Fermer le formulaire' : 'Nouvelle Demande'}
         </button>
       </div>
@@ -217,10 +272,10 @@ const DemandeOperateur = () => {
         </div>
       )}
 
-      {/* Formulaire de création */}
+      {/* Formulaire de création / édition */}
       {showForm && (
         <form style={styles.formCard} onSubmit={handleSubmitBrouillon}>
-          <h3>Créer une demande (Brouillon)</h3>
+          <h3>{editingNumeroDfd ? `Modifier le brouillon (${editingNumeroDfd})` : 'Créer une demande (Brouillon)'}</h3>
 
           <div style={styles.grid}>
             <input
@@ -367,9 +422,16 @@ const DemandeOperateur = () => {
             )}
           </div>
 
-          <button type="submit" style={{ ...styles.btnPrimary, marginTop: '1.5rem' }} disabled={loading}>
-            {loading ? 'Enregistrement...' : 'Enregistrer le Brouillon'}
-          </button>
+          <div style={{ display: 'flex', gap: '1rem', marginTop: '1.5rem' }}>
+            <button type="submit" style={styles.btnPrimary} disabled={loading}>
+              {loading ? 'Enregistrement...' : editingNumeroDfd ? 'Mettre à jour le Brouillon' : 'Enregistrer le Brouillon'}
+            </button>
+            {editingNumeroDfd && (
+              <button type="button" style={styles.btnSecondary} onClick={resetForm}>
+                Annuler l'édition
+              </button>
+            )}
+          </div>
         </form>
       )}
 
@@ -410,10 +472,20 @@ const DemandeOperateur = () => {
                     <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
                       <Download size={16} /> PDF
                     </button>
+
+                    {/* Actions disponibles uniquement si l'état est NOUVEAU */}
                     {item.etat === 'NOUVEAU' && (
-                      <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
-                        <Send size={16} /> Soumettre
-                      </button>
+                      <>
+                        <button style={styles.btnIconEdit} onClick={() => handleEditDemande(item)}>
+                          <Pencil size={16} /> Modifier
+                        </button>
+                        <button style={styles.btnIconDelete} disabled={actionLoading} onClick={() => handleSupprimerDemande(item.numeroDfd)}>
+                          <Trash2 size={16} /> Supprimer
+                        </button>
+                        <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
+                          <Send size={16} /> Soumettre
+                        </button>
+                      </>
                     )}
                   </td>
                 </tr>
@@ -486,9 +558,14 @@ const DemandeOperateur = () => {
                 <Download size={16} /> Imprimer / Télécharger PDF
               </button>
               {selectedDemande.etat === 'NOUVEAU' && (
-                <button style={styles.btnPrimary} disabled={actionLoading} onClick={() => handleSoumettre(selectedDemande.numeroDfd)}>
-                  <Send size={16} /> Soumettre la demande
-                </button>
+                <>
+                  <button style={styles.btnIconEdit} onClick={() => { setSelectedDemande(null); handleEditDemande(selectedDemande); }}>
+                    <Pencil size={16} /> Modifier
+                  </button>
+                  <button style={styles.btnPrimary} disabled={actionLoading} onClick={() => handleSoumettre(selectedDemande.numeroDfd)}>
+                    <Send size={16} /> Soumettre la demande
+                  </button>
+                </>
               )}
               <button style={styles.btnSecondary} onClick={() => setSelectedDemande(null)}>Fermer</button>
             </div>
@@ -510,11 +587,13 @@ const getBadgeStyle = (etat) => ({
 });
 
 const styles = {
-  container: { maxWidth: '1100px', margin: '0 auto', padding: '1rem' },
+  container: { maxWidth: '1200px', margin: '0 auto', padding: '1rem' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
   btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
   btnSecondary: { backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' },
   btnIconSubmit: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#16a34a', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
+  btnIconEdit: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#eab308', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
+  btnIconDelete: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#ef4444', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
   btnIconView: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
   btnIconPdf: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
   btnDeleteIcon: { background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' },
@@ -530,7 +609,7 @@ const styles = {
   tableHeaderRow: { backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' },
   th: { padding: '0.8rem 1rem', fontSize: '0.85rem', color: '#475569', fontWeight: 'bold' },
   td: { padding: '0.8rem 1rem', borderBottom: '1px solid #f1f5f9' },
-  actions: { display: 'flex', gap: '0.5rem' },
+  actions: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap' },
   alertSuccess: { padding: '0.8rem', backgroundColor: '#dcfce7', color: '#15803d', borderRadius: '6px', marginBottom: '1rem' },
   alertError: { padding: '0.8rem', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '6px', marginBottom: '1rem' },
   modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },

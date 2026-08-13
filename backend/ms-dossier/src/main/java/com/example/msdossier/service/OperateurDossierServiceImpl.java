@@ -19,6 +19,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -62,7 +63,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
         demande.setOperateurId(operateurEmail);
 
-        // Association des marchandises (sans aucune gestion d'imputation)
+        // Association des marchandises
         if (dto.getMarchandises() != null && !dto.getMarchandises().isEmpty()) {
             List<Marchandise> marchandises = dto.getMarchandises().stream().map(mDto -> {
                 Marchandise m = new Marchandise();
@@ -77,10 +78,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                 m.setPaysProvenance(mDto.getPaysProvenance());
                 m.setPaysOrigine(mDto.getPaysOrigine());
                 m.setObservation(mDto.getObservation());
-
-                // Liaison explicite avec la DemandeFranchise parent
                 m.setDemandeFranchise(demande);
-
                 return m;
             }).toList();
 
@@ -109,6 +107,111 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         addHistorique(savedDemande, "Création du brouillon de demande", EtatDemande.NOUVEAU.name());
 
         return savedDemande;
+    }
+
+    // ==========================================
+    //  NOUVELLE MÉTHODE : UPDATE (MODIFIER)
+    // ==========================================
+    @Override
+    public DemandeFranchise modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail) {
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
+
+        // Vérification de sécurité
+        if (!demande.getOperateurId().equals(operateurEmail)) {
+            throw new RuntimeException("Accès non autorisé à cette demande.");
+        }
+
+        // Règle métier : Seule une demande à l'état NOUVEAU peut être modifiée
+        if (demande.getEtat() != EtatDemande.NOUVEAU) {
+            throw new RuntimeException("Seules les demandes à l'état 'NOUVEAU' (brouillon) peuvent être modifiées.");
+        }
+
+        // Mise à jour des champs simples
+        demande.setCategorie(dto.getCategorie());
+        demande.setBureauDouanier(dto.getBureauDouanier());
+        demande.setExpediteur(dto.getExpediteur());
+        demande.setAdresseExpediteur(dto.getAdresseExpediteur());
+        demande.setDevise(dto.getDevise());
+        demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
+
+        // Mise à jour de la liste des Marchandises (Clear + Add pour OrphanRemoval)
+        if (demande.getMarchandises() != null) {
+            demande.getMarchandises().clear();
+        } else {
+            demande.setMarchandises(new ArrayList<>());
+        }
+
+        if (dto.getMarchandises() != null && !dto.getMarchandises().isEmpty()) {
+            for (var mDto : dto.getMarchandises()) {
+                Marchandise m = new Marchandise();
+                m.setNomenclatureDouniere(mDto.getNomenclatureDouniere());
+                m.setDesignationCommerciale(mDto.getDesignationCommerciale());
+                m.setPoidsNet(mDto.getPoidsNet());
+                m.setUnitePoids(mDto.getUnitePoids() != null ? mDto.getUnitePoids() : "KG");
+                m.setQuantiteNormalisee(mDto.getQuantiteNormalisee());
+                m.setUniteComplementaire(mDto.getUniteComplementaire() != null ? mDto.getUniteComplementaire() : "U");
+                m.setMontantFob(mDto.getMontantFob());
+                m.setMontantFret(mDto.getMontantFret());
+                m.setPaysProvenance(mDto.getPaysProvenance());
+                m.setPaysOrigine(mDto.getPaysOrigine());
+                m.setObservation(mDto.getObservation());
+                m.setDemandeFranchise(demande);
+
+                demande.getMarchandises().add(m);
+            }
+        }
+
+        // Mise à jour de la liste des Documents Joints (Clear + Add pour OrphanRemoval)
+        if (demande.getDocuments() != null) {
+            demande.getDocuments().clear();
+        } else {
+            demande.setDocuments(new ArrayList<>());
+        }
+
+        if (dto.getDocuments() != null && !dto.getDocuments().isEmpty()) {
+            for (var dDto : dto.getDocuments()) {
+                Document doc = new Document();
+                doc.setNomFichier(dDto.getNomFichier());
+                doc.setTypeDocument(dDto.getTypeDocument());
+                doc.setExtension(dDto.getExtension());
+                doc.setDateAjout(dDto.getDateAjout() != null ? dDto.getDateAjout() : LocalDateTime.now());
+                doc.setDescription(dDto.getDescription());
+                doc.setContenue(dDto.getContenue());
+                doc.setDemandeFranchise(demande);
+
+                demande.getDocuments().add(doc);
+            }
+        }
+
+        DemandeFranchise updatedDemande = demandeRepository.save(demande);
+
+        // Historique de modification
+        addHistorique(updatedDemande, "Mise à jour du brouillon de demande", demande.getEtat().name());
+
+        return updatedDemande;
+    }
+
+    // ==========================================
+    //  NOUVELLE MÉTHODE : DELETE (SUPPRIMER)
+    // ==========================================
+    @Override
+    public void supprimerDemandeBrouillon(String numeroDfd, String operateurEmail) {
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
+
+        // Vérification de sécurité
+        if (!demande.getOperateurId().equals(operateurEmail)) {
+            throw new RuntimeException("Accès non autorisé à cette demande.");
+        }
+
+        // Règle métier : Seule une demande à l'état NOUVEAU peut être supprimée
+        if (demande.getEtat() != EtatDemande.NOUVEAU) {
+            throw new RuntimeException("Seules les demandes à l'état 'NOUVEAU' (brouillon) peuvent être supprimées.");
+        }
+
+        // Suppression de la demande (CascadeType.ALL supprimera automatiquement Marchandises, Documents, Historiques)
+        demandeRepository.delete(demande);
     }
 
     @Override

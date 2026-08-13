@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 
 @RestController
 @RequestMapping("/api/operateurs/dossiers")
@@ -126,6 +127,44 @@ public class DemandeOperateurController {
 
             return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
 
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+    @PutMapping("/{numeroDfd}")
+    public ResponseEntity<?> modifierDemande(
+            @PathVariable String numeroDfd,
+            @RequestBody DemandeFranchiseDTO dto,
+            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
+
+        String email = extractEmail(operateurHeader);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+        }
+
+        try {
+            DemandeFranchise demande = operateurDossierService.modifierDemandeBrouillon(numeroDfd, dto, email);
+            return ResponseEntity.ok(demande);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    @DeleteMapping("/{numeroDfd}")
+    public ResponseEntity<?> supprimerDemande(
+            @PathVariable String numeroDfd,
+            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
+
+        String email = extractEmail(operateurHeader);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+        }
+
+        try {
+            operateurDossierService.supprimerDemandeBrouillon(numeroDfd, email);
+            return ResponseEntity.noContent().build();
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }
