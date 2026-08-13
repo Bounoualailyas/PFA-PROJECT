@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download, Layers } from 'lucide-react';
+import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download } from 'lucide-react';
 
 const DemandeOperateur = () => {
   const [demandes, setDemandes] = useState([]);
@@ -25,7 +25,7 @@ const DemandeOperateur = () => {
     documents: []
   });
 
-  // État pour la marchandise en cours de saisie
+  // État pour la marchandise en cours de saisie (sans aucune imputation)
   const [marchandise, setMarchandise] = useState({
     nomenclatureDouniere: '',
     designationCommerciale: '',
@@ -37,16 +37,7 @@ const DemandeOperateur = () => {
     montantFret: '',
     paysProvenance: '',
     paysOrigine: '',
-    observation: '',
-    marchandiseImputees: []
-  });
-
-  // État pour la marchandise imputée en cours de saisie
-  const [imputee, setImputee] = useState({
-    montantImputation: '',
-    quantite: '',
-    devise: 'MAD',
-    numeroDum: ''
+    observation: ''
   });
 
   // État pour le document en cours de saisie
@@ -62,7 +53,7 @@ const DemandeOperateur = () => {
     chargerDemandes();
   }, []);
 
-  // 1. OPERATION: Récupérer les demandes
+  // 1. Récupérer la liste des demandes
   const chargerDemandes = async () => {
     try {
       const response = await demandeService.getMesDemandes();
@@ -79,7 +70,7 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 2. OPERATION: Voir les détails d'une demande
+  // 2. Consulter les détails d'une demande
   const handleVoirDetails = async (numeroDfd) => {
     try {
       const response = await demandeService.getDemandeDetail(numeroDfd);
@@ -90,12 +81,11 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 3. OPERATION: Télécharger le PDF
+  // 3. Télécharger le PDF
   const handleTelechargerPdf = async (numeroDfd) => {
     setPdfLoading(true);
     try {
       const response = await demandeService.telechargerPdf(numeroDfd);
-
       const blob = new Blob([response.data], { type: 'application/pdf' });
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
@@ -103,7 +93,6 @@ const DemandeOperateur = () => {
       link.setAttribute('download', `Dossier_${numeroDfd}.pdf`);
       document.body.appendChild(link);
       link.click();
-
       link.remove();
       window.URL.revokeObjectURL(downloadUrl);
     } catch (err) {
@@ -114,29 +103,7 @@ const DemandeOperateur = () => {
     }
   };
 
-  // Ajout/Suppression d'imputations au sein de la marchandise en cours
-  const handleAddImputation = () => {
-    if (!imputee.numeroDum || !imputee.montantImputation) return;
-    setMarchandise({
-      ...marchandise,
-      marchandiseImputees: [...marchandise.marchandiseImputees, { ...imputee }]
-    });
-    setImputee({
-      montantImputation: '',
-      quantite: '',
-      devise: 'MAD',
-      numeroDum: ''
-    });
-  };
-
-  const handleRemoveImputation = (index) => {
-    setMarchandise({
-      ...marchandise,
-      marchandiseImputees: marchandise.marchandiseImputees.filter((_, i) => i !== index)
-    });
-  };
-
-  // Ajout/Suppression globale des marchandises
+  // 4. Gestion des Marchandises
   const handleAddMarchandise = () => {
     if (!marchandise.designationCommerciale) return;
     setFormData({
@@ -154,8 +121,7 @@ const DemandeOperateur = () => {
       montantFret: '',
       paysProvenance: '',
       paysOrigine: '',
-      observation: '',
-      marchandiseImputees: []
+      observation: ''
     });
   };
 
@@ -166,7 +132,7 @@ const DemandeOperateur = () => {
     });
   };
 
-  // Ajout/Suppression des documents
+  // 5. Gestion des Documents
   const handleAddDocument = () => {
     if (!doc.nomFichier) return;
     setFormData({
@@ -189,7 +155,7 @@ const DemandeOperateur = () => {
     });
   };
 
-  // 4. OPERATION: Créer le brouillon
+  // 6. Enregistrer la demande (Brouillon)
   const handleSubmitBrouillon = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -217,7 +183,7 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 5. OPERATION: Soumettre la demande
+  // 7. Soumettre la demande
   const handleSoumettre = async (numeroDfd) => {
     if (!window.confirm(`Voulez-vous vraiment soumettre la demande ${numeroDfd} ?`)) return;
 
@@ -344,52 +310,8 @@ const DemandeOperateur = () => {
               />
             </div>
 
-            {/* Sous-section Imputations pour la marchandise courante */}
-            <div style={styles.imputationBlock}>
-              <h5 style={styles.subTitle}><Layers size={14} /> Imputations pour cette marchandise</h5>
-              <div style={styles.subGrid}>
-                <input
-                  type="text"
-                  placeholder="N° DUM"
-                  value={imputee.numeroDum}
-                  onChange={(e) => setImputee({ ...imputee, numeroDum: e.target.value })}
-                  style={styles.inputSmall}
-                />
-                <input
-                  type="number"
-                  placeholder="Montant Imputation"
-                  value={imputee.montantImputation}
-                  onChange={(e) => setImputee({ ...imputee, montantImputation: e.target.value })}
-                  style={styles.inputSmall}
-                />
-                <input
-                  type="number"
-                  placeholder="Quantité"
-                  value={imputee.quantite}
-                  onChange={(e) => setImputee({ ...imputee, quantite: e.target.value })}
-                  style={styles.inputSmall}
-                />
-                <button type="button" onClick={handleAddImputation} style={styles.btnSmallAdd}>
-                  + Ajouter Imputation
-                </button>
-              </div>
-
-              {marchandise.marchandiseImputees.length > 0 && (
-                <ul style={styles.subList}>
-                  {marchandise.marchandiseImputees.map((imp, idx) => (
-                    <li key={idx} style={styles.subListRow}>
-                      <span>DUM: {imp.numeroDum} | Montant: {imp.montantImputation} {imp.devise} | Qté: {imp.quantite}</span>
-                      <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveImputation(idx)}>
-                        <Trash2 size={12} />
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-
             <button type="button" onClick={handleAddMarchandise} style={{ ...styles.btnSecondary, marginTop: '0.8rem' }}>
-              + Valider cette marchandise
+              + Ajouter la marchandise
             </button>
 
             {formData.marchandises.length > 0 && (
@@ -398,7 +320,6 @@ const DemandeOperateur = () => {
                   <li key={idx} style={styles.itemRow}>
                     <span>
                       <strong>{m.designationCommerciale}</strong> ({m.poidsNet} KG) - {m.montantFob} {formData.devise}
-                      <em> [{m.marchandiseImputees?.length || 0} imputation(s)]</em>
                     </span>
                     <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveMarchandise(idx)}>
                       <Trash2 size={14} />
@@ -480,35 +401,17 @@ const DemandeOperateur = () => {
                   <td style={styles.td}>{item.bureauDouanier}</td>
                   <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleDateString() : '-'}</td>
                   <td style={styles.td}>
-                    <span style={getBadgeStyle(item.etat)}>
-                      {item.etat}
-                    </span>
+                    <span style={getBadgeStyle(item.etat)}>{item.etat}</span>
                   </td>
                   <td style={{ ...styles.td, ...styles.actions }}>
-                    <button
-                      title="Détails"
-                      style={styles.btnIconView}
-                      onClick={() => handleVoirDetails(item.numeroDfd)}
-                    >
+                    <button style={styles.btnIconView} onClick={() => handleVoirDetails(item.numeroDfd)}>
                       <Eye size={16} /> Détails
                     </button>
-
-                    <button
-                      title="Télécharger PDF"
-                      style={styles.btnIconPdf}
-                      disabled={pdfLoading}
-                      onClick={() => handleTelechargerPdf(item.numeroDfd)}
-                    >
+                    <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
                       <Download size={16} /> PDF
                     </button>
-
                     {item.etat === 'NOUVEAU' && (
-                      <button
-                        title="Soumettre au MCE"
-                        style={styles.btnIconSubmit}
-                        disabled={actionLoading}
-                        onClick={() => handleSoumettre(item.numeroDfd)}
-                      >
+                      <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
                         <Send size={16} /> Soumettre
                       </button>
                     )}
@@ -520,7 +423,7 @@ const DemandeOperateur = () => {
         </table>
       </div>
 
-      {/* MODAL DE CONSULTATION */}
+      {/* Modal de consultation */}
       {selectedDemande && (
         <div style={styles.modalOverlay}>
           <div style={styles.modalContent}>
@@ -547,26 +450,11 @@ const DemandeOperateur = () => {
               <div style={styles.detailSection}>
                 <h4><Package size={16} /> Marchandises ({selectedDemande.marchandises?.length || 0})</h4>
                 {selectedDemande.marchandises?.length > 0 ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <ul>
                     {selectedDemande.marchandises.map((m, i) => (
-                      <div key={i} style={styles.modalMarchandiseCard}>
-                        <div><strong>{m.designationCommerciale}</strong> (Code: {m.nomenclatureDouniere || '-'})</div>
-                        <div style={{ fontSize: '0.8rem', color: '#475569' }}>
-                          Poids: {m.poidsNet} {m.unitePoids} | FOB: {m.montantFob} {selectedDemande.devise} | Origine: {m.paysOrigine || '-'}
-                        </div>
-                        {m.marchandiseImputees?.length > 0 && (
-                          <div style={styles.modalImputationsList}>
-                            <div style={{ fontWeight: 'bold', fontSize: '0.75rem', color: '#0369a1' }}>Imputations :</div>
-                            {m.marchandiseImputees.map((imp, impIdx) => (
-                              <div key={impIdx} style={{ fontSize: '0.75rem' }}>
-                                • DUM {imp.numeroDum} : {imp.montantImputation} {imp.devise} (Qté: {imp.quantite})
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
+                      <li key={i}>{m.designationCommerciale} - {m.poidsNet} {m.unitePoids || 'KG'} - {m.montantFob} {selectedDemande.devise}</li>
                     ))}
-                  </div>
+                  </ul>
                 ) : <p style={styles.emptyText}>Aucune marchandise.</p>}
               </div>
 
@@ -594,19 +482,11 @@ const DemandeOperateur = () => {
             </div>
 
             <div style={styles.modalFooter}>
-              <button
-                style={styles.btnIconPdf}
-                disabled={pdfLoading}
-                onClick={() => handleTelechargerPdf(selectedDemande.numeroDfd)}
-              >
+              <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(selectedDemande.numeroDfd)}>
                 <Download size={16} /> Imprimer / Télécharger PDF
               </button>
               {selectedDemande.etat === 'NOUVEAU' && (
-                <button
-                  style={styles.btnPrimary}
-                  disabled={actionLoading}
-                  onClick={() => handleSoumettre(selectedDemande.numeroDfd)}
-                >
+                <button style={styles.btnPrimary} disabled={actionLoading} onClick={() => handleSoumettre(selectedDemande.numeroDfd)}>
                   <Send size={16} /> Soumettre la demande
                 </button>
               )}
@@ -619,7 +499,7 @@ const DemandeOperateur = () => {
   );
 };
 
-// Styles
+// Application des styles en JS
 const getBadgeStyle = (etat) => ({
   padding: '0.25rem 0.6rem',
   borderRadius: '12px',
@@ -630,7 +510,7 @@ const getBadgeStyle = (etat) => ({
 });
 
 const styles = {
-  container: { maxWidth: '1100px', margin: '0 auto' },
+  container: { maxWidth: '1100px', margin: '0 auto', padding: '1rem' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
   btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
   btnSecondary: { backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' },
@@ -649,30 +529,18 @@ const styles = {
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
   tableHeaderRow: { backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' },
   th: { padding: '0.8rem 1rem', fontSize: '0.85rem', color: '#475569', fontWeight: 'bold' },
-  td: { padding: '0.8rem 1rem', borderBottom: '1px solid #f1f5f9', fontSize: '0.9rem' },
-  tableRow: { transition: 'background-color 0.2s' },
+  td: { padding: '0.8rem 1rem', borderBottom: '1px solid #f1f5f9' },
   actions: { display: 'flex', gap: '0.5rem' },
-  alertSuccess: { backgroundColor: '#dcfce7', color: '#15803d', padding: '0.8rem', borderRadius: '6px', marginBottom: '1rem' },
-  alertError: { backgroundColor: '#fee2e2', color: '#b91c1c', padding: '0.8rem', borderRadius: '6px', marginBottom: '1rem' },
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
-  modalContent: { backgroundColor: '#fff', borderRadius: '8px', width: '90%', maxWidth: '650px', maxHeight: '85vh', overflowY: 'auto', padding: '1.5rem' },
-  modalHeader: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.8rem' },
+  alertSuccess: { padding: '0.8rem', backgroundColor: '#dcfce7', color: '#15803d', borderRadius: '6px', marginBottom: '1rem' },
+  alertError: { padding: '0.8rem', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '6px', marginBottom: '1rem' },
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  modalContent: { backgroundColor: '#fff', width: '90%', maxWidth: '700px', maxHeight: '90vh', borderRadius: '8px', overflowY: 'auto', display: 'flex', flexDirection: 'column' },
+  modalHeader: { padding: '1rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  modalBody: { padding: '1.5rem', flex: 1 },
+  modalFooter: { padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' },
   btnClose: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' },
-  modalBody: { padding: '1rem 0' },
-  modalFooter: { display: 'flex', justifyContent: 'flex-end', gap: '1rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem' },
-  detailSection: { marginBottom: '1rem', padding: '0.8rem', backgroundColor: '#f8fafc', borderRadius: '6px' },
-  emptyText: { fontSize: '0.85rem', color: '#94a3b8', fontStyle: 'italic' },
-
-  // Styles spécifiques ajoutés pour les Imputations
-  imputationBlock: { marginTop: '1rem', padding: '0.8rem', backgroundColor: '#f1f5f9', borderRadius: '6px', border: '1px solid #e2e8f0' },
-  subTitle: { display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: '#334155', marginBottom: '0.5rem' },
-  subGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '0.5rem' },
-  inputSmall: { padding: '0.35rem 0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', fontSize: '0.8rem', width: '100%', boxSizing: 'border-box' },
-  btnSmallAdd: { backgroundColor: '#334155', color: '#fff', border: 'none', padding: '0.35rem 0.6rem', borderRadius: '4px', fontSize: '0.75rem', cursor: 'pointer' },
-  subList: { marginTop: '0.5rem', paddingLeft: '0', listStyle: 'none' },
-  subListRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.75rem', color: '#475569', padding: '0.2rem 0' },
-  modalMarchandiseCard: { padding: '0.6rem', backgroundColor: '#fff', borderRadius: '4px', border: '1px solid #e2e8f0' },
-  modalImputationsList: { marginTop: '0.4rem', paddingLeft: '0.5rem', borderLeft: '2px solid #0284c7' }
+  detailSection: { marginBottom: '1.5rem' },
+  emptyText: { color: '#94a3b8', fontSize: '0.875rem' }
 };
 
 export default DemandeOperateur;

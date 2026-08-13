@@ -40,7 +40,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
     @Override
     public DemandeFranchise creeDemandeBrouillon(DemandeFranchiseDTO dto, String operateurEmail) {
-        // Validation de l'existence de l'opérateur via Feign ms-user (basé sur l'email)
+        // Validation de l'existence de l'opérateur via Feign ms-user
         OperateurDTO operateur = userRestClient.getOperateurProfileByEmail(operateurEmail);
         if (operateur == null) {
             throw new RuntimeException("Opérateur non trouvé avec l'email : " + operateurEmail);
@@ -60,12 +60,9 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         demande.setAdresseExpediteur(dto.getAdresseExpediteur());
         demande.setDevise(dto.getDevise());
         demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
-
-        // Stockage de l'email dans la colonne operateur_id
         demande.setOperateurId(operateurEmail);
 
-        // Ajout des marchandises
-        // 3. Remplissage de toutes les variables pour CHAQUE Marchandise
+        // Association des marchandises (sans aucune gestion d'imputation)
         if (dto.getMarchandises() != null && !dto.getMarchandises().isEmpty()) {
             List<Marchandise> marchandises = dto.getMarchandises().stream().map(mDto -> {
                 Marchandise m = new Marchandise();
@@ -81,26 +78,8 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                 m.setPaysOrigine(mDto.getPaysOrigine());
                 m.setObservation(mDto.getObservation());
 
-                // Association avec DemandeFranchise
+                // Liaison explicite avec la DemandeFranchise parent
                 m.setDemandeFranchise(demande);
-
-                // MAPPING DES MARCHANDISES IMPUTÉES
-                if (mDto.getMarchandiseImputees() != null && !mDto.getMarchandiseImputees().isEmpty()) {
-                    List<MarchandiseImputee> imputees = mDto.getMarchandiseImputees().stream().map(impDto -> {
-                        MarchandiseImputee imp = new MarchandiseImputee();
-                        imp.setDateImputation(impDto.getDateImputation() != null ? impDto.getDateImputation() : LocalDateTime.now());
-                        imp.setMontantImputation(impDto.getMontantImputation());
-                        imp.setQuantite(impDto.getQuantite());
-                        imp.setDevise(impDto.getDevise());
-                        imp.setNumeroDum(impDto.getNumeroDum());
-
-                        // Association bidirectionnelle avec la marchandise parente
-                        imp.setMarchandise(m);
-                        return imp;
-                    }).toList();
-
-                    m.setMarchandiseImputees(imputees);
-                }
 
                 return m;
             }).toList();
@@ -108,8 +87,8 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             demande.setMarchandises(marchandises);
         }
 
-        // Ajout des documents
-        if (dto.getDocuments() != null) {
+        // Association des documents joints
+        if (dto.getDocuments() != null && !dto.getDocuments().isEmpty()) {
             List<Document> documents = dto.getDocuments().stream().map(dDto -> {
                 Document doc = new Document();
                 doc.setNomFichier(dDto.getNomFichier());
@@ -167,7 +146,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
     @Override
     public byte[] genererPdfDossier(String numeroDfd, String operateurEmail) {
-        // 1. Récupération de la demande avec vérification des droits
         DemandeFranchise demande = getDemandeParNumero(numeroDfd, operateurEmail);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -177,7 +155,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             PdfDocument pdfDoc = new PdfDocument(writer);
             com.itextpdf.layout.Document document = new com.itextpdf.layout.Document(pdfDoc);
 
-            // En-tête / Titre
+            // En-tête du document
             document.add(new Paragraph("DEMANDE DE FRANCHISE DOUANIERE")
                     .setBold()
                     .setFontSize(18));
