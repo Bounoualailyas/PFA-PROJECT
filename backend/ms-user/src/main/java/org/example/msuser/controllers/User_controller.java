@@ -28,7 +28,6 @@ public class User_controller {
     public User getUserById(@PathVariable String id) {
         return user_service.getUserById(id);
     }
-
     @GetMapping("/email")
     public User getUserByEmail(@RequestParam String email) {
         return user_service.getUserByEmail(email);

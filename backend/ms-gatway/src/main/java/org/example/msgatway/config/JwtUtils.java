@@ -3,36 +3,47 @@ package org.example.msgatway.config;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.security.Key;
+import javax.crypto.SecretKey;
+import java.nio.charset.StandardCharsets;
 
 @Component
 public class JwtUtils {
 
-    // Doit être EXACTEMENT la même clé secrète que dans ms-authentication
-    private static final String SECRET = "METS_ICI_UNE_CLE_SECRETE_D_AU_MOINS_32_CARACTERES";
+    // 👈 Injecte la clé depuis application.properties
+    @Value("${jwt.secret}")
+    private String secret;
 
-    private Key getSignKey() {
-        return Keys.hmacShaKeyFor(SECRET.getBytes());
+    private SecretKey getSignKey() {
+        return Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
     }
 
-    // Extrait toutes les revendications (claims) du token
     public Claims getClaims(String token) {
-        return Jwts.parserBuilder()
-                .setSigningKey(getSignKey())
+        return Jwts.parser()
+                .verifyWith(getSignKey())
                 .build()
-                .parseClaimsJws(token)
-                .getBody();
+                .parseSignedClaims(token)
+                .getPayload();
     }
 
-    // Vérifie si le token n'est pas expiré et sa signature est valide
-    public boolean validateToken(String token) {
+    public boolean isTokenValid(String token) {
         try {
-            Jwts.parserBuilder().setSigningKey(getSignKey()).build().parseClaimsJws(token);
+            Jwts.parser().verifyWith(getSignKey()).build().parseSignedClaims(token);
             return true;
         } catch (Exception e) {
+            System.err.println("❌ Erreur validation Token dans Gateway : " + e.getMessage());
             return false;
         }
+    }
+
+    public String extractUserId(String token) {
+        Claims claims = getClaims(token);
+        Object userId = claims.get("userId");
+        if (userId == null) {
+            userId = claims.get("id");
+        }
+        return userId != null ? userId.toString() : claims.getSubject();
     }
 }
