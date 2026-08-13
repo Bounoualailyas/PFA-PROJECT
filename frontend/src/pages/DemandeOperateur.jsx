@@ -1,22 +1,55 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download, Pencil } from 'lucide-react';
+import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download, Pencil, Search, RotateCcw } from 'lucide-react';
+
+export const PAYS_LIST = [
+  "Maroc", "Afghanistan", "Afrique du Sud", "Albanie", "Algérie", "Allemagne", "Andorre", "Angola",
+  "Arabie Saoudite", "Argentine", "Arménie", "Australie", "Autriche", "Azerbaïdjan",
+  "Bahamas", "Bahreïn", "Bangladesh", "Belgique", "Bénin", "Bhoutan", "Biélorussie",
+  "Bolivie", "Bosnie-Herzégovine", "Botswana", "Brésil", "Bulgarie", "Burkina Faso",
+  "Burundi", "Cambodge", "Cameroun", "Canada", "Cap-Vert", "Chili", "Chine", "Chypre",
+  "Colombie", "Comores", "Congo", "Corée du Sud", "Costa Rica", "Côte d'Ivoire", "Croatie",
+  "Cuba", "Danemark", "Djibouti", "Égypte", "Émirats Arabes Unis", "Équateur", "Espagne",
+  "Estonie", "États-Unis", "Éthiopie", "Finlande", "France", "Gabon", "Gambie", "Géorgie",
+  "Ghana", "Grèce", "Guinée", "Haïti", "Honduras", "Hongrie", "Inde", "Indonésie", "Irak",
+  "Iran", "Irlande", "Islande", "Israël", "Italie", "Jamaïque", "Japon", "Jordanie",
+  "Kazakhstan", "Kenya", "Koweït", "Laos", "Lesotho", "Lettonie", "Liban", "Libéria",
+  "Libye", "Lituanie", "Luxembourg", "Madagascar", "Malaisie", "Malawi", "Maldives",
+  "Mali", "Malte", "Maurice", "Mauritanie", "Mexique", "Moldavie", "Monaco",
+  "Mongolie", "Monténégro", "Mozambique", "Namibie", "Népal", "Nicaragua", "Niger",
+  "Nigéria", "Norvège", "Nouvelle-Zélande", "Oman", "Ouganda", "Ouzbékistan", "Pakistan",
+  "Palestine", "Panama", "Paraguay", "Pays-Bas", "Pérou", "Philippines", "Pologne",
+  "Portugal", "Qatar", "République Centrafricaine", "République Démocratique du Congo",
+  "République Tchèque", "Roumanie", "Royaume-Uni", "Russie", "Rwanda", "Sénégal",
+  "Serbie", "Seychelles", "Sierra Leone", "Singapour", "Slovaquie", "Slovénie",
+  "Somalie", "Soudan", "Suède", "Suisse", "Syrie", "Tadjikistan", "Tanzanie", "Tchad",
+  "Thaïlande", "Togo", "Tunisie", "Turkménistan", "Turquie", "Ukraine", "Uruguay",
+  "Venezuela", "Viêt Nam", "Yémen", "Zambie", "Zimbabwe"
+];
 
 const DemandeOperateur = () => {
   const [demandes, setDemandes] = useState([]);
+  const [demandesFiltrees, setDemandesFiltrees] = useState([]);
   const [showForm, setShowForm] = useState(false);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
   const [message, setMessage] = useState(null);
 
-  // Mode Édition : null si création, contient le numeroDfd si modification
   const [editingNumeroDfd, setEditingNumeroDfd] = useState(null);
-
-  // Modal de consultation
   const [selectedDemande, setSelectedDemande] = useState(null);
 
-  // État initial du formulaire
+  // État des critères de recherche
+  const initialSearchState = {
+    numeroDfd: '',
+    categorie: '',
+    etat: '',
+    dateDu: '',
+    dateAu: '',
+    nomenclatureDouaniere: ''
+  };
+  const [searchParams, setSearchParams] = useState(initialSearchState);
+
   const initialFormState = {
     categorie: '',
     bureauDouanier: '',
@@ -28,10 +61,8 @@ const DemandeOperateur = () => {
     documents: []
   };
 
-  // État du formulaire principal
   const [formData, setFormData] = useState(initialFormState);
 
-  // État pour la marchandise en cours de saisie
   const [marchandise, setMarchandise] = useState({
     nomenclatureDouniere: '',
     designationCommerciale: '',
@@ -41,12 +72,11 @@ const DemandeOperateur = () => {
     uniteComplementaire: 'U',
     montantFob: '',
     montantFret: '',
-    paysProvenance: '',
-    paysOrigine: '',
+    paysProvenance: 'Maroc',
+    paysOrigine: 'Maroc',
     observation: ''
   });
 
-  // État pour le document en cours de saisie
   const [doc, setDoc] = useState({
     nomFichier: '',
     typeDocument: '',
@@ -59,30 +89,78 @@ const DemandeOperateur = () => {
     chargerDemandes();
   }, []);
 
-  // 1. Récupérer la liste des demandes
   const chargerDemandes = async () => {
     try {
       const response = await demandeService.getMesDemandes();
+      let data = [];
       if (Array.isArray(response.data)) {
-        setDemandes(response.data);
+        data = response.data;
       } else if (Array.isArray(response.data?.content)) {
-        setDemandes(response.data.content);
-      } else {
-        setDemandes([]);
+        data = response.data.content;
       }
+      setDemandes(data);
+      setDemandesFiltrees(data);
     } catch (err) {
       console.error("Erreur lors du chargement des demandes :", err);
       setDemandes([]);
+      setDemandesFiltrees([]);
     }
   };
 
-  // Réinitialiser le formulaire
+  // Traitement du filtrage
+  const handleSearch = (e) => {
+    if (e) e.preventDefault();
+    let resultats = [...demandes];
+
+    if (searchParams.numeroDfd.trim()) {
+      resultats = resultats.filter(d =>
+        d.numeroDfd?.toLowerCase().includes(searchParams.numeroDfd.trim().toLowerCase())
+      );
+    }
+
+    if (searchParams.categorie) {
+      resultats = resultats.filter(d =>
+        d.categorie?.toLowerCase() === searchParams.categorie.toLowerCase()
+      );
+    }
+
+    if (searchParams.etat) {
+      resultats = resultats.filter(d => d.etat === searchParams.etat);
+    }
+
+    if (searchParams.dateDu) {
+      resultats = resultats.filter(d =>
+        d.dateCreation && new Date(d.dateCreation) >= new Date(searchParams.dateDu)
+      );
+    }
+
+    if (searchParams.dateAu) {
+      resultats = resultats.filter(d =>
+        d.dateCreation && new Date(d.dateCreation) <= new Date(searchParams.dateAu)
+      );
+    }
+
+    if (searchParams.nomenclatureDouaniere.trim()) {
+      resultats = resultats.filter(d =>
+        d.marchandises?.some(m =>
+          m.nomenclatureDouniere?.toLowerCase().includes(searchParams.nomenclatureDouaniere.trim().toLowerCase())
+        )
+      );
+    }
+
+    setDemandesFiltrees(resultats);
+  };
+
+  const handleResetSearch = () => {
+    setSearchParams(initialSearchState);
+    setDemandesFiltrees(demandes);
+  };
+
   const resetForm = () => {
     setFormData(initialFormState);
     setEditingNumeroDfd(null);
   };
 
-  // Basculer l'affichage du formulaire
   const handleToggleForm = () => {
     if (showForm) {
       resetForm();
@@ -90,7 +168,6 @@ const DemandeOperateur = () => {
     setShowForm(!showForm);
   };
 
-  // 2. Consulter les détails d'une demande
   const handleVoirDetails = async (numeroDfd) => {
     try {
       const response = await demandeService.getDemandeDetail(numeroDfd);
@@ -101,7 +178,6 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 3. Télécharger le PDF
   const handleTelechargerPdf = async (numeroDfd) => {
     setPdfLoading(true);
     try {
@@ -123,7 +199,6 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 4. Préparer la modification d'un brouillon
   const handleEditDemande = (item) => {
     setEditingNumeroDfd(item.numeroDfd);
     setFormData({
@@ -140,7 +215,6 @@ const DemandeOperateur = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // 5. Supprimer un brouillon
   const handleSupprimerDemande = async (numeroDfd) => {
     if (!window.confirm(`Êtes-vous sûr de vouloir supprimer la demande ${numeroDfd} ?`)) return;
 
@@ -160,7 +234,6 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 6. Gestion des Marchandises
   const handleAddMarchandise = () => {
     if (!marchandise.designationCommerciale) return;
     setFormData({
@@ -176,8 +249,8 @@ const DemandeOperateur = () => {
       uniteComplementaire: 'U',
       montantFob: '',
       montantFret: '',
-      paysProvenance: '',
-      paysOrigine: '',
+      paysProvenance: 'Maroc',
+      paysOrigine: 'Maroc',
       observation: ''
     });
   };
@@ -189,7 +262,6 @@ const DemandeOperateur = () => {
     });
   };
 
-  // 7. Gestion des Documents
   const handleAddDocument = () => {
     if (!doc.nomFichier) return;
     setFormData({
@@ -212,18 +284,15 @@ const DemandeOperateur = () => {
     });
   };
 
-  // 8. Enregistrer (Créer ou Modifier le Brouillon)
   const handleSubmitBrouillon = async (e) => {
     e.preventDefault();
     setLoading(true);
     setMessage(null);
     try {
       if (editingNumeroDfd) {
-        // Mode Édition
         await demandeService.modifierDemande(editingNumeroDfd, formData);
         setMessage({ type: 'success', text: 'Brouillon mis à jour avec succès !' });
       } else {
-        // Mode Création
         await demandeService.creerDemande(formData);
         setMessage({ type: 'success', text: 'Brouillon créé avec succès !' });
       }
@@ -238,7 +307,6 @@ const DemandeOperateur = () => {
     }
   };
 
-  // 9. Soumettre la demande
   const handleSoumettre = async (numeroDfd) => {
     if (!window.confirm(`Voulez-vous vraiment soumettre la demande ${numeroDfd} ?`)) return;
 
@@ -259,10 +327,14 @@ const DemandeOperateur = () => {
 
   return (
     <div style={styles.container}>
+      {/* Header */}
       <div style={styles.header}>
-        <h2>Espace Opérateur - Demandes de Franchise</h2>
-        <button style={styles.btnPrimary} onClick={handleToggleForm}>
-          <Plus size={18} /> {showForm ? 'Fermer le formulaire' : 'Nouvelle Demande'}
+        <div>
+          <h2 style={styles.mainTitle}>Gestion des demandes</h2>
+          <span style={styles.breadcrumb}>Accueil &gt; Gestion des demandes</span>
+        </div>
+        <button style={styles.btnPrimaryHeader} onClick={handleToggleForm}>
+          <Plus size={18} /> {showForm ? 'Fermer' : '+ Ajouter'}
         </button>
       </div>
 
@@ -272,100 +344,252 @@ const DemandeOperateur = () => {
         </div>
       )}
 
-      {/* Formulaire de création / édition */}
-      {showForm && (
-        <form style={styles.formCard} onSubmit={handleSubmitBrouillon}>
-          <h3>{editingNumeroDfd ? `Modifier le brouillon (${editingNumeroDfd})` : 'Créer une demande (Brouillon)'}</h3>
-
-          <div style={styles.grid}>
-            <input
-              type="text"
-              placeholder="Catégorie"
-              value={formData.categorie}
-              onChange={(e) => setFormData({ ...formData, categorie: e.target.value })}
-              required
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Bureau Douanier"
-              value={formData.bureauDouanier}
-              onChange={(e) => setFormData({ ...formData, bureauDouanier: e.target.value })}
-              required
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Expéditeur"
-              value={formData.expediteur}
-              onChange={(e) => setFormData({ ...formData, expediteur: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Adresse Expéditeur"
-              value={formData.adresseExpediteur}
-              onChange={(e) => setFormData({ ...formData, adresseExpediteur: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Devise (ex: MAD, EUR)"
-              value={formData.devise}
-              onChange={(e) => setFormData({ ...formData, devise: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="N° Titre de Change"
-              value={formData.numeroTitreDeChange}
-              onChange={(e) => setFormData({ ...formData, numeroTitreDeChange: e.target.value })}
-              style={styles.input}
-            />
-          </div>
-
-          {/* Section Marchandises */}
-          <div style={styles.sectionBlock}>
-            <h4><Package size={18} /> Marchandises</h4>
-            <div style={styles.grid}>
+      {/* Barre de Recherche (Paramètres de Recherche) */}
+      <div style={styles.searchCard}>
+        <h3 style={styles.searchCardTitle}>Paramètres de recherche</h3>
+        <form onSubmit={handleSearch}>
+          <div style={styles.searchGrid}>
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>N° DFD</label>
               <input
                 type="text"
-                placeholder="Nomenclature Douanière"
-                value={marchandise.nomenclatureDouniere}
-                onChange={(e) => setMarchandise({ ...marchandise, nomenclatureDouniere: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Désignation Commerciale"
-                value={marchandise.designationCommerciale}
-                onChange={(e) => setMarchandise({ ...marchandise, designationCommerciale: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="number"
-                placeholder="Poids Net"
-                value={marchandise.poidsNet}
-                onChange={(e) => setMarchandise({ ...marchandise, poidsNet: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Montant FOB"
-                value={marchandise.montantFob}
-                onChange={(e) => setMarchandise({ ...marchandise, montantFob: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Pays Origine"
-                value={marchandise.paysOrigine}
-                onChange={(e) => setMarchandise({ ...marchandise, paysOrigine: e.target.value })}
+                placeholder="Ex: 2020300..."
+                value={searchParams.numeroDfd}
+                onChange={(e) => setSearchParams({ ...searchParams, numeroDfd: e.target.value })}
                 style={styles.input}
               />
             </div>
 
-            <button type="button" onClick={handleAddMarchandise} style={{ ...styles.btnSecondary, marginTop: '0.8rem' }}>
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Catégorie</label>
+              <select
+                value={searchParams.categorie}
+                onChange={(e) => setSearchParams({ ...searchParams, categorie: e.target.value })}
+                style={styles.select}
+              >
+                <option value="">Toutes les catégories</option>
+                <option value="CONTIGENT">CONTIGENT</option>
+                <option value="Maroc-Sénégal">Maroc-Sénégal</option>
+                <option value="Maroc-Algérie">Maroc-Algérie</option>
+                <option value="MAROC-LIGUE ARABE">MAROC-LIGUE ARABE</option>
+                <option value="MAROC-IRAQUE">MAROC-IRAQUE</option>
+                <option value="Industrielle">Industrielle</option>
+              </select>
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>État</label>
+              <select
+                value={searchParams.etat}
+                onChange={(e) => setSearchParams({ ...searchParams, etat: e.target.value })}
+                style={styles.select}
+              >
+                <option value="">Tous les états</option>
+                <option value="NOUVEAU">Nouveau</option>
+                <option value="SOUMISE_MCE">Soumise pour visa MCE</option>
+                <option value="VALIDE">Validé</option>
+              </select>
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Du</label>
+              <input
+                type="datetime-local"
+                value={searchParams.dateDu}
+                onChange={(e) => setSearchParams({ ...searchParams, dateDu: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Au</label>
+              <input
+                type="datetime-local"
+                value={searchParams.dateAu}
+                onChange={(e) => setSearchParams({ ...searchParams, dateAu: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Nomenclature douanière</label>
+              <div style={styles.inputIconWrapper}>
+                <input
+                  type="text"
+                  placeholder="Code SH..."
+                  value={searchParams.nomenclatureDouaniere}
+                  onChange={(e) => setSearchParams({ ...searchParams, nomenclatureDouaniere: e.target.value })}
+                  style={styles.input}
+                />
+                <Search size={16} style={styles.searchIconInside} />
+              </div>
+            </div>
+          </div>
+
+          <div style={styles.searchActions}>
+            <button type="button" onClick={handleResetSearch} style={styles.btnReset}>
+              <RotateCcw size={16} /> Effacer
+            </button>
+            <button type="submit" style={styles.btnSearch}>
+              <Search size={16} /> Rechercher
+            </button>
+          </div>
+        </form>
+      </div>
+
+      {/* Formulaire de création / édition */}
+      {showForm && (
+        <form style={styles.formCard} onSubmit={handleSubmitBrouillon}>
+          <h3 style={styles.formTitle}>
+            {editingNumeroDfd ? `Modifier le brouillon (${editingNumeroDfd})` : 'Créer une demande (Brouillon)'}
+          </h3>
+
+          <div style={styles.grid}>
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Catégorie *</label>
+              <input
+                type="text"
+                placeholder="Ex: Industrielle"
+                value={formData.categorie}
+                onChange={(e) => setFormData({ ...formData, categorie: e.target.value })}
+                required
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Bureau Douanier *</label>
+              <input
+                type="text"
+                placeholder="Ex: Tanger Med"
+                value={formData.bureauDouanier}
+                onChange={(e) => setFormData({ ...formData, bureauDouanier: e.target.value })}
+                required
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Expéditeur</label>
+              <input
+                type="text"
+                placeholder="Nom de l'expéditeur"
+                value={formData.expediteur}
+                onChange={(e) => setFormData({ ...formData, expediteur: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Adresse Expéditeur</label>
+              <input
+                type="text"
+                placeholder="Adresse complète"
+                value={formData.adresseExpediteur}
+                onChange={(e) => setFormData({ ...formData, adresseExpediteur: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>Devise</label>
+              <input
+                type="text"
+                placeholder="ex: MAD, EUR, USD"
+                value={formData.devise}
+                onChange={(e) => setFormData({ ...formData, devise: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+
+            <div style={styles.inputGroup}>
+              <label style={styles.label}>N° Titre de Change</label>
+              <input
+                type="text"
+                placeholder="Référence titre de change"
+                value={formData.numeroTitreDeChange}
+                onChange={(e) => setFormData({ ...formData, numeroTitreDeChange: e.target.value })}
+                style={styles.input}
+              />
+            </div>
+          </div>
+
+          {/* Section Marchandises */}
+          <div style={styles.sectionBlock}>
+            <h4 style={styles.sectionTitle}><Package size={18} /> Ajout de Marchandise</h4>
+            <div style={styles.grid}>
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Nomenclature Douanière</label>
+                <input
+                  type="text"
+                  placeholder="Code SH"
+                  value={marchandise.nomenclatureDouniere}
+                  onChange={(e) => setMarchandise({ ...marchandise, nomenclatureDouniere: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Désignation Commerciale</label>
+                <input
+                  type="text"
+                  placeholder="Nom du produit"
+                  value={marchandise.designationCommerciale}
+                  onChange={(e) => setMarchandise({ ...marchandise, designationCommerciale: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Poids Net (KG)</label>
+                <input
+                  type="number"
+                  placeholder="Ex: 1500"
+                  value={marchandise.poidsNet}
+                  onChange={(e) => setMarchandise({ ...marchandise, poidsNet: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Montant FOB</label>
+                <input
+                  type="text"
+                  placeholder="Valeur FOB"
+                  value={marchandise.montantFob}
+                  onChange={(e) => setMarchandise({ ...marchandise, montantFob: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Pays de Provenance</label>
+                <select
+                  value={marchandise.paysProvenance}
+                  onChange={(e) => setMarchandise({ ...marchandise, paysProvenance: e.target.value })}
+                  style={styles.select}
+                >
+                  {PAYS_LIST.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Pays d'Origine</label>
+                <select
+                  value={marchandise.paysOrigine}
+                  onChange={(e) => setMarchandise({ ...marchandise, paysOrigine: e.target.value })}
+                  style={styles.select}
+                >
+                  {PAYS_LIST.map((p) => (
+                    <option key={p} value={p}>{p}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <button type="button" onClick={handleAddMarchandise} style={{ ...styles.btnAdd, marginTop: '1rem' }}>
               + Ajouter la marchandise
             </button>
 
@@ -374,10 +598,10 @@ const DemandeOperateur = () => {
                 {formData.marchandises.map((m, idx) => (
                   <li key={idx} style={styles.itemRow}>
                     <span>
-                      <strong>{m.designationCommerciale}</strong> ({m.poidsNet} KG) - {m.montantFob} {formData.devise}
+                      <strong>{m.designationCommerciale}</strong> ({m.poidsNet} KG) - {m.montantFob} {formData.devise} [Origine: {m.paysOrigine}]
                     </span>
                     <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveMarchandise(idx)}>
-                      <Trash2 size={14} />
+                      <Trash2 size={16} />
                     </button>
                   </li>
                 ))}
@@ -387,24 +611,32 @@ const DemandeOperateur = () => {
 
           {/* Section Documents */}
           <div style={styles.sectionBlock}>
-            <h4><Paperclip size={18} /> Documents</h4>
+            <h4 style={styles.sectionTitle}><Paperclip size={18} /> Documents Joints</h4>
             <div style={styles.grid}>
-              <input
-                type="text"
-                placeholder="Nom du Fichier"
-                value={doc.nomFichier}
-                onChange={(e) => setDoc({ ...doc, nomFichier: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Type de document (Facture, BL...)"
-                value={doc.typeDocument}
-                onChange={(e) => setDoc({ ...doc, typeDocument: e.target.value })}
-                style={styles.input}
-              />
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Nom du Fichier</label>
+                <input
+                  type="text"
+                  placeholder="ex: Facture_2026.pdf"
+                  value={doc.nomFichier}
+                  onChange={(e) => setDoc({ ...doc, nomFichier: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
+
+              <div style={styles.inputGroup}>
+                <label style={styles.label}>Type de Document</label>
+                <input
+                  type="text"
+                  placeholder="ex: Facture, Certificat, BL..."
+                  value={doc.typeDocument}
+                  onChange={(e) => setDoc({ ...doc, typeDocument: e.target.value })}
+                  style={styles.input}
+                />
+              </div>
             </div>
-            <button type="button" onClick={handleAddDocument} style={{ ...styles.btnSecondary, marginTop: '0.5rem' }}>
+
+            <button type="button" onClick={handleAddDocument} style={{ ...styles.btnAdd, marginTop: '1rem' }}>
               + Ajouter le document
             </button>
 
@@ -412,9 +644,9 @@ const DemandeOperateur = () => {
               <ul style={styles.itemList}>
                 {formData.documents.map((d, idx) => (
                   <li key={idx} style={styles.itemRow}>
-                    <span>{d.nomFichier} ({d.typeDocument})</span>
+                    <span><strong>{d.nomFichier}</strong> ({d.typeDocument})</span>
                     <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveDocument(idx)}>
-                      <Trash2 size={14} />
+                      <Trash2 size={16} />
                     </button>
                   </li>
                 ))}
@@ -435,55 +667,65 @@ const DemandeOperateur = () => {
         </form>
       )}
 
-      {/* Tableau des Demandes */}
+      {/* Tableau Liste des demandes */}
       <div style={styles.tableCard}>
+        <div style={styles.tableCardHeader}>
+          <h3 style={styles.tableCardTitle}>Liste des demandes</h3>
+        </div>
         <table style={styles.table}>
           <thead>
             <tr style={styles.tableHeaderRow}>
-              <th style={styles.th}>N° DFD</th>
+              <th style={styles.th}>N°</th>
               <th style={styles.th}>Catégorie</th>
-              <th style={styles.th}>Bureau Douanier</th>
-              <th style={styles.th}>Date Création</th>
-              <th style={styles.th}>État</th>
+              <th style={styles.th}>Date création</th>
+              <th style={styles.th}>Bureau douanier</th>
+              <th style={styles.th}>Marchandise</th>
+              <th style={styles.th}>Etat</th>
               <th style={styles.th}>Actions</th>
             </tr>
           </thead>
           <tbody>
-            {!Array.isArray(demandes) || demandes.length === 0 ? (
+            {!Array.isArray(demandesFiltrees) || demandesFiltrees.length === 0 ? (
               <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '1.5rem', color: '#64748b' }}>
-                  Aucune demande disponible.
+                <td colSpan="7" style={{ textAlign: 'center', padding: '1.5rem', color: '#64748b' }}>
+                  Aucune demande trouvée.
                 </td>
               </tr>
             ) : (
-              demandes.map((item) => (
+              demandesFiltrees.map((item) => (
                 <tr key={item.numeroDfd} style={styles.tableRow}>
                   <td style={styles.td}><strong>{item.numeroDfd}</strong></td>
                   <td style={styles.td}>{item.categorie}</td>
+                  <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '-'}</td>
                   <td style={styles.td}>{item.bureauDouanier}</td>
-                  <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleDateString() : '-'}</td>
                   <td style={styles.td}>
-                    <span style={getBadgeStyle(item.etat)}>{item.etat}</span>
+                    {item.marchandises && item.marchandises.length > 0
+                      ? item.marchandises.map(m => m.designationCommerciale || m.nomenclatureDouniere).join(', ')
+                      : '-'}
+                  </td>
+                  <td style={styles.td}>
+                    <span style={getBadgeStyle(item.etat)}>
+                      {item.etat === 'SOUMISE_MCE' ? 'Soumise pour visa MCE' : item.etat === 'NOUVEAU' ? 'Nouveau' : item.etat}
+                    </span>
                   </td>
                   <td style={{ ...styles.td, ...styles.actions }}>
                     <button style={styles.btnIconView} onClick={() => handleVoirDetails(item.numeroDfd)}>
-                      <Eye size={16} /> Détails
+                      <Eye size={16} />
                     </button>
                     <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
-                      <Download size={16} /> PDF
+                      <Download size={16} />
                     </button>
 
-                    {/* Actions disponibles uniquement si l'état est NOUVEAU */}
                     {item.etat === 'NOUVEAU' && (
                       <>
                         <button style={styles.btnIconEdit} onClick={() => handleEditDemande(item)}>
-                          <Pencil size={16} /> Modifier
+                          <Pencil size={16} />
                         </button>
                         <button style={styles.btnIconDelete} disabled={actionLoading} onClick={() => handleSupprimerDemande(item.numeroDfd)}>
-                          <Trash2 size={16} /> Supprimer
+                          <Trash2 size={16} />
                         </button>
                         <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
-                          <Send size={16} /> Soumettre
+                          <Send size={16} />
                         </button>
                       </>
                     )}
@@ -524,7 +766,7 @@ const DemandeOperateur = () => {
                 {selectedDemande.marchandises?.length > 0 ? (
                   <ul>
                     {selectedDemande.marchandises.map((m, i) => (
-                      <li key={i}>{m.designationCommerciale} - {m.poidsNet} {m.unitePoids || 'KG'} - {m.montantFob} {selectedDemande.devise}</li>
+                      <li key={i}>{m.designationCommerciale} - {m.poidsNet} {m.unitePoids || 'KG'} - {m.montantFob} {selectedDemande.devise} (Origine: {m.paysOrigine})</li>
                     ))}
                   </ul>
                 ) : <p style={styles.emptyText}>Aucune marchandise.</p>}
@@ -576,50 +818,125 @@ const DemandeOperateur = () => {
   );
 };
 
-// Application des styles en JS
-const getBadgeStyle = (etat) => ({
-  padding: '0.25rem 0.6rem',
-  borderRadius: '12px',
-  fontSize: '0.75rem',
-  fontWeight: 'bold',
-  backgroundColor: etat === 'NOUVEAU' ? '#fef3c7' : etat === 'SOUMISE_MCE' ? '#e0f2fe' : '#dcfce7',
-  color: etat === 'NOUVEAU' ? '#d97706' : etat === 'SOUMISE_MCE' ? '#0284c7' : '#15803d'
-});
+// Styles des Badges sous forme de Pilule (Style exact de votre interface)
+const getBadgeStyle = (etat) => {
+  const isSoumise = etat === 'SOUMISE_MCE';
+  return {
+    padding: '0.35rem 0.9rem',
+    borderRadius: '20px',
+    fontSize: '0.75rem',
+    fontWeight: '700',
+    display: 'inline-block',
+    backgroundColor: isSoumise ? '#1d61ac' : '#1b2a4a',
+    color: '#ffffff',
+    textAlign: 'center'
+  };
+};
 
 const styles = {
-  container: { maxWidth: '1200px', margin: '0 auto', padding: '1rem' },
+  container: { maxWidth: '1280px', margin: '0 auto', padding: '1.5rem', fontFamily: 'system-ui, -apple-system, sans-serif', color: '#1e293b' },
   header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
-  btnSecondary: { backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' },
-  btnIconSubmit: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#16a34a', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconEdit: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#eab308', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconDelete: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#ef4444', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconView: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconPdf: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnDeleteIcon: { background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' },
-  formCard: { backgroundColor: '#fff', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', marginBottom: '2rem' },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem' },
-  grid2Col: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' },
-  input: { padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', width: '100%', boxSizing: 'border-box' },
-  sectionBlock: { marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' },
-  itemList: { marginTop: '0.5rem', paddingLeft: '0', listStyle: 'none' },
-  itemRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.8rem', backgroundColor: '#f8fafc', borderRadius: '4px', marginBottom: '0.4rem' },
-  tableCard: { backgroundColor: '#fff', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden' },
+  mainTitle: { margin: 0, fontSize: '1.6rem', color: '#1b2a4a', fontWeight: '800' },
+  breadcrumb: { fontSize: '0.85rem', color: '#64748b' },
+  btnPrimaryHeader: { backgroundColor: '#1b2a4a', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', fontWeight: '700', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem' },
+
+  // Card Paramètres de recherche
+  searchCard: {
+    backgroundColor: '#f1f3f6',
+    border: '1px solid #dcdfe6',
+    borderRadius: '8px',
+    padding: '1.25rem 1.5rem',
+    marginBottom: '1.5rem'
+  },
+  searchCardTitle: { margin: '0 0 1rem 0', color: '#1b2a4a', fontSize: '1.1rem', fontWeight: '700' },
+  searchGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' },
+  searchActions: { display: 'flex', justifyContent: 'flex-end', gap: '0.75rem', marginTop: '1.25rem' },
+
+  btnSearch: { backgroundColor: '#1b2a4a', color: '#ffffff', border: 'none', padding: '0.5rem 1.25rem', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' },
+  btnReset: { backgroundColor: '#ffffff', color: '#1b2a4a', border: '1px solid #1b2a4a', padding: '0.5rem 1.25rem', borderRadius: '6px', fontWeight: '600', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.9rem' },
+
+  inputIconWrapper: { position: 'relative', display: 'flex', alignItems: 'center' },
+  searchIconInside: { position: 'absolute', right: '10px', color: '#64748b', pointerEvents: 'none' },
+
+  // Cartes & Blocs Formulaire
+  formCard: {
+    backgroundColor: '#ffffff',
+    padding: '2rem',
+    borderRadius: '12px',
+    boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
+    border: '1px solid #e2e8f0',
+    marginBottom: '2rem'
+  },
+  formTitle: { margin: '0 0 1.5rem 0', color: '#0f172a', fontSize: '1.25rem', fontWeight: '600' },
+  sectionBlock: { marginTop: '2rem', paddingTop: '1.5rem', borderTop: '2px dashed #e2e8f0' },
+  sectionTitle: { color: '#334155', fontSize: '1.1rem', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' },
+
+  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.2rem' },
+  grid2Col: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' },
+  inputGroup: { display: 'flex', flexDirection: 'column', gap: '0.3rem' },
+  label: { fontSize: '0.85rem', fontWeight: '600', color: '#334155' },
+
+  input: {
+    padding: '0.55rem 0.75rem',
+    borderRadius: '6px',
+    border: '1px solid #cbd5e1',
+    backgroundColor: '#ffffff',
+    fontSize: '0.9rem',
+    color: '#0f172a',
+    outline: 'none',
+    boxSizing: 'border-box',
+    width: '100%'
+  },
+  select: {
+    padding: '0.55rem 0.75rem',
+    borderRadius: '6px',
+    border: '1px solid #cbd5e1',
+    backgroundColor: '#ffffff',
+    fontSize: '0.9rem',
+    color: '#0f172a',
+    outline: 'none',
+    cursor: 'pointer',
+    width: '100%',
+    boxSizing: 'border-box'
+  },
+
+  // Boutons secondaires & formulaire
+  btnPrimary: { display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#2563eb', color: '#fff', border: 'none', padding: '0.7rem 1.4rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', fontSize: '0.9rem' },
+  btnSecondary: { backgroundColor: '#ffffff', color: '#475569', border: '2px solid #cbd5e1', padding: '0.65rem 1.2rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600' },
+  btnAdd: { backgroundColor: '#f1f5f9', color: '#0f172a', border: '2px dashed #94a3b8', padding: '0.6rem 1.2rem', borderRadius: '8px', cursor: 'pointer', fontWeight: '600', width: '100%' },
+
+  btnIconSubmit: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#16a34a', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
+  btnIconEdit: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
+  btnIconDelete: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#dc2626', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
+  btnIconView: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#475569', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
+  btnIconPdf: { display: 'inline-flex', alignItems: 'center', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.4rem', borderRadius: '6px', cursor: 'pointer' },
+  btnDeleteIcon: { background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', padding: '0.2rem' },
+
+  itemList: { marginTop: '1rem', paddingLeft: '0', listStyle: 'none' },
+  itemRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 1rem', backgroundColor: '#f1f5f9', borderRadius: '6px', marginBottom: '0.5rem', border: '1px solid #e2e8f0' },
+
+  // Tableau
+  tableCard: { backgroundColor: '#fff', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden', border: '1px solid #e2e8f0' },
+  tableCardHeader: { padding: '1rem 1.25rem', borderBottom: '1px solid #e2e8f0', backgroundColor: '#fafafa' },
+  tableCardTitle: { margin: 0, color: '#1b2a4a', fontSize: '1.1rem', fontWeight: '700' },
   table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
-  tableHeaderRow: { backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' },
-  th: { padding: '0.8rem 1rem', fontSize: '0.85rem', color: '#475569', fontWeight: 'bold' },
-  td: { padding: '0.8rem 1rem', borderBottom: '1px solid #f1f5f9' },
-  actions: { display: 'flex', gap: '0.4rem', flexWrap: 'wrap' },
-  alertSuccess: { padding: '0.8rem', backgroundColor: '#dcfce7', color: '#15803d', borderRadius: '6px', marginBottom: '1rem' },
-  alertError: { padding: '0.8rem', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '6px', marginBottom: '1rem' },
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
-  modalContent: { backgroundColor: '#fff', width: '90%', maxWidth: '700px', maxHeight: '90vh', borderRadius: '8px', overflowY: 'auto', display: 'flex', flexDirection: 'column' },
-  modalHeader: { padding: '1rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
+  tableHeaderRow: { backgroundColor: '#ffffff', borderBottom: '2px solid #e2e8f0' },
+  th: { padding: '0.85rem 1rem', fontSize: '0.85rem', color: '#1b2a4a', fontWeight: '700' },
+  td: { padding: '0.85rem 1rem', borderBottom: '1px solid #f1f5f9', color: '#334155', fontSize: '0.88rem' },
+  tableRow: { transition: 'background-color 0.15s ease' },
+  actions: { display: 'flex', gap: '0.3rem', alignItems: 'center' },
+
+  // Alertes
+  alertSuccess: { padding: '1rem', backgroundColor: '#f0fdf4', color: '#166534', border: '1px solid #bbf7d0', borderRadius: '8px', marginBottom: '1.5rem', fontWeight: '500' },
+  alertError: { padding: '1rem', backgroundColor: '#fef2f2', color: '#991b1b', border: '1px solid #fecaca', borderRadius: '8px', marginBottom: '1.5rem', fontWeight: '500' },
+
+  // Modal
+  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15, 23, 42, 0.6)', backdropFilter: 'blur(4px)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
+  modalContent: { backgroundColor: '#fff', width: '90%', maxWidth: '750px', maxHeight: '85vh', borderRadius: '12px', overflowY: 'auto', display: 'flex', flexDirection: 'column', boxShadow: '0 20px 25px -5px rgba(0,0,0,0.1)' },
+  modalHeader: { padding: '1.25rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   modalBody: { padding: '1.5rem', flex: 1 },
-  modalFooter: { padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' },
-  btnClose: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' },
-  detailSection: { marginBottom: '1.5rem' },
-  emptyText: { color: '#94a3b8', fontSize: '0.875rem' }
+  modalFooter: { padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', backgroundColor: '#f8fafc' },
+  btnClose: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' }
 };
 
 export default DemandeOperateur;

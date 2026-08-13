@@ -5,6 +5,7 @@ import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profil';
 import DemandeOperateur from './pages/DemandeOperateur';
+import HistoriquePage from './pages/HistoriquePage'; // <-- Import de la page Historique
 import OperateurLayout from './components/OperateurLayout';
 
 function App() {
@@ -16,10 +17,11 @@ function App() {
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
 
-        {/* Espace Opérateur (Protégé avec la Navbar) */}
+        {/* Espace Opérateur (Protégé avec le Layout / Navbar) */}
         <Route element={<OperateurLayout />}>
           <Route path="/profile" element={<Profile />} />
           <Route path="/demandes" element={<DemandeOperateur />} />
+          <Route path="/historique" element={<HistoriquePage />} /> {/* <-- Nouvelle Route */}
         </Route>
 
         {/* Redirection par défaut */}
