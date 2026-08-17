@@ -2,12 +2,14 @@ package com.example.msdossier.controller;
 
 import com.example.msdossier.dto.DemandeFranchiseDTO;
 import com.example.msdossier.entity.DemandeFranchise;
+import com.example.msdossier.entity.Document;
 import com.example.msdossier.service.OperateurDossierService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
@@ -165,6 +167,29 @@ public class DemandeOperateurController {
         try {
             operateurDossierService.supprimerDemandeBrouillon(numeroDfd, email);
             return ResponseEntity.noContent().build();
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
+    }
+
+    @PostMapping(value = "/{numeroDfd}/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<?> uploadDocument(
+            @PathVariable String numeroDfd,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("typeDocument") String typeDocument,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
+
+        String email = extractEmail(operateurHeader);
+        if (email == null) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+        }
+
+        try {
+            Document document = operateurDossierService.ajouterDocumentPhysique(
+                    numeroDfd, typeDocument, description, file, email);
+            return ResponseEntity.status(HttpStatus.CREATED).body(document);
         } catch (RuntimeException e) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
         }

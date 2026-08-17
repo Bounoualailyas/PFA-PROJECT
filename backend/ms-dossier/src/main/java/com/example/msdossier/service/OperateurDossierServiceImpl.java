@@ -34,11 +34,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.io.ByteArrayOutputStream;
+import java.io.IOException;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @Transactional
@@ -504,5 +506,47 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         h.setObservation(observation);
         h.setDemandeFranchise(demande);
         historiqueRepository.save(h);
+    }
+
+
+
+    @Override
+    public Document ajouterDocumentPhysique(String numeroDfd, String typeDocument, String description, MultipartFile file, String operateurEmail) {
+        // 1. Charger la demande et vérifier sa présence
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() -> new RuntimeException("Demande introuvable : " + numeroDfd));
+
+        // 2. Contrôle d'accès et d'état (uniquement modifiable en mode BROUILLON/NOUVEAU)
+        if (!demande.getOperateurId().equals(operateurEmail)) {
+            throw new RuntimeException("Accès non autorisé.");
+        }
+        if (demande.getEtat() != EtatDemande.NOUVEAU) {
+            throw new RuntimeException("Impossible d'ajouter un document à une demande déjà soumise.");
+        }
+
+        try {
+            String originalFilename = file.getOriginalFilename();
+            String extension = "";
+            if (originalFilename != null && originalFilename.contains(".")) {
+                extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1);
+            }
+
+            // 3. Création et alimentation du document avec les octets du fichier
+            Document doc = new Document();
+            doc.setNomFichier(originalFilename);
+            doc.setTypeDocument(typeDocument);
+            doc.setExtension(extension);
+            doc.setDescription(description);
+            doc.setDateAjout(LocalDateTime.now());
+            doc.setContenu(file.getBytes()); // Tableau de bytes stocké dans la colonne @Lob
+            doc.setDemandeFranchise(demande);
+
+            demande.getDocuments().add(doc);
+            demandeRepository.save(demande);
+
+            return doc;
+        } catch (IOException e) {
+            throw new RuntimeException("Erreur lors du traitement du fichier : " + e.getMessage(), e);
+        }
     }
 }
