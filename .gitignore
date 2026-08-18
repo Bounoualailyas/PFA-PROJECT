@@ -1,0 +1,11 @@
+/.idea/.gitignore
+/backend/ms-gatway/src/main/resources/application.yml
+/backend/ms-gatway/target/classes/application.yml
+/backend/ms-gatway/target/classes/org/example/msgatway/config/AuthenticationFilter$Config.class
+/.idea/compiler.xml
+/.idea/encodings.xml
+/.idea/jarRepositories.xml
+/.idea/misc.xml
+/.idea/modules.xml
+/.idea/PFA-PROJECT.iml
+/.idea/vcs.xml
