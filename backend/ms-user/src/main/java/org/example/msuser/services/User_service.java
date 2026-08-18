@@ -1,8 +1,6 @@
 package org.example.msuser.services;
 
-import org.example.msuser.dto.LoginResponse;
-import org.example.msuser.dto.RegisterRequest;
-import org.example.msuser.dto.UserResetPasswordInfo;
+import org.example.msuser.dto.*;
 import org.example.msuser.entities.User;
 import org.springframework.web.bind.annotation.RequestParam;
 
@@ -21,6 +19,10 @@ public interface User_service {
     boolean existsByEmail(String email);
 
     User saved(RegisterRequest user);
+
+    User saveAgent(RegisterRequestAgent request);
+
+    User saveSuperviseur(RegisterRequestSuperviseur request);
 
     LoginResponse getUserForLogin(@RequestParam String email);
 

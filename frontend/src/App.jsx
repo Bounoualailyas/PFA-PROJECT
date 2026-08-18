@@ -6,6 +6,11 @@ import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profil';
 import DemandeOperateur from './pages/DemandeOperateur';
 import OperateurLayout from './components/OperateurLayout';
+import Admin from "./pages/Admin";
+import AdminDashboard from './pages/Admin';
+import LoginAgent from './pages/LoginAgent';
+import LoginSuperviseur from './pages/LoginSuperviseur';
+import Home from './pages/Home';
 
 function App() {
   return (
@@ -15,6 +20,10 @@ function App() {
         <Route path="/register" element={<Register />} />
         <Route path="/login" element={<Login />} />
         <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/login-agent" element={<LoginAgent />} />
+        <Route path="/login-superviseur" element={<LoginSuperviseur />} />
+        <Route path="/" element={<Home />} />
 
         {/* Espace Opérateur (Protégé avec la Navbar) */}
         <Route element={<OperateurLayout />}>

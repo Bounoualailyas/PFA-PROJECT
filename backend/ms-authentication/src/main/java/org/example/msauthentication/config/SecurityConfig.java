@@ -15,7 +15,7 @@ public class SecurityConfig {
         http
                 .csrf(csrf -> csrf.disable()) // Désactive CSRF pour Postman / API REST
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll() // Autorise tout sous /auth/
+                        .requestMatchers("/auth-operateur/**","/auth-agent/**","/auth-superviseur/**").permitAll() // Autorise tout sous /auth/
                         .anyRequest().authenticated()
                 );
 

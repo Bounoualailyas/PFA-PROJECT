@@ -10,6 +10,7 @@
         <option value="$PROJECT_DIR$/ms-discovery/pom.xml" />
         <option value="$PROJECT_DIR$/ms-gateway/pom.xml" />
         <option value="$PROJECT_DIR$/ms-gatway/pom.xml" />
+        <option value="$PROJECT_DIR$/ms-dossier/pom.xml" />
       </list>
     </option>
     <option name="ignoredFiles">
