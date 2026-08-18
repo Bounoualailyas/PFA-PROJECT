@@ -12,11 +12,13 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
+
         http
-                .csrf(csrf -> csrf.disable()) // Désactive CSRF pour Postman / API REST
+                .csrf(csrf -> csrf.disable())
+                // Do NOT enable cors() here when using Spring Cloud Gateway CORS
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll() // Autorise tout sous /auth/
-                        .anyRequest().authenticated()
+                        .requestMatchers("/auth/**").permitAll()
+                        .anyRequest().permitAll()
                 );
 
         return http.build();

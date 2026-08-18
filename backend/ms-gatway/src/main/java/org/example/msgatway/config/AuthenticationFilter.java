@@ -13,7 +13,8 @@ import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Mono;
 
 @Component
-public class AuthenticationFilter extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
+public class AuthenticationFilter
+        extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
 
     @Autowired
     private JwtUtils jwtUtils;
@@ -23,72 +24,169 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     }
 
     public static class Config {
-        // Optionnel : extensible si besoin plus tard
     }
 
     @Override
     public GatewayFilter apply(Config config) {
+
         return (exchange, chain) -> {
+
             ServerHttpRequest request = exchange.getRequest();
             String path = request.getURI().getPath();
 
-            // 1. Ne pas filtrer les requêtes OPTIONS (CORS Preflight)
+            // =========================================
+            // 1. CORS Preflight
+            // =========================================
+
             if (request.getMethod() == HttpMethod.OPTIONS) {
                 return chain.filter(exchange);
             }
 
-            // 2. Routes publiques d'authentification
-            if (path.contains("/auth/")) {
+            // =========================================
+            // 2. Routes publiques
+            // =========================================
+
+            if (path.startsWith("/auth/")) {
                 return chain.filter(exchange);
             }
 
-            // 3. Vérification du header Authorization
-            if (!request.getHeaders().containsKey(HttpHeaders.AUTHORIZATION)) {
-                System.err.println("❌ Gateway Auth Error: Header Authorization absent sur " + path);
-                return this.onError(exchange, HttpStatus.UNAUTHORIZED);
+            // =========================================
+            // 3. Vérification Authorization
+            // =========================================
+
+            String authHeader =
+                    request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+
+            if (authHeader == null || authHeader.isBlank()) {
+
+                System.err.println(
+                        "❌ Authorization absent : " + path
+                );
+
+                return onError(
+                        exchange,
+                        HttpStatus.UNAUTHORIZED
+                );
             }
 
-            String authHeader = request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            if (!authHeader.startsWith("Bearer ")) {
 
-            if (authHeader == null || !authHeader.startsWith("Bearer ")) {
-                System.err.println("❌ Gateway Auth Error: Header Bearer invalide ou nul");
-                return this.onError(exchange, HttpStatus.UNAUTHORIZED);
+                System.err.println(
+                        "❌ Authorization invalide"
+                );
+
+                return onError(
+                        exchange,
+                        HttpStatus.UNAUTHORIZED
+                );
             }
 
             String token = authHeader.substring(7);
 
+            // =========================================
+            // 4. Validation JWT
+            // =========================================
+
             try {
-                // 4. Validation du token JWT
+
                 if (!jwtUtils.isTokenValid(token)) {
-                    System.err.println("❌ Gateway Auth Error: Token invalide ou expiré");
-                    return this.onError(exchange, HttpStatus.UNAUTHORIZED);
+
+                    System.err.println(
+                            "❌ Token JWT invalide ou expiré"
+                    );
+
+                    return onError(
+                            exchange,
+                            HttpStatus.UNAUTHORIZED
+                    );
                 }
 
                 Claims claims = jwtUtils.getClaims(token);
-                String userId = jwtUtils.extractUserId(token);
 
-                System.out.println("✅ Gateway Auth Success: User ID=" + userId + ", Path=" + path);
+                String userId =
+                        jwtUtils.extractUserId(token);
 
-                // 5. Transmission des en-têtes nettoyés vers les microservices
-                ServerHttpRequest modifiedRequest = request.mutate()
-                        .headers(headers -> {
-                            headers.set("X-User-Id", userId != null ? userId : "");
-                            headers.set("X-User-Email", claims.getSubject() != null ? claims.getSubject() : "");
-                            headers.set("X-User-Role", claims.get("role", String.class) != null ? claims.get("role", String.class) : "");
-                        })
-                        .build();
+                String email =
+                        claims.getSubject();
 
-                return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                String role =
+                        claims.get("role", String.class);
+
+                System.out.println(
+                        "✅ JWT valide"
+                );
+
+                System.out.println(
+                        "User ID : " + userId
+                );
+
+                System.out.println(
+                        "Email : " + email
+                );
+
+                System.out.println(
+                        "Role : " + role
+                );
+
+                // =========================================
+                // 5. Ajouter les informations utilisateur
+                // =========================================
+
+                ServerHttpRequest modifiedRequest =
+                        request.mutate()
+                                .headers(headers -> {
+
+                                    headers.set(
+                                            "X-User-Id",
+                                            userId != null
+                                                    ? userId
+                                                    : ""
+                                    );
+
+                                    headers.set(
+                                            "X-User-Email",
+                                            email != null
+                                                    ? email
+                                                    : ""
+                                    );
+
+                                    headers.set(
+                                            "X-User-Role",
+                                            role != null
+                                                    ? role
+                                                    : ""
+                                    );
+                                })
+                                .build();
+
+                return chain.filter(
+                        exchange.mutate()
+                                .request(modifiedRequest)
+                                .build()
+                );
 
             } catch (Exception e) {
-                System.err.println("❌ Gateway Auth Exception: " + e.getMessage());
-                return this.onError(exchange, HttpStatus.UNAUTHORIZED);
+
+                System.err.println(
+                        "❌ Erreur JWT : " + e.getMessage()
+                );
+
+                return onError(
+                        exchange,
+                        HttpStatus.UNAUTHORIZED
+                );
             }
         };
     }
 
-    private Mono<Void> onError(ServerWebExchange exchange, HttpStatus httpStatus) {
-        exchange.getResponse().setStatusCode(httpStatus);
-        return exchange.getResponse().setComplete();
+    private Mono<Void> onError(
+            ServerWebExchange exchange,
+            HttpStatus status) {
+
+        exchange.getResponse()
+                .setStatusCode(status);
+
+        return exchange.getResponse()
+                .setComplete();
     }
 }
