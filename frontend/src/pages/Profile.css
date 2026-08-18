@@ -1,0 +1,163 @@
+.profile-container {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* =========================================================
+   INPUT FOCUS
+========================================================= */
+
+.profile-container input:focus {
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+/* =========================================================
+   BUTTON HOVER
+========================================================= */
+
+.profile-container button {
+  transition: all 0.2s ease;
+}
+
+.profile-container button:hover {
+  transform: translateY(-1px);
+}
+
+.profile-container button:active {
+  transform: translateY(0);
+}
+
+/* =========================================================
+   CARD HOVER
+========================================================= */
+
+.profile-card:hover {
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.07) !important;
+}
+
+/* =========================================================
+   FIELD HOVER
+========================================================= */
+
+.profile-card [style*="backgroundColor"] {
+  transition: all 0.2s ease;
+}
+
+/* =========================================================
+   LOADING ANIMATION
+========================================================= */
+
+@keyframes profileSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* =========================================================
+   TABLET
+========================================================= */
+
+@media (max-width: 1100px) {
+  .profile-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================================
+   TABLET / MOBILE
+========================================================= */
+
+@media (max-width: 768px) {
+  .profile-container {
+    padding: 20px !important;
+  }
+
+  .profile-header {
+    padding: 22px !important;
+  }
+
+  .profile-fields-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .profile-card-header {
+    flex-wrap: wrap;
+  }
+
+  .profile-buttons {
+    width: 100%;
+  }
+
+  .profile-buttons button {
+    flex: 1;
+  }
+
+  .profile-two-column {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 520px) {
+  .profile-container {
+    padding: 12px !important;
+  }
+
+  .profile-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 18px !important;
+    padding: 20px !important;
+    border-radius: 16px !important;
+  }
+
+  .profile-card {
+    padding: 18px !important;
+    border-radius: 16px !important;
+  }
+
+  .profile-card-header {
+    flex-direction: column;
+    align-items: flex-start !important;
+    gap: 14px !important;
+  }
+
+  .profile-buttons {
+    width: 100%;
+  }
+
+  .profile-buttons button {
+    padding: 9px 10px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .profile-fields-grid {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* =========================================================
+   PETIT MOBILE
+========================================================= */
+
+@media (max-width: 380px) {
+  .profile-container {
+    padding: 8px !important;
+  }
+
+  .profile-card {
+    padding: 14px !important;
+  }
+
+  .profile-buttons {
+    flex-direction: column;
+  }
+
+  .profile-buttons button {
+    width: 100%;
+  }
+}
