@@ -1,6 +1,6 @@
 package com.example.msdossier.dto;
-
 import com.example.msdossier.entity.EtatDemande;
+import com.example.msdossier.dto.HistoriqueDTO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -24,4 +24,5 @@ public class DemandeFranchiseDTO {
 
     private List<MarchandiseDTO> marchandises;
     private List<DocumentDTO> documents;
+    private List<HistoriqueDTO> historiques;
 }

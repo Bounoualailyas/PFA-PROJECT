@@ -7,7 +7,6 @@ export const authService = {
   },
 
   confirmRegister: async (code, formData) => {
-    // Utilise les params de requête (?code=...) comme attendu par ton @RequestParam String code
     const response = await api.post(`/auth/confirm_register?code=${code}`, formData);
     return response.data;
   },
@@ -17,10 +16,26 @@ export const authService = {
     return response.data;
   },
 
+  // 🛠️ CORRECTION : Enregistrement automatique du Token et du userId dans sessionStorage
   confirmLogin: async (otpData) => {
     const response = await api.post('/auth/confirm_login', otpData);
-    return response.data;
+    const data = response.data;
+
+    // Récupération dynamique selon la structure de réponse du backend
+    const token = data.accessToken || data.token;
+    const userId = data.userId || data.id || (data.user && data.user.id);
+
+    if (token) {
+      sessionStorage.setItem('accessToken', token);
+    }
+
+    if (userId) {
+      sessionStorage.setItem('userId', userId);
+    }
+
+    return data;
   },
+
   startForgotPassword: async (email, faceDescriptor) => {
     const response = await api.post('/auth/forgot-password/start', { faceDescriptor }, { params: { email } });
     return response.data;

@@ -2,35 +2,61 @@
 
 const api = axios.create({
   baseURL: 'http://localhost:8082',
-  withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json'
-  },
+  withCredentials: true
 });
 
-// Intercepteur exécuté AVANT chaque requête HTTP
 api.interceptors.request.use(
   (config) => {
+
     const token = sessionStorage.getItem('accessToken');
-    const userId = sessionStorage.getItem('userId');
+    const userEmail = sessionStorage.getItem('userEmail');
+
+    // =====================================================
+    // JWT
+    // =====================================================
 
     if (token) {
-      config.headers.Authorization = 'Bearer ' + token;
-      console.log("✅ Token injecté avec succès");
-    } else {
-      console.warn("⚠️ Aucun token trouvé dans sessionStorage");
+      config.headers.Authorization = `Bearer ${token}`;
     }
 
-    // 👈 Injection indispensable du header X-User-Id
-    if (userId) {
-      config.headers['X-User-Id'] = userId;
-      console.log("✅ X-User-Id injecté avec succès:", userId);
+    // =====================================================
+    // USER ID / EMAIL
+    // =====================================================
+
+    if (userEmail) {
+      config.headers['X-User-Id'] = userEmail;
+
+      console.log(
+        '✅ X-User-Id envoyé :',
+        userEmail
+      );
+    }
+
+    // =====================================================
+    // CONTENT-TYPE
+    // =====================================================
+    //
+    // JSON -> application/json
+    //
+    // FormData -> NE PAS définir Content-Type manuellement.
+    // Axios ajoutera automatiquement :
+    //
+    // multipart/form-data; boundary=....
+    //
+    // =====================================================
+
+    if (config.data instanceof FormData) {
+
+      delete config.headers['Content-Type'];
+
     } else {
-      console.warn("⚠️ Aucun 'userId' trouvé dans sessionStorage !");
+
+      config.headers['Content-Type'] = 'application/json';
     }
 
     return config;
   },
+
   (error) => {
     return Promise.reject(error);
   }

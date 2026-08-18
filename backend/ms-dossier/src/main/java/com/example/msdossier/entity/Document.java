@@ -1,5 +1,7 @@
 package com.example.msdossier.entity;
 
+import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
 import java.nio.charset.StandardCharsets;
@@ -21,13 +23,14 @@ public class Document {
 
     @Lob
     @Column(name = "contenu")
+    @JsonIgnore // 👈 Exclut le binaire du JSON global (téléchargement séparé)
     private byte[] contenu;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "demande_numero_dfd")
+    @JsonBackReference("demande-document") // 👈 Empêche la boucle infinie JSON
     private DemandeFranchise demandeFranchise;
 
-    // Optional helper method if setting content from a UTF-8 String
     public void setContenuFromString(String content) {
         if (content != null) {
             this.contenu = content.getBytes(StandardCharsets.UTF_8);

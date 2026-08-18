@@ -13,185 +13,453 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
-import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/operateurs/dossiers")
+
 public class DemandeOperateurController {
 
     private final OperateurDossierService operateurDossierService;
 
-    public DemandeOperateurController(OperateurDossierService operateurDossierService) {
-        this.operateurDossierService = operateurDossierService;
+    public DemandeOperateurController(
+            OperateurDossierService operateurDossierService) {
+
+        this.operateurDossierService =
+                operateurDossierService;
     }
 
-    /**
-     * Méthode utilitaire pour nettoyer et décoder l'email reçu dans le header X-User-Id
-     */
+    // =========================================================
+    // EXTRAIRE EMAIL
+    // =========================================================
+
     private String extractEmail(String headerValue) {
-        if (headerValue == null || headerValue.isBlank()) {
+
+        if (headerValue == null ||
+                headerValue.isBlank()) {
+
             return null;
         }
-        return URLDecoder.decode(headerValue, StandardCharsets.UTF_8).trim();
+
+        try {
+
+            return URLDecoder
+                    .decode(
+                            headerValue,
+                            StandardCharsets.UTF_8
+                    )
+                    .trim();
+
+        } catch (Exception e) {
+
+            return headerValue.trim();
+        }
     }
 
     @PostMapping("/brouillon")
     public ResponseEntity<?> creeBrouillon(
+
             @RequestBody DemandeFranchiseDTO dto,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email de l'opérateur) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email de l'opérateur) est obligatoire."
+                    );
         }
 
         try {
-            DemandeFranchise demande = operateurDossierService.creeDemandeBrouillon(dto, email);
-            return ResponseEntity.status(HttpStatus.CREATED).body(demande);
+
+            DemandeFranchiseDTO demande =
+                    operateurDossierService
+                            .creeDemandeBrouillon(
+                                    dto,
+                                    email
+                            );
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(demande);
+
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+
+            e.printStackTrace();
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
         }
     }
 
-    @PutMapping("/{numeroDfd}/soumettre")
-    public ResponseEntity<?> soumettre(
-            @PathVariable String numeroDfd,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
-
-        String email = extractEmail(operateurHeader);
-        if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
-        }
-
-        try {
-            DemandeFranchise demande = operateurDossierService.soumettreDemande(numeroDfd, email);
-            return ResponseEntity.ok(demande);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
-        }
-    }
+    // =========================================================
+    // LISTE MES DEMANDES
+    // =========================================================
 
     @GetMapping
     public ResponseEntity<?> getMesDemandes(
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire pour récupérer vos dossiers.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
-        return ResponseEntity.ok(operateurDossierService.getDemandesParOperateur(email));
-    }
+        try {
 
+            System.out.println(
+                    "========================================"
+            );
+
+            System.out.println(
+                    "📧 Email opérateur reçu : " + email
+            );
+
+            System.out.println(
+                    "========================================"
+            );
+
+            List<DemandeFranchiseDTO> demandes =
+                    operateurDossierService
+                            .getDemandesParOperateur(email);
+
+            System.out.println(
+                    "📋 Nombre de demandes : "
+                            + demandes.size()
+            );
+
+            return ResponseEntity.ok(demandes);
+
+        } catch (Exception e) {
+
+            e.printStackTrace();
+
+            return ResponseEntity
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(
+                            "Erreur lors de la récupération " +
+                                    "des demandes : "
+                                    + e.getMessage()
+                    );
+        }
+    }
     @GetMapping("/{numeroDfd}")
     public ResponseEntity<?> getDemandeDetail(
-            @PathVariable String numeroDfd,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @PathVariable String numeroDfd,
+
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
         try {
-            DemandeFranchise demande = operateurDossierService.getDemandeParNumero(numeroDfd, email);
+
+            DemandeFranchiseDTO demande =
+                    operateurDossierService
+                            .getDemandeParNumero(
+                                    numeroDfd,
+                                    email
+                            );
+
             return ResponseEntity.ok(demande);
+
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(e.getMessage());
         }
     }
+    @PutMapping("/{numeroDfd}/soumettre")
+    public ResponseEntity<?> soumettre(
 
-    /**
-     * Endpoint pour télécharger la demande de franchise au format PDF
-     */
-    @GetMapping("/{numeroDfd}/pdf")
-    public ResponseEntity<?> telechargerPdf(
             @PathVariable String numeroDfd,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
         try {
-            byte[] pdfBytes = operateurDossierService.genererPdfDossier(numeroDfd, email);
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            headers.setContentDispositionFormData("attachment", "Dossier_" + numeroDfd + ".pdf");
-            headers.setCacheControl("must-revalidate, post-check=0, pre-check=0");
+            DemandeFranchiseDTO demande =
+                    operateurDossierService
+                            .soumettreDemande(
+                                    numeroDfd,
+                                    email
+                            );
 
-            return new ResponseEntity<>(pdfBytes, headers, HttpStatus.OK);
+            return ResponseEntity.ok(demande);
 
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
         }
     }
     @PutMapping("/{numeroDfd}")
     public ResponseEntity<?> modifierDemande(
-            @PathVariable String numeroDfd,
-            @RequestBody DemandeFranchiseDTO dto,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @PathVariable String numeroDfd,
+
+            @RequestBody DemandeFranchiseDTO dto,
+
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
         try {
-            DemandeFranchise demande = operateurDossierService.modifierDemandeBrouillon(numeroDfd, dto, email);
+
+            DemandeFranchiseDTO demande =
+                    operateurDossierService
+                            .modifierDemandeBrouillon(
+                                    numeroDfd,
+                                    dto,
+                                    email
+                            );
+
             return ResponseEntity.ok(demande);
+
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
         }
     }
 
     @DeleteMapping("/{numeroDfd}")
     public ResponseEntity<?> supprimerDemande(
-            @PathVariable String numeroDfd,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @PathVariable String numeroDfd,
+
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
         try {
-            operateurDossierService.supprimerDemandeBrouillon(numeroDfd, email);
-            return ResponseEntity.noContent().build();
+
+            operateurDossierService
+                    .supprimerDemandeBrouillon(
+                            numeroDfd,
+                            email
+                    );
+
+            return ResponseEntity
+                    .noContent()
+                    .build();
+
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
         }
     }
+    @GetMapping("/{numeroDfd}/pdf")
+    public ResponseEntity<?> telechargerPdf(
 
-    @PostMapping(value = "/{numeroDfd}/documents/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<?> uploadDocument(
             @PathVariable String numeroDfd,
-            @RequestParam("file") MultipartFile file,
-            @RequestParam("typeDocument") String typeDocument,
-            @RequestParam(value = "description", required = false) String description,
-            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email = extractEmail(operateurHeader);
+            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
         if (email == null) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body("L'en-tête X-User-Id (email) est obligatoire.");
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
         }
 
         try {
-            Document document = operateurDossierService.ajouterDocumentPhysique(
-                    numeroDfd, typeDocument, description, file, email);
-            return ResponseEntity.status(HttpStatus.CREATED).body(document);
+
+            byte[] pdfBytes =
+                    operateurDossierService
+                            .genererPdfDossier(
+                                    numeroDfd,
+                                    email
+                            );
+
+            HttpHeaders headers =
+                    new HttpHeaders();
+
+            headers.setContentType(
+                    MediaType.APPLICATION_PDF
+            );
+
+            headers.setContentDispositionFormData(
+                    "attachment",
+                    "Dossier_" +
+                            numeroDfd +
+                            ".pdf"
+            );
+
+            headers.setCacheControl(
+                    "must-revalidate, " +
+                            "post-check=0, " +
+                            "pre-check=0"
+            );
+
+            return new ResponseEntity<>(
+                    pdfBytes,
+                    headers,
+                    HttpStatus.OK
+            );
+
         } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
         }
     }
+
+    // =========================================================
+    // UPLOAD DOCUMENT
+    // =========================================================
+
+    @PostMapping(
+            value = "/{numeroDfd}/documents/upload",
+            consumes =
+                    MediaType.MULTIPART_FORM_DATA_VALUE
+    )
+    public ResponseEntity<?> uploadDocument(@PathVariable String numeroDfd,
+                                            @RequestParam("file") MultipartFile file,
+                                            @RequestParam("typeDocument") String typeDocument, @RequestParam(value = "description", required = false) String description,
+                                            @RequestHeader(
+                    value = "X-User-Id",
+                    required = false
+            )
+            String operateurHeader) {
+
+        String email =
+                extractEmail(operateurHeader);
+
+        if (email == null) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(
+                            "L'en-tête X-User-Id " +
+                                    "(email) est obligatoire."
+                    );
+        }
+
+        try {
+
+            Document document =
+                    operateurDossierService
+                            .ajouterDocumentPhysique(
+                                    numeroDfd,
+                                    typeDocument,
+                                    description,
+                                    file,
+                                    email
+                            );
+
+            return ResponseEntity
+                    .status(HttpStatus.CREATED)
+                    .body(document);
+
+        } catch (RuntimeException e) {
+
+            return ResponseEntity
+                    .badRequest()
+                    .body(e.getMessage());
+        }
+    }
+
 }

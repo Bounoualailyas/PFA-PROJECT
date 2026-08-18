@@ -1,6 +1,8 @@
 package com.example.msdossier.client;
 
+import com.example.msdossier.dto.AgentDTO;
 import com.example.msdossier.dto.OperateurDTO;
+import com.example.msdossier.dto.SuperviseurDTO;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,5 +18,11 @@ public interface UserRestClient {
     OperateurDTO getUserById(@PathVariable("id") String id);
 
     @GetMapping("/Profil/{email}")
-    OperateurDTO getOperateurProfileByEmail(@PathVariable("email") String email);
+    SuperviseurDTO getSuperviseurProfileByEmail(@PathVariable("email") String email);
+
+    @GetMapping("/Profil/{email}")
+    OperateurDTO getOperateurProfileByEmail(@PathVariable("email") String operateurEmail);
+
+    @GetMapping("/Profil/{email}")
+    AgentDTO getAgentProfileByEmail(@PathVariable("email") String agentEmail);
 }

@@ -1,8 +1,7 @@
 package com.example.msdossier.service;
 
 import com.example.msdossier.client.UserRestClient;
-import com.example.msdossier.dto.DemandeFranchiseDTO;
-import com.example.msdossier.dto.OperateurDTO;
+import com.example.msdossier.dto.*;
 import com.example.msdossier.entity.*;
 import com.example.msdossier.repository.DemandeFranchiseRepository;
 import com.example.msdossier.repository.HistoriqueDemandeRepository;
@@ -58,9 +57,91 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         this.userRestClient = userRestClient;
     }
 
+
+    // =========================================================================
+    // MAPPERS ENTITY -> DTO (exécutés à l'intérieur de la transaction)
+    // =========================================================================
+
+    private DemandeFranchiseDTO toDto(DemandeFranchise d) {
+        DemandeFranchiseDTO dto = new DemandeFranchiseDTO();
+        dto.setNumeroDfd(d.getNumeroDfd());
+        dto.setCategorie(d.getCategorie());
+        dto.setEtat(d.getEtat());
+        dto.setDateCreation(d.getDateCreation());
+        dto.setBureauDouanier(d.getBureauDouanier());
+        dto.setExpediteur(d.getExpediteur());
+        dto.setAdresseExpediteur(d.getAdresseExpediteur());
+        dto.setDevise(d.getDevise());
+        dto.setNumeroTitreDeChange(d.getNumeroTitreDeChange());
+        dto.setCommentaire(d.getCommentaire());
+        dto.setOperateurId(d.getOperateurEmail());
+        dto.setAgentId(d.getAgentEmail());
+        dto.setSuperviseurId(d.getSuperviseurEmail());
+
+        // Ces appels déclenchent le lazy-loading MAIS on est encore
+        // dans une méthode @Transactional => session Hibernate active => OK.
+        if (d.getMarchandises() != null) {
+            dto.setMarchandises(d.getMarchandises().stream()
+                    .map(this::toMarchandiseDto)
+                    .toList());
+        }
+
+        if (d.getDocuments() != null) {
+            dto.setDocuments(d.getDocuments().stream()
+                    .map(this::toDocumentDtoSansContenu)
+                    .toList());
+        }
+        if (d.getHistoriques() != null) {
+
+            dto.setHistoriques(
+                    d.getHistoriques()
+                            .stream()
+                            .map(this::toHistoriqueDto)
+                            .toList()
+            );
+        }
+
+
+        return dto;
+    }
+
+    private MarchandiseDTO toMarchandiseDto(Marchandise m) {
+        MarchandiseDTO dto = new MarchandiseDTO();
+        dto.setNomenclatureDouniere(m.getNomenclatureDouniere());
+        dto.setDesignationCommerciale(m.getDesignationCommerciale());
+        dto.setPoidsNet(m.getPoidsNet());
+        dto.setUnitePoids(m.getUnitePoids());
+        dto.setQuantiteNormalisee(m.getQuantiteNormalisee());
+        dto.setUniteComplementaire(m.getUniteComplementaire());
+        dto.setMontantFob(m.getMontantFob());
+        dto.setMontantFret(m.getMontantFret());
+        dto.setPaysProvenance(m.getPaysProvenance());
+        dto.setPaysOrigine(m.getPaysOrigine());
+        dto.setObservation(m.getObservation());
+        // dto.setMarchandiseImputees(...) => à mapper seulement si l'entité
+        // Marchandise possède une relation équivalente. Laissé null sinon.
+        return dto;
+    }
+
+    // Version "légère" pour la liste/détail : PAS de contenu binaire (trop lourd en JSON)
+    private DocumentDTO toDocumentDtoSansContenu(Document doc) {
+        DocumentDTO dto = new DocumentDTO();
+        dto.setId(doc.getId() != null ? String.valueOf(doc.getId()) : null);
+        dto.setNomFichier(doc.getNomFichier());
+        dto.setTypeDocument(doc.getTypeDocument());
+        dto.setExtension(doc.getExtension());
+        dto.setDateAjout(doc.getDateAjout());
+        dto.setDescription(doc.getDescription());
+        // dto.setContenue(...) volontairement omis ici
+        return dto;
+    }
+
+    // =========================================================================
+    // CREER BROUILLON
+    // =========================================================================
+
     @Override
-    public DemandeFranchise creeDemandeBrouillon(DemandeFranchiseDTO dto, String operateurEmail) {
-        // Validation de l'existence de l'opérateur via Feign ms-user
+    public DemandeFranchiseDTO creeDemandeBrouillon(DemandeFranchiseDTO dto, String operateurEmail) {
         OperateurDTO operateur = userRestClient.getOperateurProfileByEmail(operateurEmail);
         if (operateur == null) {
             throw new RuntimeException("Opérateur non trouvé avec l'email : " + operateurEmail);
@@ -80,9 +161,8 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         demande.setAdresseExpediteur(dto.getAdresseExpediteur());
         demande.setDevise(dto.getDevise());
         demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
-        demande.setOperateurId(operateurEmail);
+        demande.setOperateurEmail(operateurEmail);
 
-        // Association des marchandises
         if (dto.getMarchandises() != null && !dto.getMarchandises().isEmpty()) {
             List<Marchandise> marchandises = dto.getMarchandises().stream().map(mDto -> {
                 Marchandise m = new Marchandise();
@@ -104,7 +184,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             demande.setMarchandises(marchandises);
         }
 
-        // Association des documents joints
         if (dto.getDocuments() != null && !dto.getDocuments().isEmpty()) {
             List<Document> documents = dto.getDocuments().stream().map(dDto -> {
                 Document doc = new Document();
@@ -122,18 +201,21 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
         DemandeFranchise savedDemande = demandeRepository.save(demande);
 
-        // Historique de création
         addHistorique(savedDemande, "Création du brouillon de demande", EtatDemande.NOUVEAU.name());
 
-        return savedDemande;
+        return toDto(savedDemande);
     }
 
+    // =========================================================================
+    // MODIFIER BROUILLON
+    // =========================================================================
+
     @Override
-    public DemandeFranchise modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail) {
+    public DemandeFranchiseDTO modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        if (!demande.getOperateurId().equals(operateurEmail)) {
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé à cette demande.");
         }
 
@@ -195,19 +277,24 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             }
         }
 
+
         DemandeFranchise updatedDemande = demandeRepository.save(demande);
 
         addHistorique(updatedDemande, "Mise à jour du brouillon de demande", demande.getEtat().name());
 
-        return updatedDemande;
+        return toDto(updatedDemande);
     }
+
+    // =========================================================================
+    // SUPPRIMER
+    // =========================================================================
 
     @Override
     public void supprimerDemandeBrouillon(String numeroDfd, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        if (!demande.getOperateurId().equals(operateurEmail)) {
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé à cette demande.");
         }
 
@@ -218,12 +305,16 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         demandeRepository.delete(demande);
     }
 
+    // =========================================================================
+    // SOUMETTRE
+    // =========================================================================
+
     @Override
-    public DemandeFranchise soumettreDemande(String numeroDfd, String operateurEmail) {
+    public DemandeFranchiseDTO soumettreDemande(String numeroDfd, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        if (!demande.getOperateurId().equals(operateurEmail)) {
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Action non autorisée sur cette demande.");
         }
 
@@ -232,31 +323,54 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
         addHistorique(updated, "Soumission de la demande au MCE", EtatDemande.SOUMISE_MCE.name());
 
-        return updated;
+        return toDto(updated);
     }
 
-    @Override
-    public List<DemandeFranchise> getDemandesParOperateur(String operateurEmail) {
-        return demandeRepository.findByOperateurId(operateurEmail);
-    }
+    // =========================================================================
+    // LISTE
+    // =========================================================================
 
     @Override
-    public DemandeFranchise getDemandeParNumero(String numeroDfd, String operateurEmail) {
+    public List<DemandeFranchiseDTO> getDemandesParOperateur(String operateurEmail) {
+        return demandeRepository.findByOperateurEmail(operateurEmail)
+                .stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    // =========================================================================
+    // DETAIL
+    // =========================================================================
+
+    @Override
+    public DemandeFranchiseDTO getDemandeParNumero(String numeroDfd, String operateurEmail) {
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
 
-        if (!demande.getOperateurId().equals(operateurEmail)) {
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
+            throw new RuntimeException("Accès non autorisé à cette demande.");
+        }
+        return toDto(demande);
+    }
+
+    // Petite méthode privée interne, utilisée par genererPdfDossier() qui a besoin
+    // de l'entité complète (pas du DTO) pour générer le PDF.
+    private DemandeFranchise getEntiteParNumero(String numeroDfd, String operateurEmail) {
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
+
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé à cette demande.");
         }
         return demande;
     }
 
     // =========================================================================
-    //  MÉTHODE RESTRUCTURÉE & DECORÉE POUR LA GÉNÉRATION DU PDF PROFESSIONNEL
+    //  GÉNÉRATION DU PDF PROFESSIONNEL
     // =========================================================================
     @Override
     public byte[] genererPdfDossier(String numeroDfd, String operateurEmail) {
-        DemandeFranchise demande = getDemandeParNumero(numeroDfd, operateurEmail);
+        DemandeFranchise demande = getEntiteParNumero(numeroDfd, operateurEmail);
 
         ByteArrayOutputStream out = new ByteArrayOutputStream();
 
@@ -264,22 +378,16 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             PdfWriter writer = new PdfWriter(out);
             PdfDocument pdfDoc = new PdfDocument(writer);
 
-            // Marges du document (Haut, Droite, Bas, Gauche)
             com.itextpdf.layout.Document document = new com.itextpdf.layout.Document(pdfDoc);
             document.setMargins(40, 36, 50, 36);
 
-            // Palette de couleurs institutionnelles
-            DeviceRgb primaryColor = new DeviceRgb(24, 43, 73);      // Bleu marine officiel
-            DeviceRgb secondaryColor = new DeviceRgb(70, 130, 180);  // Bleu acier
-            DeviceRgb lightGray = new DeviceRgb(245, 247, 250);       // Gris clair de fond
-            DeviceRgb borderColor = new DeviceRgb(220, 224, 230);     // Gris de séparation
+            DeviceRgb primaryColor = new DeviceRgb(24, 43, 73);
+            DeviceRgb secondaryColor = new DeviceRgb(70, 130, 180);
+            DeviceRgb lightGray = new DeviceRgb(245, 247, 250);
+            DeviceRgb borderColor = new DeviceRgb(220, 224, 230);
 
-            // Événement pour le pied de page (Numérotation)
             pdfDoc.addEventHandler(PdfDocumentEvent.END_PAGE, new FooterEventHandler());
 
-            // -----------------------------------------------------------------
-            // 1. EN-TÊTE PROFESSIONNEL
-            // -----------------------------------------------------------------
             Table headerTable = new Table(UnitValue.createPercentArray(new float[]{70, 30})).useAllAvailableWidth();
             headerTable.setMarginBottom(10);
 
@@ -311,15 +419,11 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             headerTable.addCell(numCell);
             document.add(headerTable);
 
-            // Séparateur
             Table lineTable = new Table(1).useAllAvailableWidth();
             lineTable.addCell(new Cell().setHeight(2).setBackgroundColor(primaryColor).setBorder(Border.NO_BORDER));
             document.add(lineTable);
             document.add(new Paragraph("\n").setFontSize(3));
 
-            // -----------------------------------------------------------------
-            // 2. INFORMATIONS GÉNÉRALES (BLOC D'INFORMATIONS 2 COLONNES)
-            // -----------------------------------------------------------------
             document.add(createSectionTitle("1. INFORMATIONS GÉNÉRALES DU DOSSIER", primaryColor));
 
             Table infoTable = new Table(UnitValue.createPercentArray(new float[]{50, 50})).useAllAvailableWidth();
@@ -341,7 +445,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                     .setBackgroundColor(lightGray)
                     .setBorder(new SolidBorder(borderColor, 1))
                     .setPadding(8)
-                    .add(createKeyValueParagraph("Opérateur : ", demande.getOperateurId() != null ? demande.getOperateurId() : "-"))
+                    .add(createKeyValueParagraph("Opérateur : ", demande.getOperateurEmail() != null ? demande.getOperateurEmail() : "-"))
                     .add(createKeyValueParagraph("Expéditeur : ", demande.getExpediteur() != null ? demande.getExpediteur() : "-"))
                     .add(createKeyValueParagraph("Adresse Expéditeur : ", demande.getAdresseExpediteur() != null ? demande.getAdresseExpediteur() : "-"))
                     .add(createKeyValueParagraph("N° Titre de Change : ", demande.getNumeroTitreDeChange() != null ? demande.getNumeroTitreDeChange() : "-"));
@@ -350,9 +454,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             infoTable.addCell(rightInfo);
             document.add(infoTable);
 
-            // -----------------------------------------------------------------
-            // 3. TABLEAU DES MARCHANDISES
-            // -----------------------------------------------------------------
             document.add(createSectionTitle("2. LISTE DES MARCHANDISES", primaryColor));
 
             if (demande.getMarchandises() != null && !demande.getMarchandises().isEmpty()) {
@@ -399,9 +500,6 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                         .setMarginBottom(15));
             }
 
-            // -----------------------------------------------------------------
-            // 4. TABLEAU DES DOCUMENTS JOINTS
-            // -----------------------------------------------------------------
             document.add(createSectionTitle("3. DOCUMENTS JOINTS", primaryColor));
 
             if (demande.getDocuments() != null && !demande.getDocuments().isEmpty()) {
@@ -474,6 +572,17 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                 .setTextAlignment(alignment)
                 .setVerticalAlignment(VerticalAlignment.MIDDLE);
     }
+    private HistoriqueDTO toHistoriqueDto(HistoriqueDemande h) {
+        HistoriqueDTO dto = new HistoriqueDTO();
+        dto.setNumeroEchange(h.getNumeroEchange());
+        dto.setFonction(h.getFonction());
+        dto.setAction(h.getObservation());
+        dto.setEtatAtteint(h.getEtatAtteint());
+        dto.setDateAction(h.getDateAction());
+        dto.setObservation(h.getObservation());
+        dto.setUtilisateur(h.getFonction());
+        return dto;
+    }
 
     private static class FooterEventHandler implements IEventHandler {
         @Override
@@ -507,17 +616,12 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         h.setDemandeFranchise(demande);
         historiqueRepository.save(h);
     }
-
-
-
     @Override
     public Document ajouterDocumentPhysique(String numeroDfd, String typeDocument, String description, MultipartFile file, String operateurEmail) {
-        // 1. Charger la demande et vérifier sa présence
         DemandeFranchise demande = demandeRepository.findById(numeroDfd)
                 .orElseThrow(() -> new RuntimeException("Demande introuvable : " + numeroDfd));
 
-        // 2. Contrôle d'accès et d'état (uniquement modifiable en mode BROUILLON/NOUVEAU)
-        if (!demande.getOperateurId().equals(operateurEmail)) {
+        if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé.");
         }
         if (demande.getEtat() != EtatDemande.NOUVEAU) {
@@ -531,14 +635,13 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
                 extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1);
             }
 
-            // 3. Création et alimentation du document avec les octets du fichier
             Document doc = new Document();
             doc.setNomFichier(originalFilename);
             doc.setTypeDocument(typeDocument);
             doc.setExtension(extension);
             doc.setDescription(description);
             doc.setDateAjout(LocalDateTime.now());
-            doc.setContenu(file.getBytes()); // Tableau de bytes stocké dans la colonne @Lob
+            doc.setContenu(file.getBytes());
             doc.setDemandeFranchise(demande);
 
             demande.getDocuments().add(doc);

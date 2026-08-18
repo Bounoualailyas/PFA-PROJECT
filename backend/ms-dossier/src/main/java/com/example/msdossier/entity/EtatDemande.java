@@ -7,5 +7,5 @@ public enum EtatDemande {
     VALIDEE,
     REFUSEE,
     COMPLEMENT_DEMANDE,
-    CLOTUREE
+    AFFECTEE_AGENT, CLOTUREE
 }
