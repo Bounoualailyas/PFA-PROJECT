@@ -12,7 +12,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     const token = sessionStorage.getItem('accessToken');
-    const userId = sessionStorage.getItem('userId');
+    const userEmail = sessionStorage.getItem('userEmail');
 
     if (token) {
       config.headers.Authorization = 'Bearer ' + token;
@@ -22,11 +22,11 @@ api.interceptors.request.use(
     }
 
     // 👈 Injection indispensable du header X-User-Id
-    if (userId) {
-      config.headers['X-User-Id'] = userId;
-      console.log("✅ X-User-Id injecté avec succès:", userId);
+    if (userEmail) {
+      config.headers['X-User-Id'] = userEmail;
+      console.log("✅ X-User-Id injecté avec succès:", userEmail);
     } else {
-      console.warn("⚠️ Aucun 'userId' trouvé dans sessionStorage !");
+      console.warn("⚠️ Aucun 'userEmail' trouvé dans sessionStorage !");
     }
 
     return config;

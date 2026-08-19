@@ -9,10 +9,16 @@ import java.util.List;
 
 @Entity
 @Table(name = "demandes_franchise")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class DemandeFranchise {
 
+
     @Id
+    @Column(name = "numero_dfd", nullable = false, updatable = false)
     private String numeroDfd;
     private String categorie;
 
@@ -27,27 +33,24 @@ public class DemandeFranchise {
     private String numeroTitreDeChange;
     private String commentaire;
 
-    @Column(name = "operateur_id", nullable = false)
-    private String operateurId;
+    @Column(name = "operateur_email", nullable = false)
+    private String operateurEmail;
 
-    @Column(name = "agent_id")
-    private String agentId;
+    @Column(name = "agent_email")
+    private String agentEmail;
 
-    @Column(name = "superviseur_id")
-    private String superviseurId;
+    @Column(name = "superviseur_email")
+    private String superviseurEmail;
 
     @OneToMany(mappedBy = "demandeFranchise", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("demande-historique")
     private List<HistoriqueDemande> historiques = new ArrayList<>();
-
     @OneToMany(mappedBy = "demandeFranchise", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("demande-marchandise")
     private List<Marchandise> marchandises = new ArrayList<>();
-
     @OneToMany(mappedBy = "demandeFranchise", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonManagedReference("demande-document")
+    @JsonManagedReference("demande-document") // 👈 Nommage identique à Document.java
     private List<Document> documents = new ArrayList<>();
-
     @OneToMany(mappedBy = "demandeFranchise", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonManagedReference("demande-decision")
     private List<DecisionTracabilite> decisionsTracabilite = new ArrayList<>();

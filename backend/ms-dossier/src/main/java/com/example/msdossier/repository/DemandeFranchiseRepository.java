@@ -1,6 +1,7 @@
 package com.example.msdossier.repository;
 
 import com.example.msdossier.entity.DemandeFranchise;
+import com.example.msdossier.entity.EtatDemande;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -8,11 +9,19 @@ import java.util.List;
 import java.util.Optional;
 
 @Repository
-public interface DemandeFranchiseRepository extends JpaRepository<DemandeFranchise, String> {
+public interface DemandeFranchiseRepository
+        extends JpaRepository<DemandeFranchise, String> {
 
-    // Recherche par email de l'opérateur
-    List<DemandeFranchise> findByOperateurId(String operateurId);
+    List<DemandeFranchise> findByOperateurEmail(
+            String operateurEmail
+    );
 
-    // Recherche d'une demande spécifique appartenant à un email
-    Optional<DemandeFranchise> findByNumeroDfdAndOperateurId(String numeroDfd, String operateurId);
+    Optional<DemandeFranchise> findByNumeroDfdAndOperateurEmail(
+            String numeroDfd,
+            String operateurEmail
+    );
+
+    List<DemandeFranchise> findByEtat(
+            EtatDemande etatDemande
+    );
 }

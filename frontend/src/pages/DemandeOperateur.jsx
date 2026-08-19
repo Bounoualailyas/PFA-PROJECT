@@ -1,20 +1,231 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-import { Plus, Send, Package, Paperclip, Eye, X, Clock, Trash2, Download } from 'lucide-react';
+import {
+  Plus,
+  Send,
+  Package,
+  Paperclip,
+  Eye,
+  X,
+  Trash2,
+  Download,
+  Pencil,
+  Search,
+  RotateCcw,
+  CheckCircle2,
+  AlertCircle,
+  Upload
+} from 'lucide-react';
+
+// ============================================================
+// LISTE DES PAYS
+// ============================================================
+
+export const PAYS_LIST = [
+  "Maroc",
+  "Afghanistan",
+  "Afrique du Sud",
+  "Albanie",
+  "Algérie",
+  "Allemagne",
+  "Andorre",
+  "Angola",
+  "Arabie Saoudite",
+  "Argentine",
+  "Arménie",
+  "Australie",
+  "Autriche",
+  "Azerbaïdjan",
+  "Bahamas",
+  "Bahreïn",
+  "Bangladesh",
+  "Belgique",
+  "Bénin",
+  "Bhoutan",
+  "Biélorussie",
+  "Bolivie",
+  "Bosnie-Herzégovine",
+  "Botswana",
+  "Brésil",
+  "Bulgarie",
+  "Burkina Faso",
+  "Burundi",
+  "Cambodge",
+  "Cameroun",
+  "Canada",
+  "Cap-Vert",
+  "Chili",
+  "Chine",
+  "Chypre",
+  "Colombie",
+  "Comores",
+  "Congo",
+  "Corée du Sud",
+  "Costa Rica",
+  "Côte d'Ivoire",
+  "Croatie",
+  "Cuba",
+  "Danemark",
+  "Djibouti",
+  "Égypte",
+  "Émirats Arabes Unis",
+  "Équateur",
+  "Espagne",
+  "Estonie",
+  "États-Unis",
+  "Éthiopie",
+  "Finlande",
+  "France",
+  "Gabon",
+  "Gambie",
+  "Géorgie",
+  "Ghana",
+  "Grèce",
+  "Guinée",
+  "Haïti",
+  "Honduras",
+  "Hongrie",
+  "Inde",
+  "Indonésie",
+  "Irak",
+  "Iran",
+  "Irlande",
+  "Islande",
+  "Israël",
+  "Italie",
+  "Jamaïque",
+  "Japon",
+  "Jordanie",
+  "Kazakhstan",
+  "Kenya",
+  "Koweït",
+  "Laos",
+  "Lesotho",
+  "Lettonie",
+  "Liban",
+  "Libéria",
+  "Libye",
+  "Lituanie",
+  "Luxembourg",
+  "Madagascar",
+  "Malaisie",
+  "Malawi",
+  "Maldives",
+  "Mali",
+  "Malte",
+  "Maurice",
+  "Mauritanie",
+  "Mexique",
+  "Moldavie",
+  "Monaco",
+  "Mongolie",
+  "Monténégro",
+  "Mozambique",
+  "Namibie",
+  "Népal",
+  "Nicaragua",
+  "Niger",
+  "Nigéria",
+  "Norvège",
+  "Nouvelle-Zélande",
+  "Oman",
+  "Ouganda",
+  "Ouzbékistan",
+  "Pakistan",
+  "Palestine",
+  "Panama",
+  "Paraguay",
+  "Pays-Bas",
+  "Pérou",
+  "Philippines",
+  "Pologne",
+  "Portugal",
+  "Qatar",
+  "République Centrafricaine",
+  "République Démocratique du Congo",
+  "République Tchèque",
+  "Roumanie",
+  "Royaume-Uni",
+  "Russie",
+  "Rwanda",
+  "Sénégal",
+  "Serbie",
+  "Seychelles",
+  "Sierra Leone",
+  "Singapour",
+  "Slovaquie",
+  "Slovénie",
+  "Somalie",
+  "Soudan",
+  "Suède",
+  "Suisse",
+  "Syrie",
+  "Tadjikistan",
+  "Tanzanie",
+  "Tchad",
+  "Thaïlande",
+  "Togo",
+  "Tunisie",
+  "Turkménistan",
+  "Turquie",
+  "Ukraine",
+  "Uruguay",
+  "Venezuela",
+  "Viêt Nam",
+  "Yémen",
+  "Zambie",
+  "Zimbabwe"
+];
+
+// ============================================================
+// COMPOSANT
+// ============================================================
 
 const DemandeOperateur = () => {
+
   const [demandes, setDemandes] = useState([]);
+  const [demandesFiltrees, setDemandesFiltrees] = useState([]);
+
   const [showForm, setShowForm] = useState(false);
+
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState(false);
   const [pdfLoading, setPdfLoading] = useState(false);
+
   const [message, setMessage] = useState(null);
 
-  // Modal de consultation
+  const [editingNumeroDfd, setEditingNumeroDfd] = useState(null);
   const [selectedDemande, setSelectedDemande] = useState(null);
 
-  // État du formulaire principal
-  const [formData, setFormData] = useState({
+  // ============================================================
+  // DOCUMENT UPLOAD
+  // ============================================================
+
+  const [selectedFile, setSelectedFile] = useState(null);
+  const [docType, setDocType] = useState('');
+  const [docDescription, setDocDescription] = useState('');
+
+  // ============================================================
+  // RECHERCHE
+  // ============================================================
+
+  const initialSearchState = {
+    numeroDfd: '',
+    categorie: '',
+    etat: '',
+    dateDu: '',
+    dateAu: '',
+    nomenclatureDouaniere: ''
+  };
+
+  const [searchParams, setSearchParams] =
+    useState(initialSearchState);
+
+  // ============================================================
+  // FORMULAIRE
+  // ============================================================
+
+  const initialFormState = {
     categorie: '',
     bureauDouanier: '',
     expediteur: '',
@@ -23,9 +234,15 @@ const DemandeOperateur = () => {
     numeroTitreDeChange: '',
     marchandises: [],
     documents: []
-  });
+  };
 
-  // État pour la marchandise en cours de saisie (sans aucune imputation)
+  const [formData, setFormData] =
+    useState(initialFormState);
+
+  // ============================================================
+  // MARCHANDISE
+  // ============================================================
+
   const [marchandise, setMarchandise] = useState({
     nomenclatureDouniere: '',
     designationCommerciale: '',
@@ -35,81 +252,150 @@ const DemandeOperateur = () => {
     uniteComplementaire: 'U',
     montantFob: '',
     montantFret: '',
-    paysProvenance: '',
-    paysOrigine: '',
+    paysProvenance: 'Maroc',
+    paysOrigine: 'Maroc',
     observation: ''
   });
 
-  // État pour le document en cours de saisie
-  const [doc, setDoc] = useState({
-    nomFichier: '',
-    typeDocument: '',
-    extension: 'pdf',
-    description: '',
-    contenue: ''
-  });
+  // ============================================================
+  // CHARGEMENT
+  // ============================================================
 
   useEffect(() => {
     chargerDemandes();
   }, []);
 
-  // 1. Récupérer la liste des demandes
   const chargerDemandes = async () => {
     try {
-      const response = await demandeService.getMesDemandes();
+      const response =
+        await demandeService.getMesDemandes();
+
+      let data = [];
+
       if (Array.isArray(response.data)) {
-        setDemandes(response.data);
-      } else if (Array.isArray(response.data?.content)) {
-        setDemandes(response.data.content);
-      } else {
-        setDemandes([]);
+        data = response.data;
+      } else if (
+        Array.isArray(response.data?.content)
+      ) {
+        data = response.data.content;
       }
+
+      setDemandes(data);
+      setDemandesFiltrees(data);
+
     } catch (err) {
-      console.error("Erreur lors du chargement des demandes :", err);
+
+      console.error(
+        "Erreur lors du chargement des demandes :",
+        err
+      );
+
       setDemandes([]);
+      setDemandesFiltrees([]);
     }
   };
 
-  // 2. Consulter les détails d'une demande
-  const handleVoirDetails = async (numeroDfd) => {
-    try {
-      const response = await demandeService.getDemandeDetail(numeroDfd);
-      setSelectedDemande(response.data);
-    } catch (err) {
-      console.error("Erreur lors de la récupération des détails :", err);
-      alert("Impossible de charger les détails.");
+  // ============================================================
+  // RECHERCHE
+  // ============================================================
+
+  const handleSearch = (e) => {
+
+    if (e) {
+      e.preventDefault();
     }
+
+    let resultats = [...demandes];
+
+    if (searchParams.numeroDfd.trim()) {
+
+      resultats = resultats.filter(d =>
+        d.numeroDfd
+          ?.toLowerCase()
+          .includes(
+            searchParams.numeroDfd
+              .trim()
+              .toLowerCase()
+          )
+      );
+    }
+
+    if (searchParams.categorie) {
+
+      resultats = resultats.filter(d =>
+        d.categorie
+          ?.toLowerCase() ===
+        searchParams.categorie.toLowerCase()
+      );
+    }
+
+    if (searchParams.etat) {
+
+      resultats = resultats.filter(
+        d => d.etat === searchParams.etat
+      );
+    }
+
+    if (searchParams.dateDu) {
+
+      resultats = resultats.filter(d =>
+        d.dateCreation &&
+        new Date(d.dateCreation) >=
+        new Date(searchParams.dateDu)
+      );
+    }
+
+    if (searchParams.dateAu) {
+
+      resultats = resultats.filter(d =>
+        d.dateCreation &&
+        new Date(d.dateCreation) <=
+        new Date(searchParams.dateAu)
+      );
+    }
+
+    if (
+      searchParams.nomenclatureDouaniere.trim()
+    ) {
+
+      resultats = resultats.filter(d =>
+        d.marchandises?.some(m =>
+          m.nomenclatureDouniere
+            ?.toLowerCase()
+            .includes(
+              searchParams.nomenclatureDouaniere
+                .trim()
+                .toLowerCase()
+            )
+        )
+      );
+    }
+
+    setDemandesFiltrees(resultats);
   };
 
-  // 3. Télécharger le PDF
-  const handleTelechargerPdf = async (numeroDfd) => {
-    setPdfLoading(true);
-    try {
-      const response = await demandeService.telechargerPdf(numeroDfd);
-      const blob = new Blob([response.data], { type: 'application/pdf' });
-      const downloadUrl = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = downloadUrl;
-      link.setAttribute('download', `Dossier_${numeroDfd}.pdf`);
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(downloadUrl);
-    } catch (err) {
-      console.error("Erreur lors du téléchargement du PDF :", err);
-      alert("Erreur lors de la génération du PDF.");
-    } finally {
-      setPdfLoading(false);
-    }
+  const handleResetSearch = () => {
+
+    setSearchParams(initialSearchState);
+    setDemandesFiltrees(demandes);
   };
 
-  // 4. Gestion des Marchandises
-  const handleAddMarchandise = () => {
-    if (!marchandise.designationCommerciale) return;
-    setFormData({
-      ...formData,
-      marchandises: [...formData.marchandises, { ...marchandise }]
-    });
+  // ============================================================
+  // RESET FORM
+  // ============================================================
+
+  const resetForm = () => {
+
+    setFormData(initialFormState);
+
+    setEditingNumeroDfd(null);
+
+    setSelectedFile(null);
+
+    setDocType('');
+
+    setDocDescription('');
+
     setMarchandise({
       nomenclatureDouniere: '',
       designationCommerciale: '',
@@ -119,428 +405,2588 @@ const DemandeOperateur = () => {
       uniteComplementaire: 'U',
       montantFob: '',
       montantFret: '',
-      paysProvenance: '',
-      paysOrigine: '',
+      paysProvenance: 'Maroc',
+      paysOrigine: 'Maroc',
       observation: ''
     });
   };
 
-  const handleRemoveMarchandise = (index) => {
-    setFormData({
-      ...formData,
-      marchandises: formData.marchandises.filter((_, i) => i !== index)
-    });
+  const handleToggleForm = () => {
+
+    if (showForm) {
+      resetForm();
+    }
+
+    setShowForm(!showForm);
   };
 
-  // 5. Gestion des Documents
-  const handleAddDocument = () => {
-    if (!doc.nomFichier) return;
-    setFormData({
-      ...formData,
-      documents: [...formData.documents, { ...doc }]
-    });
-    setDoc({
-      nomFichier: '',
-      typeDocument: '',
-      extension: 'pdf',
-      description: '',
-      contenue: ''
-    });
-  };
+  // ============================================================
+  // DETAILS
+  // ============================================================
 
-  const handleRemoveDocument = (index) => {
-    setFormData({
-      ...formData,
-      documents: formData.documents.filter((_, i) => i !== index)
-    });
-  };
+  const handleVoirDetails = async (numeroDfd) => {
 
-  // 6. Enregistrer la demande (Brouillon)
-  const handleSubmitBrouillon = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage(null);
     try {
-      await demandeService.creerDemande(formData);
-      setMessage({ type: 'success', text: 'Brouillon créé avec succès !' });
-      setShowForm(false);
-      setFormData({
-        categorie: '',
-        bureauDouanier: '',
-        expediteur: '',
-        adresseExpediteur: '',
-        devise: 'MAD',
-        numeroTitreDeChange: '',
-        marchandises: [],
-        documents: []
-      });
-      chargerDemandes();
+
+      const response =
+        await demandeService.getDemandeDetail(
+          numeroDfd
+        );
+
+      setSelectedDemande(response.data);
+
     } catch (err) {
-      console.error(err);
-      setMessage({ type: 'error', text: 'Erreur lors de la création de la demande.' });
-    } finally {
-      setLoading(false);
+
+      console.error(
+        "Erreur lors de la récupération des détails :",
+        err
+      );
+
+      alert(
+        "Impossible de charger les détails."
+      );
     }
   };
 
-  // 7. Soumettre la demande
-  const handleSoumettre = async (numeroDfd) => {
-    if (!window.confirm(`Voulez-vous vraiment soumettre la demande ${numeroDfd} ?`)) return;
+  // ============================================================
+  // PDF
+  // ============================================================
+
+  const handleTelechargerPdf = async (
+    numeroDfd
+  ) => {
+
+    setPdfLoading(true);
+
+    try {
+
+      const response =
+        await demandeService.telechargerPdf(
+          numeroDfd
+        );
+
+      const blob = new Blob(
+        [response.data],
+        {
+          type: 'application/pdf'
+        }
+      );
+
+      const downloadUrl =
+        window.URL.createObjectURL(blob);
+
+      const link =
+        document.createElement('a');
+
+      link.href = downloadUrl;
+
+      link.setAttribute(
+        'download',
+        `Dossier_${numeroDfd}.pdf`
+      );
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      window.URL.revokeObjectURL(
+        downloadUrl
+      );
+
+    } catch (err) {
+
+      console.error(
+        "Erreur lors du téléchargement du PDF :",
+        err
+      );
+
+      alert(
+        "Erreur lors de la génération du PDF."
+      );
+
+    } finally {
+
+      setPdfLoading(false);
+    }
+  };
+
+  // ============================================================
+  // EDITION
+  // ============================================================
+
+  const handleEditDemande = (item) => {
+
+    setEditingNumeroDfd(item.numeroDfd);
+
+    setFormData({
+      categorie: item.categorie || '',
+      bureauDouanier:
+        item.bureauDouanier || '',
+      expediteur:
+        item.expediteur || '',
+      adresseExpediteur:
+        item.adresseExpediteur || '',
+      devise:
+        item.devise || 'MAD',
+      numeroTitreDeChange:
+        item.numeroTitreDeChange || '',
+      marchandises:
+        item.marchandises || [],
+      documents:
+        item.documents || []
+    });
+
+    setShowForm(true);
+
+    window.scrollTo({
+      top: 0,
+      behavior: 'smooth'
+    });
+  };
+
+  // ============================================================
+  // SUPPRESSION
+  // ============================================================
+
+  const handleSupprimerDemande =
+    async (numeroDfd) => {
+
+      if (
+        !window.confirm(
+          `Êtes-vous sûr de vouloir supprimer la demande ${numeroDfd} ?`
+        )
+      ) {
+        return;
+      }
+
+      setActionLoading(true);
+
+      try {
+
+        await demandeService.supprimerDemande(
+          numeroDfd
+        );
+
+        setMessage({
+          type: 'success',
+          text:
+            `Demande ${numeroDfd} supprimée avec succès.`
+        });
+
+        if (
+          selectedDemande &&
+          selectedDemande.numeroDfd === numeroDfd
+        ) {
+          setSelectedDemande(null);
+        }
+
+        chargerDemandes();
+
+      } catch (err) {
+
+        console.error(
+          "Erreur lors de la suppression :",
+          err
+        );
+
+        setMessage({
+          type: 'error',
+          text:
+            'Impossible de supprimer la demande.'
+        });
+
+      } finally {
+
+        setActionLoading(false);
+      }
+    };
+
+  // ============================================================
+  // AJOUT MARCHANDISE
+  // ============================================================
+
+  const handleAddMarchandise = () => {
+
+    if (
+      !marchandise.designationCommerciale
+    ) {
+      return;
+    }
+
+    setFormData({
+      ...formData,
+
+      marchandises: [
+        ...formData.marchandises,
+        {
+          ...marchandise
+        }
+      ]
+    });
+
+    setMarchandise({
+      nomenclatureDouniere: '',
+      designationCommerciale: '',
+      poidsNet: '',
+      unitePoids: 'KG',
+      quantiteNormalisee: '',
+      uniteComplementaire: 'U',
+      montantFob: '',
+      montantFret: '',
+      paysProvenance: 'Maroc',
+      paysOrigine: 'Maroc',
+      observation: ''
+    });
+  };
+
+  const handleRemoveMarchandise = (
+    index
+  ) => {
+
+    setFormData({
+      ...formData,
+
+      marchandises:
+        formData.marchandises.filter(
+          (_, i) => i !== index
+        )
+    });
+  };
+
+  // ============================================================
+  // DOCUMENT
+  // ============================================================
+
+  const handleAddDocumentPhysique =
+    async () => {
+
+      if (!selectedFile || !docType) {
+
+        alert(
+          "Veuillez sélectionner un fichier et définir son type."
+        );
+
+        return;
+      }
+
+      if (editingNumeroDfd) {
+
+        try {
+
+          setActionLoading(true);
+
+          const res =
+            await demandeService.uploadDocument(
+              editingNumeroDfd,
+              selectedFile,
+              docType,
+              docDescription
+            );
+
+          setFormData(prev => ({
+            ...prev,
+
+            documents: [
+              ...prev.documents,
+              res.data
+            ]
+          }));
+
+          setSelectedFile(null);
+          setDocType('');
+          setDocDescription('');
+
+        } catch (err) {
+
+          console.error(
+            "Erreur lors du téléversement :",
+            err
+          );
+
+          alert(
+            "Erreur lors de l'envoi du fichier."
+          );
+
+        } finally {
+
+          setActionLoading(false);
+        }
+
+      } else {
+
+        const reader =
+          new FileReader();
+
+        reader.onload = () => {
+
+          const base64Content =
+            reader.result.split(',')[1];
+
+          const newDoc = {
+
+            nomFichier:
+              selectedFile.name,
+
+            typeDocument:
+              docType,
+
+            extension:
+              selectedFile.name
+                .split('.')
+                .pop(),
+
+            description:
+              docDescription,
+
+            contenu:
+              base64Content
+          };
+
+          setFormData(prev => ({
+            ...prev,
+
+            documents: [
+              ...prev.documents,
+              newDoc
+            ]
+          }));
+
+          setSelectedFile(null);
+          setDocType('');
+          setDocDescription('');
+        };
+
+        reader.readAsDataURL(
+          selectedFile
+        );
+      }
+    };
+
+  const handleRemoveDocument = (
+    index
+  ) => {
+
+    setFormData({
+      ...formData,
+
+      documents:
+        formData.documents.filter(
+          (_, i) => i !== index
+        )
+    });
+  };
+
+  // ============================================================
+  // SAVE BROUILLON
+  // ============================================================
+
+  const handleSubmitBrouillon =
+    async (e) => {
+
+      e.preventDefault();
+
+      setLoading(true);
+      setMessage(null);
+
+      try {
+
+        if (editingNumeroDfd) {
+
+          await demandeService.modifierDemande(
+            editingNumeroDfd,
+            formData
+          );
+
+          setMessage({
+            type: 'success',
+            text:
+              'Brouillon mis à jour avec succès !'
+          });
+
+        } else {
+
+          await demandeService.creerDemande(
+            formData
+          );
+
+          setMessage({
+            type: 'success',
+            text:
+              'Brouillon créé avec succès !'
+          });
+        }
+
+        setShowForm(false);
+
+        resetForm();
+
+        chargerDemandes();
+
+      } catch (err) {
+
+        console.error(err);
+
+        setMessage({
+          type: 'error',
+          text:
+            "Erreur lors de l'enregistrement de la demande."
+        });
+
+      } finally {
+
+        setLoading(false);
+      }
+    };
+
+  // ============================================================
+  // SOUMETTRE
+  // ============================================================
+
+  const handleSoumettre = async (
+    numeroDfd
+  ) => {
+
+    if (
+      !window.confirm(
+        `Voulez-vous vraiment soumettre la demande ${numeroDfd} ?`
+      )
+    ) {
+      return;
+    }
 
     setActionLoading(true);
+
     try {
-      await demandeService.soumettreDemande(numeroDfd);
+
+      await demandeService.soumettreDemande(
+        numeroDfd
+      );
+
       chargerDemandes();
-      if (selectedDemande && selectedDemande.numeroDfd === numeroDfd) {
+
+      if (
+        selectedDemande &&
+        selectedDemande.numeroDfd === numeroDfd
+      ) {
         handleVoirDetails(numeroDfd);
       }
+
+      setMessage({
+        type: 'success',
+        text:
+          `La demande ${numeroDfd} a été soumise avec succès.`
+      });
+
     } catch (err) {
+
       console.error(err);
-      alert("Erreur lors de la soumission de la demande.");
+
+      alert(
+        "Erreur lors de la soumission de la demande."
+      );
+
     } finally {
+
       setActionLoading(false);
     }
   };
 
+  // ============================================================
+  // RENDER
+  // ============================================================
+
   return (
+
     <div style={styles.container}>
+
+      {/* =====================================================
+          HEADER
+      ====================================================== */}
+
       <div style={styles.header}>
-        <h2>Espace Opérateur - Demandes de Franchise</h2>
-        <button style={styles.btnPrimary} onClick={() => setShowForm(!showForm)}>
-          <Plus size={18} /> {showForm ? 'Fermer le formulaire' : 'Nouvelle Demande'}
+
+        <div>
+
+          <h2 style={styles.mainTitle}>
+            Gestion des Demandes de Franchise
+          </h2>
+
+          <span style={styles.breadcrumb}>
+            Espace Opérateur &nbsp;›&nbsp;
+            Liste et Suivi
+          </span>
+
+        </div>
+
+        <button
+          style={styles.btnPrimaryHeader}
+          onClick={handleToggleForm}
+        >
+
+          <Plus size={18} />
+
+          {showForm
+            ? 'Fermer le formulaire'
+            : 'Nouvelle demande'}
+
         </button>
+
       </div>
 
+      {/* =====================================================
+          ALERT
+      ====================================================== */}
+
       {message && (
-        <div style={message.type === 'success' ? styles.alertSuccess : styles.alertError}>
-          {message.text}
+
+        <div
+          style={
+            message.type === 'success'
+              ? styles.alertSuccess
+              : styles.alertError
+          }
+        >
+
+          {message.type === 'success'
+            ? <CheckCircle2 size={19} />
+            : <AlertCircle size={19} />
+          }
+
+          <span>
+            {message.text}
+          </span>
+
         </div>
+
       )}
 
-      {/* Formulaire de création */}
-      {showForm && (
-        <form style={styles.formCard} onSubmit={handleSubmitBrouillon}>
-          <h3>Créer une demande (Brouillon)</h3>
+      {/* =====================================================
+          RECHERCHE
+      ====================================================== */}
 
-          <div style={styles.grid}>
-            <input
-              type="text"
-              placeholder="Catégorie"
-              value={formData.categorie}
-              onChange={(e) => setFormData({ ...formData, categorie: e.target.value })}
-              required
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Bureau Douanier"
-              value={formData.bureauDouanier}
-              onChange={(e) => setFormData({ ...formData, bureauDouanier: e.target.value })}
-              required
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Expéditeur"
-              value={formData.expediteur}
-              onChange={(e) => setFormData({ ...formData, expediteur: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Adresse Expéditeur"
-              value={formData.adresseExpediteur}
-              onChange={(e) => setFormData({ ...formData, adresseExpediteur: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="Devise (ex: MAD, EUR)"
-              value={formData.devise}
-              onChange={(e) => setFormData({ ...formData, devise: e.target.value })}
-              style={styles.input}
-            />
-            <input
-              type="text"
-              placeholder="N° Titre de Change"
-              value={formData.numeroTitreDeChange}
-              onChange={(e) => setFormData({ ...formData, numeroTitreDeChange: e.target.value })}
-              style={styles.input}
-            />
-          </div>
+      <div style={styles.searchCard}>
 
-          {/* Section Marchandises */}
-          <div style={styles.sectionBlock}>
-            <h4><Package size={18} /> Marchandises</h4>
-            <div style={styles.grid}>
+        <h3 style={styles.searchCardTitle}>
+
+          <Search
+            size={18}
+            color="#1E3A8A"
+          />
+
+          Filtres de recherche
+
+        </h3>
+
+        <form onSubmit={handleSearch}>
+
+          <div style={styles.searchGrid}>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                N° DFD
+              </label>
+
               <input
                 type="text"
-                placeholder="Nomenclature Douanière"
-                value={marchandise.nomenclatureDouniere}
-                onChange={(e) => setMarchandise({ ...marchandise, nomenclatureDouniere: e.target.value })}
+                placeholder="Ex : DFD-12345"
+                value={
+                  searchParams.numeroDfd
+                }
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    numeroDfd:
+                      e.target.value
+                  })
+                }
                 style={styles.input}
               />
-              <input
-                type="text"
-                placeholder="Désignation Commerciale"
-                value={marchandise.designationCommerciale}
-                onChange={(e) => setMarchandise({ ...marchandise, designationCommerciale: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="number"
-                placeholder="Poids Net"
-                value={marchandise.poidsNet}
-                onChange={(e) => setMarchandise({ ...marchandise, poidsNet: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Montant FOB"
-                value={marchandise.montantFob}
-                onChange={(e) => setMarchandise({ ...marchandise, montantFob: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Pays Origine"
-                value={marchandise.paysOrigine}
-                onChange={(e) => setMarchandise({ ...marchandise, paysOrigine: e.target.value })}
-                style={styles.input}
-              />
+
             </div>
 
-            <button type="button" onClick={handleAddMarchandise} style={{ ...styles.btnSecondary, marginTop: '0.8rem' }}>
-              + Ajouter la marchandise
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Catégorie
+              </label>
+
+              <select
+                value={
+                  searchParams.categorie
+                }
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    categorie:
+                      e.target.value
+                  })
+                }
+                style={styles.select}
+              >
+
+                <option value="">
+                  Toutes les catégories
+                </option>
+
+                <option value="CONTIGENT">
+                  CONTIGENT
+                </option>
+
+                <option value="Maroc-Sénégal">
+                  Maroc-Sénégal
+                </option>
+
+                <option value="Maroc-Algérie">
+                  Maroc-Algérie
+                </option>
+
+                <option value="MAROC-LIGUE ARABE">
+                  MAROC-LIGUE ARABE
+                </option>
+
+                <option value="MAROC-IRAQUE">
+                  MAROC-IRAQUE
+                </option>
+
+                <option value="Industrielle">
+                  Industrielle
+                </option>
+
+              </select>
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                État
+              </label>
+
+              <select
+                value={searchParams.etat}
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    etat:
+                      e.target.value
+                  })
+                }
+                style={styles.select}
+              >
+
+                <option value="">
+                  Tous les états
+                </option>
+
+                <option value="NOUVEAU">
+                  Nouveau - Brouillon
+                </option>
+
+                <option value="SOUMISE_MCE">
+                  Soumise pour visa MCE
+                </option>
+
+                <option value="VALIDE">
+                  Validée
+                </option>
+
+              </select>
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Du
+              </label>
+
+              <input
+                type="datetime-local"
+                value={searchParams.dateDu}
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    dateDu:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Au
+              </label>
+
+              <input
+                type="datetime-local"
+                value={searchParams.dateAu}
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    dateAu:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Nomenclature douanière
+              </label>
+
+              <input
+                type="text"
+                placeholder="Code SH..."
+                value={
+                  searchParams.nomenclatureDouaniere
+                }
+                onChange={(e) =>
+                  setSearchParams({
+                    ...searchParams,
+                    nomenclatureDouaniere:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+          </div>
+
+          <div style={styles.searchActions}>
+
+            <button
+              type="button"
+              onClick={handleResetSearch}
+              style={styles.btnReset}
+            >
+
+              <RotateCcw size={16} />
+
+              Réinitialiser
+
+            </button>
+
+            <button
+              type="submit"
+              style={styles.btnSearch}
+            >
+
+              <Search size={16} />
+
+              Rechercher
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+      {/* =====================================================
+          FORMULAIRE
+      ====================================================== */}
+
+      {showForm && (
+
+        <form
+          style={styles.formCard}
+          onSubmit={handleSubmitBrouillon}
+        >
+
+          <h3 style={styles.formTitle}>
+
+            {editingNumeroDfd
+              ? `Modification du brouillon (${editingNumeroDfd})`
+              : "Saisie d'une nouvelle demande"
+            }
+
+          </h3>
+
+          {/* INFORMATIONS GENERALES */}
+
+          <div style={styles.grid}>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Catégorie *
+              </label>
+
+              <input
+                type="text"
+                placeholder="Ex : Industrielle"
+                value={formData.categorie}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    categorie:
+                      e.target.value
+                  })
+                }
+                required
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Bureau Douanier *
+              </label>
+
+              <input
+                type="text"
+                placeholder="Ex : Tanger Med"
+                value={
+                  formData.bureauDouanier
+                }
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    bureauDouanier:
+                      e.target.value
+                  })
+                }
+                required
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Expéditeur
+              </label>
+
+              <input
+                type="text"
+                placeholder="Nom ou raison sociale"
+                value={formData.expediteur}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    expediteur:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Adresse Expéditeur
+              </label>
+
+              <input
+                type="text"
+                placeholder="Adresse complète"
+                value={
+                  formData.adresseExpediteur
+                }
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    adresseExpediteur:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                Devise
+              </label>
+
+              <input
+                type="text"
+                placeholder="MAD, EUR, USD..."
+                value={formData.devise}
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    devise:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+            <div style={styles.inputGroup}>
+
+              <label style={styles.label}>
+                N° Titre de Change
+              </label>
+
+              <input
+                type="text"
+                placeholder="Référence bancaire"
+                value={
+                  formData.numeroTitreDeChange
+                }
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    numeroTitreDeChange:
+                      e.target.value
+                  })
+                }
+                style={styles.input}
+              />
+
+            </div>
+
+          </div>
+
+          {/* =================================================
+              MARCHANDISES
+          ================================================== */}
+
+          <div style={styles.sectionBlock}>
+
+            <h4 style={styles.sectionTitle}>
+
+              <Package size={18} />
+
+              Liste des marchandises
+
+            </h4>
+
+            <div style={styles.grid}>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Nomenclature Douanière
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="Code SH"
+                  value={
+                    marchandise.nomenclatureDouniere
+                  }
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      nomenclatureDouniere:
+                        e.target.value
+                    })
+                  }
+                  style={styles.input}
+                />
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Désignation Commerciale
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="Nom ou description"
+                  value={
+                    marchandise.designationCommerciale
+                  }
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      designationCommerciale:
+                        e.target.value
+                    })
+                  }
+                  style={styles.input}
+                />
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Poids Net (KG)
+                </label>
+
+                <input
+                  type="number"
+                  placeholder="Ex : 1000"
+                  value={marchandise.poidsNet}
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      poidsNet:
+                        e.target.value
+                    })
+                  }
+                  style={styles.input}
+                />
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Montant FOB
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="Valeur FOB"
+                  value={marchandise.montantFob}
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      montantFob:
+                        e.target.value
+                    })
+                  }
+                  style={styles.input}
+                />
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Pays Provenance
+                </label>
+
+                <select
+                  value={
+                    marchandise.paysProvenance
+                  }
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      paysProvenance:
+                        e.target.value
+                    })
+                  }
+                  style={styles.select}
+                >
+
+                  {PAYS_LIST.map(
+                    (p) => (
+                      <option
+                        key={p}
+                        value={p}
+                      >
+                        {p}
+                      </option>
+                    )
+                  )}
+
+                </select>
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Pays d'Origine
+                </label>
+
+                <select
+                  value={
+                    marchandise.paysOrigine
+                  }
+                  onChange={(e) =>
+                    setMarchandise({
+                      ...marchandise,
+                      paysOrigine:
+                        e.target.value
+                    })
+                  }
+                  style={styles.select}
+                >
+
+                  {PAYS_LIST.map(
+                    (p) => (
+                      <option
+                        key={p}
+                        value={p}
+                      >
+                        {p}
+                      </option>
+                    )
+                  )}
+
+                </select>
+
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              onClick={handleAddMarchandise}
+              style={styles.btnAddItem}
+            >
+
+              <Plus size={16} />
+
+              Ajouter la marchandise
+
             </button>
 
             {formData.marchandises.length > 0 && (
+
               <ul style={styles.itemList}>
-                {formData.marchandises.map((m, idx) => (
-                  <li key={idx} style={styles.itemRow}>
-                    <span>
-                      <strong>{m.designationCommerciale}</strong> ({m.poidsNet} KG) - {m.montantFob} {formData.devise}
-                    </span>
-                    <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveMarchandise(idx)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
+
+                {formData.marchandises.map(
+                  (m, idx) => (
+
+                    <li
+                      key={idx}
+                      style={styles.itemRow}
+                    >
+
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          lineHeight: '1.6',
+                          color: '#4B5563'
+                        }}
+                      >
+
+                        <strong
+                          style={{
+                            color: '#1E3A8A'
+                          }}
+                        >
+                          {m.designationCommerciale}
+                        </strong>
+
+                        {' | '}
+
+                        SH:
+                        {' '}
+                        {m.nomenclatureDouniere || '-'}
+
+                        {' | '}
+
+                        {m.poidsNet || '-'} KG
+
+                        {' | '}
+
+                        {m.montantFob || '-'}
+                        {' '}
+                        {formData.devise}
+
+                        {' | Origine: '}
+
+                        {m.paysOrigine}
+
+                      </span>
+
+                      <button
+                        type="button"
+                        style={
+                          styles.btnDeleteIcon
+                        }
+                        onClick={() =>
+                          handleRemoveMarchandise(
+                            idx
+                          )
+                        }
+                      >
+
+                        <Trash2 size={16} />
+
+                      </button>
+
+                    </li>
+
+                  )
+                )}
+
               </ul>
+
             )}
+
           </div>
 
-          {/* Section Documents */}
+          {/* =================================================
+              DOCUMENTS
+          ================================================== */}
+
           <div style={styles.sectionBlock}>
-            <h4><Paperclip size={18} /> Documents</h4>
+
+            <h4 style={styles.sectionTitle}>
+
+              <Paperclip size={18} />
+
+              Pièces jointes
+
+            </h4>
+
             <div style={styles.grid}>
-              <input
-                type="text"
-                placeholder="Nom du Fichier"
-                value={doc.nomFichier}
-                onChange={(e) => setDoc({ ...doc, nomFichier: e.target.value })}
-                style={styles.input}
-              />
-              <input
-                type="text"
-                placeholder="Type de document (Facture, BL...)"
-                value={doc.typeDocument}
-                onChange={(e) => setDoc({ ...doc, typeDocument: e.target.value })}
-                style={styles.input}
-              />
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Fichier depuis PC *
+                </label>
+
+                <input
+                  type="file"
+                  onChange={(e) =>
+                    setSelectedFile(
+                      e.target.files[0]
+                    )
+                  }
+                  style={{
+                    ...styles.input,
+                    padding: '9px'
+                  }}
+                />
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Type de Document *
+                </label>
+
+                <select
+                  value={docType}
+                  onChange={(e) =>
+                    setDocType(
+                      e.target.value
+                    )
+                  }
+                  style={styles.select}
+                >
+
+                  <option value="">
+                    -- Sélectionner le type --
+                  </option>
+
+                  <option value="FACTURE">
+                    Facture Commerciale
+                  </option>
+
+                  <option value="CERTIFICAT_ORIGINE">
+                    Certificat d'Origine
+                  </option>
+
+                  <option value="EUR1">
+                    Certificat EUR-1
+                  </option>
+
+                  <option value="AUTRE">
+                    Autre Document
+                  </option>
+
+                </select>
+
+              </div>
+
+              <div style={styles.inputGroup}>
+
+                <label style={styles.label}>
+                  Description
+                </label>
+
+                <input
+                  type="text"
+                  placeholder="Remarque ou détails..."
+                  value={docDescription}
+                  onChange={(e) =>
+                    setDocDescription(
+                      e.target.value
+                    )
+                  }
+                  style={styles.input}
+                />
+
+              </div>
+
             </div>
-            <button type="button" onClick={handleAddDocument} style={{ ...styles.btnSecondary, marginTop: '0.5rem' }}>
-              + Ajouter le document
+
+            <button
+              type="button"
+              onClick={
+                handleAddDocumentPhysique
+              }
+              style={styles.btnAddItem}
+              disabled={
+                !selectedFile ||
+                !docType
+              }
+            >
+
+              <Upload size={16} />
+
+              Joindre le fichier
+
             </button>
 
             {formData.documents.length > 0 && (
+
               <ul style={styles.itemList}>
-                {formData.documents.map((d, idx) => (
-                  <li key={idx} style={styles.itemRow}>
-                    <span>{d.nomFichier} ({d.typeDocument})</span>
-                    <button type="button" style={styles.btnDeleteIcon} onClick={() => handleRemoveDocument(idx)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </li>
-                ))}
+
+                {formData.documents.map(
+                  (d, idx) => (
+
+                    <li
+                      key={idx}
+                      style={styles.itemRow}
+                    >
+
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          color: '#4B5563'
+                        }}
+                      >
+
+                        <strong
+                          style={{
+                            color: '#1E3A8A'
+                          }}
+                        >
+                          {d.nomFichier}
+                        </strong>
+
+                        {' '}
+                        ({d.typeDocument})
+
+                        {d.description &&
+                          ` - ${d.description}`
+                        }
+
+                      </span>
+
+                      <button
+                        type="button"
+                        style={
+                          styles.btnDeleteIcon
+                        }
+                        onClick={() =>
+                          handleRemoveDocument(
+                            idx
+                          )
+                        }
+                      >
+
+                        <Trash2 size={16} />
+
+                      </button>
+
+                    </li>
+
+                  )
+                )}
+
               </ul>
+
             )}
+
           </div>
 
-          <button type="submit" style={{ ...styles.btnPrimary, marginTop: '1.5rem' }} disabled={loading}>
-            {loading ? 'Enregistrement...' : 'Enregistrer le Brouillon'}
-          </button>
+          {/* =================================================
+              FORM ACTIONS
+          ================================================== */}
+
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '28px',
+              justifyContent: 'flex-end',
+              paddingTop: '20px',
+              borderTop: '1px solid #E9EDF3'
+            }}
+          >
+
+            <button
+              type="button"
+              style={styles.btnSecondary}
+              onClick={() => {
+                resetForm();
+                setShowForm(false);
+              }}
+            >
+              Annuler
+            </button>
+
+            <button
+              type="submit"
+              style={styles.btnPrimary}
+              disabled={loading}
+            >
+
+              {loading
+                ? 'Enregistrement...'
+                : editingNumeroDfd
+                  ? 'Mettre à jour le brouillon'
+                  : 'Sauvegarder en brouillon'
+              }
+
+            </button>
+
+          </div>
+
         </form>
+
       )}
 
-      {/* Tableau des Demandes */}
+      {/* =====================================================
+          TABLEAU
+      ====================================================== */}
+
       <div style={styles.tableCard}>
+
         <table style={styles.table}>
+
           <thead>
-            <tr style={styles.tableHeaderRow}>
-              <th style={styles.th}>N° DFD</th>
-              <th style={styles.th}>Catégorie</th>
-              <th style={styles.th}>Bureau Douanier</th>
-              <th style={styles.th}>Date Création</th>
-              <th style={styles.th}>État</th>
-              <th style={styles.th}>Actions</th>
+
+            <tr>
+
+              <th style={styles.th}>
+                N° DFD
+              </th>
+
+              <th style={styles.th}>
+                Catégorie
+              </th>
+
+              <th style={styles.th}>
+                Bureau
+              </th>
+
+              <th style={styles.th}>
+                État
+              </th>
+
+              <th style={styles.th}>
+                Actions
+              </th>
+
             </tr>
+
           </thead>
+
           <tbody>
-            {!Array.isArray(demandes) || demandes.length === 0 ? (
+
+            {demandesFiltrees.length === 0 ? (
+
               <tr>
-                <td colSpan="6" style={{ textAlign: 'center', padding: '1.5rem', color: '#64748b' }}>
-                  Aucune demande disponible.
+
+                <td
+                  colSpan="5"
+                  style={{
+                    textAlign: 'center',
+                    padding: '50px 20px',
+                    color: '#7A8497',
+                    fontSize: '14px'
+                  }}
+                >
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}
+                  >
+
+                    <Search
+                      size={30}
+                      color="#CBD5E1"
+                    />
+
+                    <span>
+                      Aucune demande trouvée.
+                    </span>
+
+                  </div>
+
                 </td>
+
               </tr>
+
             ) : (
-              demandes.map((item) => (
-                <tr key={item.numeroDfd} style={styles.tableRow}>
-                  <td style={styles.td}><strong>{item.numeroDfd}</strong></td>
-                  <td style={styles.td}>{item.categorie}</td>
-                  <td style={styles.td}>{item.bureauDouanier}</td>
-                  <td style={styles.td}>{item.dateCreation ? new Date(item.dateCreation).toLocaleDateString() : '-'}</td>
-                  <td style={styles.td}>
-                    <span style={getBadgeStyle(item.etat)}>{item.etat}</span>
-                  </td>
-                  <td style={{ ...styles.td, ...styles.actions }}>
-                    <button style={styles.btnIconView} onClick={() => handleVoirDetails(item.numeroDfd)}>
-                      <Eye size={16} /> Détails
-                    </button>
-                    <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(item.numeroDfd)}>
-                      <Download size={16} /> PDF
-                    </button>
-                    {item.etat === 'NOUVEAU' && (
-                      <button style={styles.btnIconSubmit} disabled={actionLoading} onClick={() => handleSoumettre(item.numeroDfd)}>
-                        <Send size={16} /> Soumettre
+
+              demandesFiltrees.map(
+                (item) => (
+
+                  <tr
+                    key={item.numeroDfd}
+                    style={styles.tr}
+                  >
+
+                    <td
+                      style={styles.tdBold}
+                    >
+                      {item.numeroDfd}
+                    </td>
+
+                    <td style={styles.td}>
+                      {item.categorie || '-'}
+                    </td>
+
+                    <td style={styles.td}>
+                      {item.bureauDouanier || '-'}
+                    </td>
+
+                    <td style={styles.td}>
+
+                      <span
+                        style={
+                          getBadgeStyle(
+                            item.etat
+                          )
+                        }
+                      >
+                        {formatEtat(
+                          item.etat
+                        )}
+                      </span>
+
+                    </td>
+
+                    <td
+                      style={styles.tdActions}
+                    >
+
+                      {/* DETAILS */}
+
+                      <button
+                        title="Voir les détails"
+                        style={{
+                          ...styles.actionBtn,
+                          color: '#1E3A8A'
+                        }}
+                        onClick={() =>
+                          handleVoirDetails(
+                            item.numeroDfd
+                          )
+                        }
+                      >
+
+                        <Eye size={16} />
+
                       </button>
-                    )}
-                  </td>
-                </tr>
-              ))
+
+                      {/* PDF */}
+
+                      <button
+                        title="Télécharger PDF"
+                        style={{
+                          ...styles.actionBtn,
+                          color: '#059669'
+                        }}
+                        onClick={() =>
+                          handleTelechargerPdf(
+                            item.numeroDfd
+                          )
+                        }
+                        disabled={pdfLoading}
+                      >
+
+                        <Download size={16} />
+
+                      </button>
+
+                      {item.etat === 'NOUVEAU' && (
+
+                        <>
+
+                          {/* EDIT */}
+
+                          <button
+                            title="Modifier le brouillon"
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#D97706'
+                            }}
+                            onClick={() =>
+                              handleEditDemande(
+                                item
+                              )
+                            }
+                          >
+
+                            <Pencil size={16} />
+
+                          </button>
+
+                          {/* SEND */}
+
+                          <button
+                            title="Soumettre la demande"
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#2563EB'
+                            }}
+                            onClick={() =>
+                              handleSoumettre(
+                                item.numeroDfd
+                              )
+                            }
+                            disabled={
+                              actionLoading
+                            }
+                          >
+
+                            <Send size={16} />
+
+                          </button>
+
+                          {/* DELETE */}
+
+                          <button
+                            title="Supprimer le brouillon"
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#DC2626'
+                            }}
+                            onClick={() =>
+                              handleSupprimerDemande(
+                                item.numeroDfd
+                              )
+                            }
+                            disabled={
+                              actionLoading
+                            }
+                          >
+
+                            <Trash2 size={16} />
+
+                          </button>
+
+                        </>
+
+                      )}
+
+                    </td>
+
+                  </tr>
+
+                )
+              )
+
             )}
+
           </tbody>
+
         </table>
+
       </div>
 
-      {/* Modal de consultation */}
+      {/* =====================================================
+          MODAL DETAILS
+      ====================================================== */}
+
       {selectedDemande && (
+
         <div style={styles.modalOverlay}>
+
           <div style={styles.modalContent}>
+
             <div style={styles.modalHeader}>
-              <h3>Détail de la demande : {selectedDemande.numeroDfd}</h3>
-              <button style={styles.btnClose} onClick={() => setSelectedDemande(null)}>
-                <X size={20} />
+
+              <div>
+
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '17px',
+                    color: '#172033'
+                  }}
+                >
+                  Détails de la demande
+                </h3>
+
+                <span
+                  style={{
+                    display: 'block',
+                    marginTop: '4px',
+                    color: '#1E3A8A',
+                    fontSize: '13px',
+                    fontWeight: '650'
+                  }}
+                >
+                  {selectedDemande.numeroDfd}
+                </span>
+
+              </div>
+
+              <button
+                style={styles.closeBtn}
+                onClick={() =>
+                  setSelectedDemande(null)
+                }
+              >
+
+                <X size={19} />
+
               </button>
+
             </div>
 
             <div style={styles.modalBody}>
-              <div style={styles.detailSection}>
-                <h4>Général</h4>
-                <div style={styles.grid2Col}>
-                  <p><strong>Catégorie :</strong> {selectedDemande.categorie}</p>
-                  <p><strong>Bureau Douanier :</strong> {selectedDemande.bureauDouanier}</p>
-                  <p><strong>Expéditeur :</strong> {selectedDemande.expediteur || '-'}</p>
-                  <p><strong>N° Titre de Change :</strong> {selectedDemande.numeroTitreDeChange || '-'}</p>
-                  <p><strong>État :</strong> <span style={getBadgeStyle(selectedDemande.etat)}>{selectedDemande.etat}</span></p>
-                  <p><strong>Date Création :</strong> {new Date(selectedDemande.dateCreation).toLocaleString()}</p>
-                </div>
+
+              {/* INFORMATIONS */}
+
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '12px',
+                  marginBottom: '24px'
+                }}
+              >
+
+                <DetailBox
+                  label="Catégorie"
+                  value={
+                    selectedDemande.categorie
+                  }
+                />
+
+                <DetailBox
+                  label="Bureau Douanier"
+                  value={
+                    selectedDemande.bureauDouanier
+                  }
+                />
+
+                <DetailBox
+                  label="Expéditeur"
+                  value={
+                    selectedDemande.expediteur ||
+                    '-'
+                  }
+                />
+
+                <DetailBox
+                  label="État actuel"
+                  value={
+                    <span
+                      style={
+                        getBadgeStyle(
+                          selectedDemande.etat
+                        )
+                      }
+                    >
+                      {formatEtat(
+                        selectedDemande.etat
+                      )}
+                    </span>
+                  }
+                />
+
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Package size={16} /> Marchandises ({selectedDemande.marchandises?.length || 0})</h4>
+              {/* MARCHANDISES */}
+
+              <div
+                style={{
+                  marginBottom: '24px'
+                }}
+              >
+
+                <h4
+                  style={{
+                    fontSize: '15px',
+                    color: '#172033',
+                    margin: '0 0 12px',
+                    paddingBottom: '10px',
+                    borderBottom:
+                      '1px solid #E5E7EB'
+                  }}
+                >
+                  Marchandises
+                </h4>
+
                 {selectedDemande.marchandises?.length > 0 ? (
-                  <ul>
-                    {selectedDemande.marchandises.map((m, i) => (
-                      <li key={i}>{m.designationCommerciale} - {m.poidsNet} {m.unitePoids || 'KG'} - {m.montantFob} {selectedDemande.devise}</li>
-                    ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucune marchandise.</p>}
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
+
+                    {selectedDemande.marchandises.map(
+                      (m, idx) => (
+
+                        <div
+                          key={idx}
+                          style={{
+                            background: '#F8FAFC',
+                            border:
+                              '1px solid #E5E7EB',
+                            borderRadius: '9px',
+                            padding: '12px 14px'
+                          }}
+                        >
+
+                          <strong
+                            style={{
+                              color: '#1E3A8A'
+                            }}
+                          >
+                            {m.designationCommerciale}
+                          </strong>
+
+                          <div
+                            style={{
+                              marginTop: '4px',
+                              fontSize: '13px',
+                              color: '#64748B'
+                            }}
+                          >
+                            Poids : {m.poidsNet || '-'} KG
+                          </div>
+
+                        </div>
+
+                      )
+                    )}
+
+                  </div>
+
+                ) : (
+
+                  <p
+                    style={{
+                      fontSize: '13px',
+                      color: '#9CA3AF'
+                    }}
+                  >
+                    Aucune marchandise enregistrée.
+                  </p>
+
+                )}
+
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Paperclip size={16} /> Documents ({selectedDemande.documents?.length || 0})</h4>
+              {/* DOCUMENTS */}
+
+              <div>
+
+                <h4
+                  style={{
+                    fontSize: '15px',
+                    color: '#172033',
+                    margin: '0 0 12px',
+                    paddingBottom: '10px',
+                    borderBottom:
+                      '1px solid #E5E7EB'
+                  }}
+                >
+                  Documents
+                </h4>
+
                 {selectedDemande.documents?.length > 0 ? (
-                  <ul>
-                    {selectedDemande.documents.map((d, i) => (
-                      <li key={i}>{d.nomFichier} ({d.typeDocument})</li>
-                    ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucun document.</p>}
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
+
+                    {selectedDemande.documents.map(
+                      (d, idx) => (
+
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            background: '#F8FAFC',
+                            border:
+                              '1px solid #E5E7EB',
+                            borderRadius: '9px',
+                            padding: '11px 13px'
+                          }}
+                        >
+
+                          <Paperclip
+                            size={16}
+                            color="#1E3A8A"
+                          />
+
+                          <span
+                            style={{
+                              fontSize: '13px'
+                            }}
+                          >
+
+                            <strong>
+                              {d.nomFichier}
+                            </strong>
+
+                            <span
+                              style={{
+                                color: '#64748B'
+                              }}
+                            >
+                              {' '}
+                              ({d.typeDocument})
+                            </span>
+
+                          </span>
+
+                        </div>
+
+                      )
+                    )}
+
+                  </div>
+
+                ) : (
+
+                  <p
+                    style={{
+                      fontSize: '13px',
+                      color: '#9CA3AF'
+                    }}
+                  >
+                    Aucun document joint.
+                  </p>
+
+                )}
+
               </div>
 
-              <div style={styles.detailSection}>
-                <h4><Clock size={16} /> Historique</h4>
-                {selectedDemande.historiques?.length > 0 ? (
-                  <ul>
-                    {selectedDemande.historiques.map((h, i) => (
-                      <li key={i}>{new Date(h.dateAction).toLocaleString()} - {h.observation} [{h.etatAtteint}]</li>
-                    ))}
-                  </ul>
-                ) : <p style={styles.emptyText}>Aucun historique.</p>}
-              </div>
             </div>
 
-            <div style={styles.modalFooter}>
-              <button style={styles.btnIconPdf} disabled={pdfLoading} onClick={() => handleTelechargerPdf(selectedDemande.numeroDfd)}>
-                <Download size={16} /> Imprimer / Télécharger PDF
-              </button>
-              {selectedDemande.etat === 'NOUVEAU' && (
-                <button style={styles.btnPrimary} disabled={actionLoading} onClick={() => handleSoumettre(selectedDemande.numeroDfd)}>
-                  <Send size={16} /> Soumettre la demande
-                </button>
-              )}
-              <button style={styles.btnSecondary} onClick={() => setSelectedDemande(null)}>Fermer</button>
-            </div>
           </div>
+
         </div>
+
       )}
+
     </div>
   );
 };
 
-// Application des styles en JS
-const getBadgeStyle = (etat) => ({
-  padding: '0.25rem 0.6rem',
-  borderRadius: '12px',
-  fontSize: '0.75rem',
-  fontWeight: 'bold',
-  backgroundColor: etat === 'NOUVEAU' ? '#fef3c7' : etat === 'SOUMISE_MCE' ? '#e0f2fe' : '#dcfce7',
-  color: etat === 'NOUVEAU' ? '#d97706' : etat === 'SOUMISE_MCE' ? '#0284c7' : '#15803d'
-});
+// ============================================================
+// DETAIL BOX
+// ============================================================
+
+const DetailBox = ({
+  label,
+  value
+}) => {
+
+  return (
+
+    <div
+      style={{
+        padding: '13px',
+        background: '#F8FAFC',
+        border:
+          '1px solid #E5E7EB',
+        borderRadius: '9px'
+      }}
+    >
+
+      <div
+        style={{
+          fontSize: '11px',
+          color: '#7A8497',
+          fontWeight: '650',
+          textTransform: 'uppercase',
+          marginBottom: '5px'
+        }}
+      >
+        {label}
+      </div>
+
+      <div
+        style={{
+          fontSize: '13px',
+          color: '#25324A',
+          fontWeight: '600'
+        }}
+      >
+        {value}
+      </div>
+
+    </div>
+  );
+};
+
+// ============================================================
+// FORMAT ETAT
+// ============================================================
+
+const formatEtat = (etat) => {
+
+  switch (etat) {
+
+    case 'NOUVEAU':
+      return 'Nouveau';
+
+    case 'SOUMISE_MCE':
+      return 'Soumise pour visa MCE';
+
+    case 'VALIDE':
+      return 'Validée';
+
+    default:
+      return etat || '-';
+  }
+};
+
+// ============================================================
+// BADGES
+// ============================================================
+
+const getBadgeStyle = (etat) => {
+
+  const base = {
+    padding: '6px 10px',
+    borderRadius: '999px',
+    fontSize: '11px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    whiteSpace: 'nowrap',
+    border: '1px solid transparent'
+  };
+
+  switch (etat) {
+
+    case 'NOUVEAU':
+
+      return {
+        ...base,
+        backgroundColor: '#FFF7D6',
+        color: '#9A6700',
+        borderColor: '#FDE68A'
+      };
+
+    case 'SOUMISE_MCE':
+
+      return {
+        ...base,
+        backgroundColor: '#EAF2FF',
+        color: '#1D4ED8',
+        borderColor: '#BFDBFE'
+      };
+
+    case 'VALIDE':
+
+      return {
+        ...base,
+        backgroundColor: '#EAFBF3',
+        color: '#047857',
+        borderColor: '#A7F3D0'
+      };
+
+    default:
+
+      return {
+        ...base,
+        backgroundColor: '#F1F5F9',
+        color: '#475569',
+        borderColor: '#E2E8F0'
+      };
+  }
+};
+
+// ============================================================
+// STYLES
+// ============================================================
 
 const styles = {
-  container: { maxWidth: '1100px', margin: '0 auto', padding: '1rem' },
-  header: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' },
-  btnPrimary: { display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: '#0284c7', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: '6px', cursor: 'pointer', fontWeight: 'bold' },
-  btnSecondary: { backgroundColor: '#f1f5f9', color: '#334155', border: '1px solid #cbd5e1', padding: '0.5rem 1rem', borderRadius: '4px', cursor: 'pointer' },
-  btnIconSubmit: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#16a34a', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconView: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#64748b', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnIconPdf: { display: 'flex', alignItems: 'center', gap: '0.3rem', backgroundColor: '#d97706', color: '#fff', border: 'none', padding: '0.4rem 0.8rem', borderRadius: '4px', cursor: 'pointer', fontSize: '0.8rem' },
-  btnDeleteIcon: { background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '0.2rem' },
-  formCard: { backgroundColor: '#fff', padding: '1.5rem', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', marginBottom: '2rem' },
-  grid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginTop: '1rem' },
-  grid2Col: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.8rem' },
-  input: { padding: '0.5rem', borderRadius: '4px', border: '1px solid #cbd5e1', width: '100%', boxSizing: 'border-box' },
-  sectionBlock: { marginTop: '1.5rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' },
-  itemList: { marginTop: '0.5rem', paddingLeft: '0', listStyle: 'none' },
-  itemRow: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.4rem 0.8rem', backgroundColor: '#f8fafc', borderRadius: '4px', marginBottom: '0.4rem' },
-  tableCard: { backgroundColor: '#fff', borderRadius: '8px', boxShadow: '0 2px 4px rgba(0,0,0,0.05)', overflow: 'hidden' },
-  table: { width: '100%', borderCollapse: 'collapse', textAlign: 'left' },
-  tableHeaderRow: { backgroundColor: '#f1f5f9', borderBottom: '1px solid #cbd5e1' },
-  th: { padding: '0.8rem 1rem', fontSize: '0.85rem', color: '#475569', fontWeight: 'bold' },
-  td: { padding: '0.8rem 1rem', borderBottom: '1px solid #f1f5f9' },
-  actions: { display: 'flex', gap: '0.5rem' },
-  alertSuccess: { padding: '0.8rem', backgroundColor: '#dcfce7', color: '#15803d', borderRadius: '6px', marginBottom: '1rem' },
-  alertError: { padding: '0.8rem', backgroundColor: '#fee2e2', color: '#b91c1c', borderRadius: '6px', marginBottom: '1rem' },
-  modalOverlay: { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', display: 'flex', justifyContent: 'center', alignItems: 'center', zIndex: 1000 },
-  modalContent: { backgroundColor: '#fff', width: '90%', maxWidth: '700px', maxHeight: '90vh', borderRadius: '8px', overflowY: 'auto', display: 'flex', flexDirection: 'column' },
-  modalHeader: { padding: '1rem 1.5rem', borderBottom: '1px solid #e2e8f0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
-  modalBody: { padding: '1.5rem', flex: 1 },
-  modalFooter: { padding: '1rem 1.5rem', borderTop: '1px solid #e2e8f0', display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' },
-  btnClose: { background: 'none', border: 'none', cursor: 'pointer', color: '#64748b' },
-  detailSection: { marginBottom: '1.5rem' },
-  emptyText: { color: '#94a3b8', fontSize: '0.875rem' }
+
+  // PAGE
+  container: {
+    minHeight: '100vh',
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '32px',
+    background: '#F5F7FB',
+    fontFamily:
+      '"Inter", "Segoe UI", system-ui, -apple-system, sans-serif',
+    color: '#172033'
+  },
+
+  // HEADER
+  header: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '20px',
+    marginBottom: '28px',
+    padding: '24px 28px',
+    background:
+      'linear-gradient(135deg, #FFFFFF 0%, #F8FAFF 100%)',
+    border: '1px solid #E6EAF2',
+    borderRadius: '18px',
+    boxShadow:
+      '0 4px 18px rgba(15, 23, 42, 0.06)'
+  },
+
+  mainTitle: {
+    fontSize: '26px',
+    fontWeight: '750',
+    color: '#172033',
+    margin: 0,
+    letterSpacing: '-0.5px'
+  },
+
+  breadcrumb: {
+    display: 'block',
+    marginTop: '7px',
+    fontSize: '13px',
+    color: '#7A8497',
+    fontWeight: '500'
+  },
+
+  btnPrimaryHeader: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '9px',
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
+    border: 'none',
+    padding: '12px 19px',
+    borderRadius: '10px',
+    cursor: 'pointer',
+    fontWeight: '650',
+    fontSize: '14px',
+    boxShadow:
+      '0 5px 14px rgba(37, 99, 235, 0.22)',
+    transition: 'all 0.2s ease'
+  },
+
+  // ALERTS
+  alertSuccess: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    background: '#ECFDF5',
+    color: '#047857',
+    border: '1px solid #A7F3D0',
+    padding: '14px 17px',
+    borderRadius: '11px',
+    marginBottom: '22px',
+    fontSize: '14px',
+    fontWeight: '550'
+  },
+
+  alertError: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+    background: '#FEF2F2',
+    color: '#B91C1C',
+    border: '1px solid #FECACA',
+    padding: '14px 17px',
+    borderRadius: '11px',
+    marginBottom: '22px',
+    fontSize: '14px',
+    fontWeight: '550'
+  },
+
+  // SEARCH
+  searchCard: {
+    background: '#FFFFFF',
+    padding: '25px',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 4px 16px rgba(15, 23, 42, 0.05)',
+    marginBottom: '24px'
+  },
+
+  searchCardTitle: {
+    fontSize: '16px',
+    fontWeight: '700',
+    color: '#172033',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '9px',
+    margin: '0 0 20px'
+  },
+
+  searchGrid: {
+    display: 'grid',
+    gridTemplateColumns:
+      'repeat(auto-fit, minmax(210px, 1fr))',
+    gap: '18px'
+  },
+
+  searchActions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '10px',
+    marginTop: '22px',
+    paddingTop: '18px',
+    borderTop: '1px solid #EEF1F6'
+  },
+
+  // INPUTS
+  inputGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '7px'
+  },
+
+  label: {
+    fontSize: '13px',
+    fontWeight: '650',
+    color: '#39445A'
+  },
+
+  input: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '11px 13px',
+    border: '1px solid #D9DFEA',
+    borderRadius: '9px',
+    fontSize: '14px',
+    color: '#1F2937',
+    background: '#FFFFFF',
+    outline: 'none',
+    transition: 'all 0.2s ease'
+  },
+
+  select: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '11px 13px',
+    border: '1px solid #D9DFEA',
+    borderRadius: '9px',
+    fontSize: '14px',
+    color: '#1F2937',
+    backgroundColor: '#FFFFFF',
+    outline: 'none',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease'
+  },
+
+  btnReset: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '7px',
+    background: '#F1F4F8',
+    color: '#4B5563',
+    border: '1px solid #E1E6EE',
+    padding: '10px 16px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: '600'
+  },
+
+  btnSearch: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '7px',
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
+    border: 'none',
+    padding: '10px 18px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: '650',
+    boxShadow:
+      '0 4px 10px rgba(37, 99, 235, 0.18)'
+  },
+
+  // FORM
+  formCard: {
+    background: '#FFFFFF',
+    padding: '28px',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 5px 20px rgba(15, 23, 42, 0.06)',
+    marginBottom: '24px'
+  },
+
+  formTitle: {
+    fontSize: '19px',
+    fontWeight: '750',
+    margin: '0 0 25px',
+    color: '#1E3A8A',
+    paddingBottom: '17px',
+    borderBottom: '1px solid #E8ECF3'
+  },
+
+  grid: {
+    display: 'grid',
+    gridTemplateColumns:
+      'repeat(auto-fit, minmax(230px, 1fr))',
+    gap: '20px'
+  },
+
+  // SECTIONS
+  sectionBlock: {
+    marginTop: '30px',
+    padding: '23px',
+    background: '#F9FAFC',
+    border: '1px solid #E7EBF2',
+    borderRadius: '13px'
+  },
+
+  sectionTitle: {
+    fontSize: '15px',
+    fontWeight: '700',
+    color: '#25324A',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '9px',
+    margin: '0 0 20px'
+  },
+
+  // ADD ITEM
+  btnAddItem: {
+    marginTop: '18px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '7px',
+    background: '#EFF6FF',
+    color: '#1D4ED8',
+    border: '1px solid #BFDBFE',
+    padding: '10px 15px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: '650',
+    transition: 'all 0.2s ease'
+  },
+
+  // ITEMS
+  itemList: {
+    listStyle: 'none',
+    padding: 0,
+    margin: '18px 0 0',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '9px'
+  },
+
+  itemRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '15px',
+    background: '#FFFFFF',
+    padding: '13px 15px',
+    borderRadius: '10px',
+    border: '1px solid #E2E7EF',
+    boxShadow:
+      '0 2px 6px rgba(15, 23, 42, 0.03)'
+  },
+
+  btnDeleteIcon: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: '#FEF2F2',
+    border: '1px solid #FECACA',
+    color: '#DC2626',
+    cursor: 'pointer',
+    width: '34px',
+    height: '34px',
+    borderRadius: '8px',
+    flexShrink: 0
+  },
+
+  // FORM BUTTONS
+  btnSecondary: {
+    background: '#FFFFFF',
+    color: '#4B5563',
+    border: '1px solid #D9DFEA',
+    padding: '11px 18px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '13px'
+  },
+
+  btnPrimary: {
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
+    border: 'none',
+    padding: '11px 20px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontWeight: '650',
+    fontSize: '13px',
+    boxShadow:
+      '0 4px 11px rgba(37, 99, 235, 0.2)'
+  },
+
+  // TABLE
+  tableCard: {
+    background: '#FFFFFF',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 4px 16px rgba(15, 23, 42, 0.05)',
+    overflow: 'auto'
+  },
+
+  table: {
+    width: '100%',
+    minWidth: '850px',
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    textAlign: 'left'
+  },
+
+  th: {
+    background: '#F7F9FC',
+    padding: '15px 18px',
+    fontSize: '11px',
+    fontWeight: '750',
+    color: '#6B7280',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    borderBottom: '1px solid #E5E9F0',
+    whiteSpace: 'nowrap'
+  },
+
+  tr: {
+    borderBottom: '1px solid #EEF1F5',
+    transition: 'background 0.15s ease'
+  },
+
+  td: {
+    padding: '16px 18px',
+    fontSize: '13px',
+    color: '#4B5563',
+    borderBottom: '1px solid #EEF1F5'
+  },
+
+  tdBold: {
+    padding: '16px 18px',
+    fontSize: '13px',
+    fontWeight: '700',
+    color: '#1E3A8A',
+    borderBottom: '1px solid #EEF1F5'
+  },
+
+  tdActions: {
+    padding: '13px 18px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '7px',
+    borderBottom: '1px solid #EEF1F5'
+  },
+
+  actionBtn: {
+    width: '34px',
+    height: '34px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: '#F8FAFC',
+    border: '1px solid #E2E8F0',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease'
+  },
+
+  // MODAL
+  modalOverlay: {
+    position: 'fixed',
+    inset: 0,
+    backgroundColor:
+      'rgba(15, 23, 42, 0.58)',
+    backdropFilter: 'blur(4px)',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
+    zIndex: 1000
+  },
+
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: '18px',
+    width: '100%',
+    maxWidth: '650px',
+    maxHeight: '85vh',
+    overflowY: 'auto',
+    boxShadow:
+      '0 25px 70px rgba(15, 23, 42, 0.25)',
+    border: '1px solid #E5E7EB'
+  },
+
+  modalHeader: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    padding: '20px 24px',
+    borderBottom: '1px solid #E9EDF3',
+    background: '#F9FAFC',
+    position: 'sticky',
+    top: 0,
+    zIndex: 2
+  },
+
+  closeBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36px',
+    height: '36px',
+    background: '#FFFFFF',
+    color: '#6B7280',
+    border: '1px solid #E1E6ED',
+    borderRadius: '9px',
+    cursor: 'pointer'
+  },
+
+  modalBody: {
+    padding: '24px',
+    fontSize: '14px',
+    color: '#4B5563',
+    lineHeight: '1.7'
+  }
 };
 
 export default DemandeOperateur;

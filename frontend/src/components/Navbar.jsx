@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { User, FileText, LogOut, Building2 } from 'lucide-react';
+import { User, FileText, Clock, LogOut, Building2 } from 'lucide-react';
 
 const Navbar = () => {
   const navigate = useNavigate();
@@ -40,6 +40,17 @@ const Navbar = () => {
           }}
         >
           <FileText size={18} /> Mes Demandes
+        </Link>
+
+        {/* Nouveau lien vers la page Historique */}
+        <Link
+          to="/historique"
+          style={{
+            ...styles.link,
+            ...(isActive('/historique') ? styles.activeLink : {}),
+          }}
+        >
+          <Clock size={18} /> Historique
         </Link>
       </div>
 

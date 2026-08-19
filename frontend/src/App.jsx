@@ -11,6 +11,7 @@ import AdminDashboard from './pages/Admin';
 import LoginAgent from './pages/LoginAgent';
 import LoginSuperviseur from './pages/LoginSuperviseur';
 import Home from './pages/Home';
+import HistoriquePage from './pages/HistoriquePage'; 
 
 function App() {
   return (
@@ -24,6 +25,7 @@ function App() {
         <Route path="/login-agent" element={<LoginAgent />} />
         <Route path="/login-superviseur" element={<LoginSuperviseur />} />
         <Route path="/" element={<Home />} />
+        <Route path="/historique" element={<HistoriquePage />} />
 
         {/* Espace Opérateur (Protégé avec la Navbar) */}
         <Route element={<OperateurLayout />}>

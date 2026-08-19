@@ -1,13 +1,14 @@
 package com.example.msdossier.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
-import lombok.*;
+import lombok.Data;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "documents")
-@Getter @Setter @NoArgsConstructor @AllArgsConstructor
+@Data
 public class Document {
 
     @Id
@@ -20,11 +21,25 @@ public class Document {
     private LocalDateTime dateAjout;
     private String description;
 
-    @Column(columnDefinition = "TEXT")
-    private String contenue;
+    @Lob
+    @Column(name = "contenu")
+    @JsonIgnore // 👈 Exclut le binaire du JSON global (téléchargement séparé)
+    private byte[] contenu;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "demande_dfd_id")
-    @JsonBackReference("demande-document")
+    @JoinColumn(name = "demande_numero_dfd")
+    @JsonBackReference("demande-document") // 👈 Empêche la boucle infinie JSON
     private DemandeFranchise demandeFranchise;
+
+    public void setContenuFromString(String content) {
+        if (content != null) {
+            this.contenu = content.getBytes(StandardCharsets.UTF_8);
+        }
+    }
+
+    public void setContenue(String contenue) {
+        if (contenue != null) {
+            this.contenu = contenue.getBytes(StandardCharsets.UTF_8);
+        }
+    }
 }
