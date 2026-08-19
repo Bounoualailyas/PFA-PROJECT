@@ -4,18 +4,36 @@ import Register from './pages/Register';
 import Login from './pages/Login';
 import ForgotPassword from './pages/ForgotPassword';
 import Profile from './pages/Profil';
-import ProtectedRoute from './components/ProtectedRoute';
+import DemandeOperateur from './pages/DemandeOperateur';
+import OperateurLayout from './components/OperateurLayout';
+import Admin from "./pages/Admin";
+import AdminDashboard from './pages/Admin';
+import LoginAgent from './pages/LoginAgent';
+import LoginSuperviseur from './pages/LoginSuperviseur';
+import Home from './pages/Home';
+import HistoriquePage from './pages/HistoriquePage'; 
 
 function App() {
   return (
     <Router>
       <Routes>
-        <Route path="/register" element={<Register/>} />
-        <Route path="/login" element={<Login/>} />
-        <Route path="/forgot-password" element={<ForgotPassword/>} />
-        <Route path="/profile" element={<Profile/>} />
-        
-        {/* Redirection par défaut si l'URL saisie n'existe pas */}
+        {/* Routes Publiques */}
+        <Route path="/register" element={<Register />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/login-agent" element={<LoginAgent />} />
+        <Route path="/login-superviseur" element={<LoginSuperviseur />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/historique" element={<HistoriquePage />} />
+
+        {/* Espace Opérateur (Protégé avec la Navbar) */}
+        <Route element={<OperateurLayout />}>
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/demandes" element={<DemandeOperateur />} />
+        </Route>
+
+        {/* Redirection par défaut */}
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>
     </Router>

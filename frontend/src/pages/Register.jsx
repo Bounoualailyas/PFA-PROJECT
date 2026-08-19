@@ -27,7 +27,7 @@ function Register() {
     adresse: "",
     role: "OPERATEUR",
     faceDescriptor: null,
-    //Infos Operateur
+    // Infos Opérateur
     raisonSociale: "",
     centreRC: "",
     ifu: "",
@@ -44,6 +44,7 @@ function Register() {
 
   const [confirmPassword, setConfirmPassword] = useState("");
   const [code, setCode] = useState("");
+  const [formStep, setFormStep] = useState(1);
   const [step, setStep] = useState(1);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -80,7 +81,6 @@ function Register() {
       return;
     }
 
-    // 🟢 ACTIVER LE CHARGEMENT
     setIsLoading(true);
 
     try {
@@ -91,37 +91,37 @@ function Register() {
       setTimeout(() => {
         setStep(1);
         setError(
-          "Le code de vérification a expiré (limite de 5 minutes). Veuillez recommencer.",
+          "Le code de vérification a expiré (limite de 5 minutes). Veuillez recommencer."
         );
         setMessage("");
         setCode("");
       }, 300000);
     } catch (err) {
-  
-  if (err.response?.status === 500) {
-    setError("Une erreur technique est survenue. Veuillez contacter l'administrateur.");
-  } else {
-    setError(err.response?.data?.message || "Une erreur est survenue lors de l'envoi du code.");
-  }
+      if (err.response?.status === 500) {
+        setError(
+          "Une erreur technique est survenue. Veuillez contacter l'administrateur."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Une erreur est survenue lors de l'envoi du code."
+        );
+      }
     } finally {
-      // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
     }
   };
 
-  // 1. Ouvrir la caméra et charger les modèles IA s'ils ne sont pas encore chargés
   const openCamera = async () => {
     setError("");
     setShowCamera(true);
     setIsScanning(true);
 
     try {
-      // FORCER LE BACKEND CPU POUR ÉVITER LE BUG WEBGL
       if (faceapi.tf && faceapi.tf.setBackend) {
         await faceapi.tf.setBackend("cpu");
       }
 
-      // Charger les modèles
       if (!isModelsLoaded) {
         await faceapi.nets.tinyFaceDetector.loadFromUri("/models");
         await faceapi.nets.faceLandmark68Net.loadFromUri("/models");
@@ -146,7 +146,6 @@ function Register() {
     }
   };
 
-  // 2. Éteindre la caméra proprement
   const closeCamera = () => {
     if (streamRef.current) {
       streamRef.current.getTracks().forEach((track) => track.stop());
@@ -155,14 +154,12 @@ function Register() {
     setShowCamera(false);
   };
 
-  // 3. Capturer l'empreinte faciale
   const captureFace = async () => {
     if (!videoRef.current) return;
     setIsScanning(true);
     setError("");
 
     try {
-      // S'assurer que le backend CPU est toujours actif
       if (faceapi.tf && faceapi.tf.setBackend) {
         await faceapi.tf.setBackend("cpu");
       }
@@ -174,14 +171,13 @@ function Register() {
       const ctx = canvas.getContext("2d");
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      // Lancer la détection
       const detection = await faceapi
         .detectSingleFace(
           canvas,
           new faceapi.TinyFaceDetectorOptions({
             inputSize: 320,
             scoreThreshold: 0.75,
-          }),
+          })
         )
         .withFaceLandmarks()
         .withFaceDescriptor();
@@ -205,26 +201,52 @@ function Register() {
     }
   };
 
+  const handleNextStep = () => {
+    setError("");
+    if (
+      !formData.nom ||
+      !formData.prenom ||
+      !formData.email ||
+      !formData.password ||
+      !formData.telephoneMobile
+    ) {
+      setError("Veuillez remplir tous les champs personnels obligatoires.");
+      return;
+    }
+    if (!formData.faceDescriptor) {
+      setError("Veuillez scanner votre visage avant de continuer.");
+      return;
+    }
+    if (
+      !passwordRegex.test(formData.password) ||
+      formData.password !== confirmPassword
+    ) {
+      setError("Veuillez corriger votre mot de passe.");
+      return;
+    }
+    setFormStep(2);
+  };
+
   const handleConfirmRegister = async (e) => {
     e.preventDefault();
     setError("");
     setMessage("");
-    // 🟢 ACTIVER LE CHARGEMENT
     setIsLoading(true);
     try {
       const res = await authService.confirmRegister(code, formData);
       setMessage(
-        res.message || "Compte activé avec succès ! Tu peux te connecter.",
+        res.message || "Compte activé avec succès ! Tu peux te connecter."
       );
       setIsCompleted(true);
     } catch (err) {
-  if (err.response?.status === 500) {
-    setError("Une erreur serveur est survenue lors de la création de votre compte. Veuillez réessayer plus tard.");
-  } else {
-    setError(err.response?.data?.message || "Code invalide ou expiré.");
-  }
+      if (err.response?.status === 500) {
+        setError(
+          "Une erreur serveur est survenue lors de la création de votre compte. Veuillez réessayer plus tard."
+        );
+      } else {
+        setError(err.response?.data?.message || "Code invalide ou expiré.");
+      }
     } finally {
-      // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
     }
   };
@@ -274,368 +296,431 @@ function Register() {
 
           {step === 1 ? (
             <form onSubmit={handleStartRegister}>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Nom</label>
-                <input
-                  type="text"
-                  name="nom"
-                  value={formData.nom}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Prénom</label>
-                <input
-                  type="text"
-                  name="prenom"
-                  value={formData.prenom}
-                  onChange={handleInputChange}
-                  required
-                  style={{ ...styles.input }}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Téléphone Fix</label>
-                <input
-                  type="text"
-                  name="telephoneFixe" 
-                  value={formData.telephoneFixe}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Téléphone Mobile</label>
-                <input
-                  type="text"
-                  name="telephoneMobile" 
-                  value={formData.telephoneMobile}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Adresse</label>
-                <input
-                  type="text"
-                  name="adresse" 
-                  value={formData.adresse}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Adresse Email</label>
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              {/* CHAMP SCAN FACIAL */}
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>
-                  Reconnaissance faciale (Requis)
-                </label>
-
-                {!formData.faceDescriptor ? (
-                  <button
-                    type="button"
-                    onClick={openCamera}
-                    style={styles.cameraButton}
-                  >
-                    {isScanning
-                      ? "Chargement de la caméra..."
-                      : "📷 Scanner mon visage"}
-                  </button>
-                ) : (
-                  <div style={styles.faceSuccessBadge}>
-                    ✅ Visage enregistré !
-                    <button
-                      type="button"
-                      onClick={openCamera}
-                      style={styles.reScanLink}
-                    >
-                      Refaire
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {/* FENÊTRE/MODAL WEBCAM */}
-              {showCamera && (
-                <div style={styles.cameraModal}>
-                  <video
-                    ref={videoRef}
-                    autoPlay
-                    playsInline
-                    muted
-                    style={styles.videoPreview}
-                  />
-                  <div
-                    style={{ display: "flex", gap: "10px", marginTop: "10px" }}
-                  >
-                    <button
-                      type="button"
-                      onClick={captureFace}
-                      disabled={isScanning}
-                      style={styles.captureButton}
-                    >
-                      {isScanning ? "Analyse..." : "Capturer mon visage"}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={closeCamera}
-                      style={styles.cancelCameraButton}
-                    >
-                      Annuler
-                    </button>
-                  </div>
-                </div>
-              )}
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Mot de passe</label>
-                <input
-                  type="password"
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  maxLength={20}
-                  required
-                  style={styles.input}
-                  placeholder="••••••••"
-                />
-                {formData.password &&
-                  !passwordRegex.test(formData.password) && (
-                    <span style={styles.fieldError}>
-                      Au moins 10 caractères, incluant lettres, chiffres et un
-                      caractère spécial (@$!%*?&.#_-).
-                    </span>
-                  )}
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Confirmer le mot de passe</label>
-                <input
-                  type="password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  maxLength={20}
-                  required
-                  style={styles.input}
-                />
-                {confirmPassword && formData.password !== confirmPassword && (
-                  <span style={styles.fieldError}>
-                    Les mots de passe ne correspondent pas.
-                  </span>
-                )}
-              </div>
-              
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Raison sociale</label>
-                <input
-                  type="text"
-                  name="raisonSociale" 
-                  value={formData.raisonSociale}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Centre RC</label>
-                <input
-                  type="text"
-                  name="centreRC" 
-                  value={formData.centreRC}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>IFU</label>
-                <input
-                  type="text"
-                  name="ifu" 
-                  value={formData.ifu}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>N° d'Enregistrement</label>
-                <input
-                  type="text"
-                  name="numeroEnregistrement" 
-                  value={formData.numeroEnregistrement}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>N° RC</label>
-                <input
-                  type="text"
-                  name="numeroRC" 
-                  value={formData.numeroRC}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Code PIN</label>
-                <input
-                  type="text"
-                  name="codePIN" 
-                  value={formData.codePIN}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Taxe Professionnelle</label>
-                <input
-                  type="text"
-                  name="taxeProfessionnelle" 
-                  value={formData.taxeProfessionnelle}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>N° Fichier DCE</label>
-                <input
-                  type="text"
-                  name="numeroFichierDCE" 
-                  value={formData.numeroFichierDCE}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>N° Voie</label>
-                <input
-                  type="text"
-                  name="numeroVoie" 
-                  value={formData.numeroVoie}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Libellé Voie</label>
-                <input
-                  type="text"
-                  name="libelleVoie" 
-                  value={formData.libelleVoie}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Code Postal</label>
-                <input
-                  type="text"
-                  name="codePostal" 
-                  value={formData.codePostal}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-
-              <div style={styles.inputGroup}>
-                <label style={styles.label}>Localité</label>
-                <input
-                  type="text"
-                  name="localite" 
-                  value={formData.localite}
-                  onChange={handleInputChange}
-                  required
-                  style={styles.input}
-                />
-              </div>
-              
-
-              <button
-                type="submit"
-                disabled={isLoading}
+              <div
                 style={{
-                  ...styles.primaryButton,
-                  opacity: isLoading ? 0.7 : 1,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
+                  marginBottom: "15px",
+                  fontWeight: "bold",
+                  textAlign: "center",
                 }}
               >
-                {isLoading ? (
-                  <>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{ animation: "spin 1s linear infinite" }}
+                Étape {formStep} sur 2 :{" "}
+                {formStep === 1
+                  ? "Informations Personnelles"
+                  : "Informations Entreprise"}
+              </div>
+
+              {/* 🟢 SOUS-ÉTAPE 1 : INFORMATIONS PERSONNELLES */}
+              {formStep === 1 && (
+                <>
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Nom</label>
+                    <input
+                      type="text"
+                      name="nom"
+                      value={formData.nom}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Prénom</label>
+                    <input
+                      type="text"
+                      name="prenom"
+                      value={formData.prenom}
+                      onChange={handleInputChange}
+                      required
+                      style={{ ...styles.input }}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Téléphone Fixe</label>
+                    <input
+                      type="text"
+                      name="telephoneFixe"
+                      value={formData.telephoneFixe}
+                      onChange={handleInputChange}
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Téléphone Mobile</label>
+                    <input
+                      type="text"
+                      name="telephoneMobile"
+                      value={formData.telephoneMobile}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Adresse</label>
+                    <input
+                      type="text"
+                      name="adresse"
+                      value={formData.adresse}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Adresse Email</label>
+                    <input
+                      type="email"
+                      name="email"
+                      value={formData.email}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  {/* SCAN FACIAL */}
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>
+                      Reconnaissance faciale (Requis)
+                    </label>
+                    {!formData.faceDescriptor ? (
+                      <button
+                        type="button"
+                        onClick={openCamera}
+                        style={styles.cameraButton}
+                      >
+                        {isScanning
+                          ? "Chargement de la caméra..."
+                          : "📷 Scanner mon visage"}
+                      </button>
+                    ) : (
+                      <div style={styles.faceSuccessBadge}>
+                        ✅ Visage enregistré !
+                        <button
+                          type="button"
+                          onClick={openCamera}
+                          style={styles.reScanLink}
+                        >
+                          Refaire
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* WEBCAM MODAL */}
+                  {showCamera && (
+                    <div style={styles.cameraModal}>
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={styles.videoPreview}
+                      />
+                      <div
+                        style={{
+                          display: "flex",
+                          gap: "10px",
+                          marginTop: "10px",
+                        }}
+                      >
+                        <button
+                          type="button"
+                          onClick={captureFace}
+                          disabled={isScanning}
+                          style={styles.captureButton}
+                        >
+                          {isScanning
+                            ? "Analyse..."
+                            : "Capturer mon visage"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={closeCamera}
+                          style={styles.cancelCameraButton}
+                        >
+                          Annuler
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Mot de passe</label>
+                    <input
+                      type="password"
+                      name="password"
+                      value={formData.password}
+                      onChange={handleInputChange}
+                      maxLength={20}
+                      required
+                      style={styles.input}
+                      placeholder="••••••••"
+                    />
+                    {formData.password &&
+                      !passwordRegex.test(formData.password) && (
+                        <span style={styles.fieldError}>
+                          Au moins 10 caractères, incluant lettres, chiffres et un
+                          caractère spécial (@$!%*?&.#_-).
+                        </span>
+                      )}
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>
+                      Confirmer le mot de passe
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      maxLength={20}
+                      required
+                      style={styles.input}
+                    />
+                    {confirmPassword &&
+                      formData.password !== confirmPassword && (
+                        <span style={styles.fieldError}>
+                          Les mots de passe ne correspondent pas.
+                        </span>
+                      )}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleNextStep}
+                    style={styles.primaryButton}
+                  >
+                    Suivant ➔
+                  </button>
+                </>
+              )}
+
+              {/* 🟢 SOUS-ÉTAPE 2 : INFORMATIONS ENTREPRISE */}
+              {formStep === 2 && (
+                <>
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Raison sociale</label>
+                    <input
+                      type="text"
+                      name="raisonSociale"
+                      value={formData.raisonSociale}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Centre RC</label>
+                    <input
+                      type="text"
+                      name="centreRC"
+                      value={formData.centreRC}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>IFU</label>
+                    <input
+                      type="text"
+                      name="ifu"
+                      value={formData.ifu}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>N° d'Enregistrement</label>
+                    <input
+                      type="text"
+                      name="numeroEnregistrement"
+                      value={formData.numeroEnregistrement}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>N° RC</label>
+                    <input
+                      type="text"
+                      name="numeroRC"
+                      value={formData.numeroRC}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Code PIN</label>
+                    <input
+                      type="text"
+                      name="codePIN"
+                      value={formData.codePIN}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Taxe Professionnelle</label>
+                    <input
+                      type="text"
+                      name="taxeProfessionnelle"
+                      value={formData.taxeProfessionnelle}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>N° Fichier DCE</label>
+                    <input
+                      type="text"
+                      name="numeroFichierDCE"
+                      value={formData.numeroFichierDCE}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>N° Voie</label>
+                    <input
+                      type="text"
+                      name="numeroVoie"
+                      value={formData.numeroVoie}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Libellé Voie</label>
+                    <input
+                      type="text"
+                      name="libelleVoie"
+                      value={formData.libelleVoie}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Code Postal</label>
+                    <input
+                      type="text"
+                      name="codePostal"
+                      value={formData.codePostal}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div style={styles.inputGroup}>
+                    <label style={styles.label}>Localité</label>
+                    <input
+                      type="text"
+                      name="localite"
+                      value={formData.localite}
+                      onChange={handleInputChange}
+                      required
+                      style={styles.input}
+                    />
+                  </div>
+
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "10px",
+                      marginTop: "15px",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setFormStep(1)}
+                      style={styles.cancelCameraButton}
                     >
-                      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="31.4 31.4"
-                        opacity="0.3"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="15 31.4"
-                      />
-                    </svg>
-                    Envoi en cours...
-                  </>
-                ) : (
-                  "S'inscrire"
-                )}
-              </button>
+                      ⬅ Retour
+                    </button>
+
+                    <button
+                      type="submit"
+                      disabled={isLoading}
+                      style={{
+                        ...styles.primaryButton,
+                        opacity: isLoading ? 0.7 : 1,
+                        cursor: isLoading ? "not-allowed" : "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "8px",
+                      }}
+                    >
+                      {isLoading ? (
+                        <>
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            xmlns="http://www.w3.org/2000/svg"
+                            style={{
+                              animation: "spin 1s linear infinite",
+                            }}
+                          >
+                            <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
+                            <circle
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray="31.4 31.4"
+                              opacity="0.3"
+                            />
+                            <circle
+                              cx="12"
+                              cy="12"
+                              r="10"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="4"
+                              strokeDasharray="15 31.4"
+                            />
+                          </svg>
+                          Envoi en cours...
+                        </>
+                      ) : (
+                        "S'inscrire"
+                      )}
+                    </button>
+                  </div>
+                </>
+              )}
+
               <div style={styles.loginPromptContainer}>
                 <span style={styles.loginPromptText}>
-                  Vous avez déja un compte ?{" "}
+                  Vous avez déjà un compte ?{" "}
                 </span>
                 <button
                   type="button"
@@ -650,8 +735,6 @@ function Register() {
             <div>
               {!isCompleted ? (
                 <form onSubmit={handleConfirmRegister}>
-                  {/*<p style={styles.otpNotice}>Un code de validation secret vous a été envoyé par mail.</p>*/}
-
                   <div style={styles.inputGroup}>
                     <label style={styles.label}>Code de confirmation</label>
                     <input
@@ -742,6 +825,7 @@ function Register() {
     </div>
   );
 }
+
 
 const styles = {
   container: {

@@ -1,3 +1,4 @@
+//ce fichier gére l'authentification des operateurs
 package org.example.msauthentication.controllers;
 
 import jakarta.validation.Valid;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/auth")
+@RequestMapping("/auth-operateur")
 public class Auth_controller {
 
     private final Auth_service_implement authService;
