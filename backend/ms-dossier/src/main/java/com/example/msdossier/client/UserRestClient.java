@@ -7,22 +7,22 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "ms-user")
+@FeignClient(name = "ms-user" )
 public interface UserRestClient {
 
-    @GetMapping("/Profil/{email}")
+    @GetMapping("/api/Operateur/Profil/{email}")
     OperateurDTO getOperateurProfile(@PathVariable("email") String email);
 
-    // Map correctement vers /api/Operateur/Profil/{email}
-    @GetMapping("/Profil/{id}")
+        // Récupérer operateur par id (si nécessaire)
+        @GetMapping("/api/Operateur/{id}")
     OperateurDTO getUserById(@PathVariable("id") String id);
 
-    @GetMapping("/Profil/{email}")
+        @GetMapping("/api/Superviseur/Profil/{email}")
     SuperviseurDTO getSuperviseurProfileByEmail(@PathVariable("email") String email);
 
-    @GetMapping("/Profil/{email}")
+        @GetMapping("/api/Operateur/Profil/{email}")
     OperateurDTO getOperateurProfileByEmail(@PathVariable("email") String operateurEmail);
 
-    @GetMapping("/Profil/{email}")
+        @GetMapping("/api/Agent/Profil/{email}")
     AgentDTO getAgentProfileByEmail(@PathVariable("email") String agentEmail);
 }

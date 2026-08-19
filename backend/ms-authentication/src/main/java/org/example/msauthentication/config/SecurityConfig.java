@@ -2,12 +2,12 @@ package org.example.msauthentication.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
-import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@EnableWebSecurity
 public class SecurityConfig {
 
     @Bean
@@ -15,10 +15,28 @@ public class SecurityConfig {
 
         http
                 .csrf(csrf -> csrf.disable())
-                // Do NOT enable cors() here when using Spring Cloud Gateway CORS
+
+                .cors(cors -> {})
+
+                .sessionManagement(session ->
+                        session.sessionCreationPolicy(
+                                SessionCreationPolicy.STATELESS
+                        )
+                )
+
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/**").permitAll()
-                        .anyRequest().permitAll()
+
+                        // Autoriser les requêtes CORS preflight
+                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+
+                        // Endpoints authentication publics
+                        .requestMatchers(
+                                "/auth/**",
+                                "/error",
+                                "/actuator/**"
+                        ).permitAll()
+
+                        .anyRequest().authenticated()
                 );
 
         return http.build();

@@ -1,7 +1,6 @@
 package org.example.msgatway.config;
 
 import io.jsonwebtoken.Claims;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.cloud.gateway.filter.GatewayFilter;
 import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
 import org.springframework.http.HttpHeaders;
@@ -16,11 +15,11 @@ import reactor.core.publisher.Mono;
 public class AuthenticationFilter
         extends AbstractGatewayFilterFactory<AuthenticationFilter.Config> {
 
-    @Autowired
-    private JwtUtils jwtUtils;
+    private final JwtUtils jwtUtils;
 
-    public AuthenticationFilter() {
+    public AuthenticationFilter(JwtUtils jwtUtils) {
         super(Config.class);
+        this.jwtUtils = jwtUtils;
     }
 
     public static class Config {
@@ -32,10 +31,11 @@ public class AuthenticationFilter
         return (exchange, chain) -> {
 
             ServerHttpRequest request = exchange.getRequest();
+
             String path = request.getURI().getPath();
 
             // =========================================
-            // 1. CORS Preflight
+            // 1. CORS PRE-FLIGHT
             // =========================================
 
             if (request.getMethod() == HttpMethod.OPTIONS) {
@@ -43,19 +43,24 @@ public class AuthenticationFilter
             }
 
             // =========================================
-            // 2. Routes publiques
+            // 2. ROUTES PUBLIQUES
             // =========================================
 
             if (path.startsWith("/auth/")) {
+
+                System.out.println(
+                        "🌐 Route publique : " + path
+                );
+
                 return chain.filter(exchange);
             }
 
             // =========================================
-            // 3. Vérification Authorization
+            // 3. RÉCUPÉRATION DU TOKEN
             // =========================================
 
-            String authHeader =
-                    request.getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
+            String authHeader = request.getHeaders()
+                    .getFirst(HttpHeaders.AUTHORIZATION);
 
             if (authHeader == null || authHeader.isBlank()) {
 
@@ -84,7 +89,7 @@ public class AuthenticationFilter
             String token = authHeader.substring(7);
 
             // =========================================
-            // 4. Validation JWT
+            // 4. VALIDATION JWT
             // =========================================
 
             try {
@@ -112,24 +117,16 @@ public class AuthenticationFilter
                 String role =
                         claims.get("role", String.class);
 
-                System.out.println(
-                        "✅ JWT valide"
-                );
-
-                System.out.println(
-                        "User ID : " + userId
-                );
-
-                System.out.println(
-                        "Email : " + email
-                );
-
-                System.out.println(
-                        "Role : " + role
-                );
+                System.out.println("================================");
+                System.out.println("✅ JWT VALIDE");
+                System.out.println("User ID : " + userId);
+                System.out.println("Email   : " + email);
+                System.out.println("Role    : " + role);
+                System.out.println("Path    : " + path);
+                System.out.println("================================");
 
                 // =========================================
-                // 5. Ajouter les informations utilisateur
+                // 5. AJOUT DES INFORMATIONS UTILISATEUR
                 // =========================================
 
                 ServerHttpRequest modifiedRequest =
@@ -159,11 +156,12 @@ public class AuthenticationFilter
                                 })
                                 .build();
 
-                return chain.filter(
+                ServerWebExchange modifiedExchange =
                         exchange.mutate()
                                 .request(modifiedRequest)
-                                .build()
-                );
+                                .build();
+
+                return chain.filter(modifiedExchange);
 
             } catch (Exception e) {
 
