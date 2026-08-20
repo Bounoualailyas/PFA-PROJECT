@@ -60,7 +60,7 @@ function Home() {
           {/* Espace Agent */}
           <div
             style={{ ...styles.card, ...styles.cardPrimary }} // 👈 Changé : cardPrimary au lieu de cardHighlight
-            onClick={() => navigate("/agent")}
+            onClick={() => navigate("/login-agent")}
           >
             <div style={styles.cardHeader}>
               <div style={styles.cardIconBox}>
@@ -84,7 +84,7 @@ function Home() {
           {/* Espace Superviseur */}
           <div
             style={{ ...styles.card, ...styles.cardPrimary }}
-            onClick={() => navigate("/superviseur")}
+            onClick={() => navigate("/login-superviseur")}
           >
             <div style={styles.cardHeader}>
               <div style={styles.cardIconBox}>

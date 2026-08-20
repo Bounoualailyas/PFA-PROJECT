@@ -1,10 +1,9 @@
 package org.example.msuser.services;
 
+import org.example.msuser.dto.Operateur;
+import org.example.msuser.dto.Superviseur;
+
 public interface Superviseur_service {
 
-    void affecterDossier(String numDFD, String email);
-    void reaffecterDossier(String numDFD, String email);
-    void consultetrStatistique();
-    void exporterDossier();
-    void gererCompteUtilisateur(String email);
+    Superviseur getSuperviseurProfile(String id);
 }

@@ -83,7 +83,7 @@ function LoginSuperviseur() {
 
     setMessage("Connexion réussie ! Redirection...");
     setTimeout(() => {
-      navigate("/profile"); 
+      navigate("/profil-superviseur"); 
     }, 1500);
   } catch (err) {
     if (err.response?.status === 500) {
