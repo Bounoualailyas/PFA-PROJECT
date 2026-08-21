@@ -2,16 +2,13 @@ package com.example.msdossier.repository;
 
 import com.example.msdossier.entity.Document;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
-import java.util.List;
+import java.util.Optional;
 
-@Repository
-public interface DocumentRepository extends JpaRepository<Document, String> {
+public interface DocumentRepository extends JpaRepository<Document, Long> {
 
-    // Récupérer la liste des pièces jointes d'un dossier
-    List<Document> findByDemandeFranchiseNumeroDfd(String numeroDfd);
-
-    // Filtrer les documents par type (ex: FACTURE, CERTIFICAT_ORIGINE, etc.)
-    List<Document> findByDemandeFranchiseNumeroDfdAndTypeDocument(String numeroDfd, String typeDocument);
+    Optional<Document> findByIdAndDemandeFranchiseNumeroDfd(
+            Long id,
+            String numeroDfd
+    );
 }

@@ -3,7 +3,10 @@ package com.example.msdossier.controller;
 import com.example.msdossier.dto.DecisionDemandeDTO;
 import com.example.msdossier.dto.DemandeFranchiseDTO;
 import com.example.msdossier.dto.HistoriqueDTO;
+import com.example.msdossier.entity.Document;
 import com.example.msdossier.service.AgentDossierService;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -223,5 +226,39 @@ public class AgentDossierController {
                 agentDossierService.getHistoriqueParDossier(numeroDfd, agentEmail);
 
         return ResponseEntity.ok(historique);
+    }
+    @GetMapping("/{numeroDfd}/documents/{documentId}/download")
+    public ResponseEntity<byte[]> telechargerDocumentAgent(
+            @PathVariable String numeroDfd,
+            @PathVariable Long documentId,
+            Principal principal,
+            @RequestParam(required = false) String emailAgent) {
+
+        String email = (principal != null) ? principal.getName() : emailAgent;
+
+        Document doc = agentDossierService.getDocument(numeroDfd, documentId, email);
+
+        // 1. Vérification si le contenu binaire est présent
+        if (doc.getContenu() == null || doc.getContenu().length == 0) {
+            throw new RuntimeException("Le contenu du fichier est vide ou introuvable en base de données.");
+        }
+
+        // 2. Détection dynamique du type MIME selon l'extension si nécessaire
+        MediaType mediaType = MediaType.APPLICATION_OCTET_STREAM;
+        if (doc.getExtension() != null) {
+            String ext = doc.getExtension().toLowerCase().replace(".", "");
+            if ("pdf".equals(ext)) {
+                mediaType = MediaType.APPLICATION_PDF;
+            } else if ("jpg".equals(ext) || "jpeg".equals(ext)) {
+                mediaType = MediaType.IMAGE_JPEG;
+            } else if ("png".equals(ext)) {
+                mediaType = MediaType.IMAGE_PNG;
+            }
+        }
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.getNomFichier() + "\"")
+                .contentType(mediaType)
+                .body(doc.getContenu());
     }
 }

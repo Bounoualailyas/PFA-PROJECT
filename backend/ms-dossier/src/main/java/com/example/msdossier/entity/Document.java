@@ -4,11 +4,19 @@ import com.fasterxml.jackson.annotation.JsonBackReference;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Data;
+import lombok.Getter;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 
 @Entity
 @Data
+@Table(name = "documents")
+@Getter
+@Setter
 public class Document {
 
     @Id
@@ -22,8 +30,9 @@ public class Document {
     private String description;
 
     @Lob
-    @Column(name = "contenu")
-    @JsonIgnore // 👈 Exclut le binaire du JSON global (téléchargement séparé)
+    @Column(name = "contenu", columnDefinition = "bytea")
+    @JdbcTypeCode(SqlTypes.BINARY) // 👈 Force Hibernate à envoyer du binaire pur (bytea) au lieu d'un OID
+    @JsonIgnore // Exclut le binaire du JSON global
     private byte[] contenu;
 
     @ManyToOne(fetch = FetchType.LAZY)
@@ -31,15 +40,5 @@ public class Document {
     @JsonBackReference("demande-document") // 👈 Empêche la boucle infinie JSON
     private DemandeFranchise demandeFranchise;
 
-    public void setContenuFromString(String content) {
-        if (content != null) {
-            this.contenu = content.getBytes(StandardCharsets.UTF_8);
-        }
-    }
 
-    public void setContenue(String contenue) {
-        if (contenue != null) {
-            this.contenu = contenue.getBytes(StandardCharsets.UTF_8);
-        }
-    }
 }

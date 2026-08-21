@@ -24,4 +24,6 @@ public interface OperateurDossierService {
 
     Document ajouterDocumentPhysique(String numeroDfd, String typeDocument, String description,
                                      MultipartFile file, String operateurEmail);
+
+    Document getDocument(String numeroDfd, Long documentId, String operateurEmail);
 }

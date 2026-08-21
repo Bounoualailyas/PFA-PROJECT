@@ -20,4 +20,12 @@ public class HistoriqueDTO {
     private String observation;
 
     private String utilisateur;
+
+    public void setId(String s) {
+        this.numeroEchange = s;
+    }
+
+    public void setEtat(String etat) {
+
+    }
 }

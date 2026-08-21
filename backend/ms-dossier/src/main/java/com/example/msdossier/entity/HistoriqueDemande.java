@@ -50,4 +50,30 @@ public class HistoriqueDemande {
             dateAction = LocalDateTime.now();
         }
     }
+
+    public String getAction() {
+        if (etatAtteint != null) {
+            return "Changement d'état vers : " + etatAtteint;
+        } else {
+            return "Action non spécifiée";
+        }
+    }
+
+    public String getEtat() {
+        if (etatAtteint != null) {
+            return etatAtteint;
+        } else {
+            return "État non spécifié";
+        }
+    }
+
+    public void setAction(String action) {
+
+
+        // This method is intentionally left blank as the action is derived from etatAtteint
+    }
+
+    public void setEtat(String etat) {
+        this.etatAtteint = etat;
+    }
 }

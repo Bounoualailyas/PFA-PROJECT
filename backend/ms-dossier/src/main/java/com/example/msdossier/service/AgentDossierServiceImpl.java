@@ -290,4 +290,18 @@ public class AgentDossierServiceImpl implements AgentDossierService {
                 .map(this::toHistoriqueDto)
                 .toList();
     }
+    @Override
+    public Document getDocument(String numeroDfd, Long documentId, String operateurEmail) {
+        // 1. Récupérer la demande
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() -> new RuntimeException("Demande introuvable : " + numeroDfd));
+
+        // ⚠️ Vérification de l'opérateur supprimée pour permettre l'accès à tous
+
+        // 2. Chercher le document et s'assurer qu'il appartient bien à cette demande
+        return demande.getDocuments().stream()
+                .filter(doc -> doc.getId().equals(documentId))
+                .findFirst()
+                .orElseThrow(() -> new RuntimeException("Document introuvable avec l'ID : " + documentId));
+    }
 }

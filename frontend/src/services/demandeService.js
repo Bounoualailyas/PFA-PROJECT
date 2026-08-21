@@ -19,6 +19,13 @@ export const demandeService = {
     );
   },
 
+  telechargerDocument: (numeroDfd, documentId, emailOperateur) => {
+    return api.get(`/api/operateurs/dossiers/${numeroDfd}/documents/${documentId}/download`, {
+        params: { emailOperateur },
+        responseType: 'blob' // Indispensable pour recevoir les octets du fichier
+    });
+  },
+
   modifierDemande: async (numeroDfd, demandeData) => {
     return await api.put(
       `/api/operateurs/dossiers/${numeroDfd}`,
@@ -47,20 +54,24 @@ export const demandeService = {
     );
   },
 
-    uploadDocument: (numeroDfd, file, typeDocument, description) => {
+  uploadDocument: (numeroDfd, file, typeDocument, description) => {
+    const formData = new FormData();
 
-      const formData = new FormData();
+    formData.append('file', file);
+    formData.append('typeDocument', typeDocument);
 
-      formData.append('file', file);
-      formData.append('typeDocument', typeDocument);
+    if (description) {
+      formData.append('description', description);
+    }
 
-      if (description) {
-        formData.append('description', description);
+    return api.post(
+      `/api/operateurs/dossiers/${numeroDfd}/documents/upload`,
+      formData,
+      {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
       }
-
-      return api.post(
-        `/api/operateurs/dossiers/${numeroDfd}/documents/upload`,
-        formData
-      );
-    },
+    );
+  },
 };

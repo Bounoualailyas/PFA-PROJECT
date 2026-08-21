@@ -13,6 +13,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
+import java.security.Principal;
 import java.util.List;
 
 @RestController
@@ -420,10 +421,10 @@ public class DemandeOperateurController {
                                             @RequestParam("file") MultipartFile file,
                                             @RequestParam("typeDocument") String typeDocument, @RequestParam(value = "description", required = false) String description,
                                             @RequestHeader(
-                    value = "X-User-Id",
-                    required = false
-            )
-            String operateurHeader) {
+                                                    value = "X-User-Id",
+                                                    required = false
+                                            )
+                                            String operateurHeader) {
 
         String email =
                 extractEmail(operateurHeader);
@@ -460,6 +461,24 @@ public class DemandeOperateurController {
                     .badRequest()
                     .body(e.getMessage());
         }
+    }
+    @GetMapping("/{numeroDfd}/documents/{documentId}/download")
+    public ResponseEntity<byte[]> telechargerDocument(
+            @PathVariable String numeroDfd,
+            @PathVariable Long documentId,
+            @RequestParam(required = false) String emailOperateur, // ou récupéré du token
+            Principal principal) {
+
+        // Récupérer l'e-mail de manière fiable (depuis Principal ou l'en-tête injecté)
+        String operateurEmail = (principal != null) ? principal.getName() : emailOperateur;
+
+        // Si vous stockez l'email dans le Principal/Token, utilisez-le directement :
+        Document doc = operateurDossierService.getDocument(numeroDfd, documentId, operateurEmail);
+
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"" + doc.getNomFichier() + "\"")
+                .contentType(MediaType.APPLICATION_OCTET_STREAM)
+                .body(doc.getContenu());
     }
 
 }
