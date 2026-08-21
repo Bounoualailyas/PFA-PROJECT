@@ -12,16 +12,15 @@ import java.util.Optional;
 public interface DemandeFranchiseRepository
         extends JpaRepository<DemandeFranchise, String> {
 
-    List<DemandeFranchise> findByOperateurEmail(
-            String operateurEmail
-    );
+    List<DemandeFranchise> findByOperateurEmail(String operateurEmail);
 
-    Optional<DemandeFranchise> findByNumeroDfdAndOperateurEmail(
-            String numeroDfd,
-            String operateurEmail
-    );
+    Optional<DemandeFranchise> findByNumeroDfdAndOperateurEmail(String numeroDfd, String operateurEmail);
 
-    List<DemandeFranchise> findByEtat(
-            EtatDemande etatDemande
-    );
+    List<DemandeFranchise> findByEtat(EtatDemande etatDemande);
+
+    List<DemandeFranchise> findByAgentEmail(String agentEmail);
+    List<DemandeFranchise> findByAgentEmailIsNotNull();
+
+    // ✅ Correction du type de retour : List<DemandeFranchise>
+    List<DemandeFranchise> findByAgentEmailIgnoreCase(String agentEmail);
 }

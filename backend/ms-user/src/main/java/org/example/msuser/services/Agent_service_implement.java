@@ -1,10 +1,11 @@
 package org.example.msuser.services;
 
 import org.example.msuser.dto.Agent;
-import org.example.msuser.dto.Superviseur;
 import org.example.msuser.entities.User;
 import org.example.msuser.repositories.User_repositorie;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class Agent_service_implement implements Agent_service {
@@ -15,27 +16,24 @@ public class Agent_service_implement implements Agent_service {
         this.user_repositorie = user_repositorie;
     }
 
-    @Override
-    public Agent getAgentProfile(String email) {
-        User user = user_repositorie.findByEmail(email)
-                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
-
-
-        String userRoleStr = (user.getRole() != null) ? user.getRole().toString().trim().toUpperCase() : "";
-
-
-        boolean isAgent = "AGENT".equalsIgnoreCase(userRoleStr)
-                || "ROLE_AGENT".equalsIgnoreCase(userRoleStr)
-                || "1".equals(userRoleStr)
-                || (user.getRole() instanceof Enum && ((Enum<?>) user.getRole()).name().equalsIgnoreCase("OPERATEUR"));
-
-        if (!isAgent) {
-            throw new RuntimeException("L'utilisateur n'est pas un agent.");
+    private boolean isUserAgent(User user) {
+        if (user == null || user.getRole() == null) {
+            return false;
         }
-        return mapToAgent(user);
-    }
-    private Agent mapToAgent(User user) {
 
+        String userRoleStr = user.getRole().toString().trim().toUpperCase();
+
+        // Si le rôle est une Enum, on récupère le name()
+        if (user.getRole() instanceof Enum<?>) {
+            userRoleStr = ((Enum<?>) user.getRole()).name().toUpperCase();
+        }
+
+        return "AGENT".equals(userRoleStr)
+                || "ROLE_AGENT".equals(userRoleStr)
+                || "1".equals(userRoleStr);
+    }
+
+    private Agent mapToAgent(User user) {
         Agent agent = new Agent();
 
         agent.setId(user.getId());
@@ -46,10 +44,30 @@ public class Agent_service_implement implements Agent_service {
         agent.setTelephoneMobile(user.getTelephoneMobile());
         agent.setAdresse(user.getAdresse());
 
-        // Infos spécifiques
+        // Infos spécifiques Agent
         agent.setMatricule(user.getMatricule());
         agent.setBureauRattachement(user.getBureauRattachement());
 
         return agent;
+    }
+
+    @Override
+    public Agent getAgentProfile(String email) {
+        User user = user_repositorie.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+
+        if (!isUserAgent(user)) {
+            throw new RuntimeException("L'utilisateur n'est pas un agent.");
+        }
+        return mapToAgent(user);
+    }
+
+    @Override
+    public List<Agent> getTousLesAgents() {
+        return user_repositorie.findAll()
+                .stream()
+                .filter(this::isUserAgent)
+                .map(this::mapToAgent)
+                .toList();
     }
 }

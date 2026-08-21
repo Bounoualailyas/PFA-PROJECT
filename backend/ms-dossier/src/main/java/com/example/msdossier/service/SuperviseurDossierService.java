@@ -1,11 +1,43 @@
 package com.example.msdossier.service;
 
-import com.example.msdossier.entity.DemandeFranchise;
+import com.example.msdossier.dto.AgentDTO;
+import com.example.msdossier.dto.DashboardStatsDTO;
+import com.example.msdossier.dto.DemandeFranchiseDTO;
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 
 public interface SuperviseurDossierService {
-    List<DemandeFranchise> getDemandesEnAttenteAffectation();
-    DemandeFranchise getDemandeByNumero(String numeroDfd);
-    DemandeFranchise affecterAgent(String numeroDfd, String agentEmail, String superviseurEmail);
-    DemandeFranchise reaffecterAgent(String numeroDfd, String nouvelAgentEmail, String superviseurEmail);
+
+    List<AgentDTO> getTousLesAgents();
+
+    List<DemandeFranchiseDTO> getToutesLesDemandes();
+
+    List<DemandeFranchiseDTO> getDemandesEnAttenteAffectation();
+
+    List<DemandeFranchiseDTO> getDemandesAffectees();
+
+    DemandeFranchiseDTO getDemandeByNumero(String numeroDfd);
+
+    DemandeFranchiseDTO affecterAgent(
+            String numeroDfd,
+            String agentEmail,
+            String superviseurEmail
+    );
+
+
+    DemandeFranchiseDTO reaffecterAgent(
+            String numeroDfd,
+            String nouvelAgentEmail,
+            String superviseurEmail
+    );
+
+    DemandeFranchiseDTO rejeterDemande(
+            String numeroDfd,
+            String motif,
+            String superviseurEmail);
+    DashboardStatsDTO getStatistiquesGlobales();
+
+    @Transactional(readOnly = true)
+    byte[] exporterDemandesCsv();
 }

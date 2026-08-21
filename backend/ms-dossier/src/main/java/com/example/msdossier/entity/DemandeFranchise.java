@@ -62,7 +62,6 @@ public class DemandeFranchise {
         }
     }
 
-    public void setCommentaireAgent(String commentaire) {
-        this.commentaire = commentaire;
-    }
+    private String commentaireAgent;
+
 }

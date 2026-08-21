@@ -5,7 +5,10 @@ public enum EtatDemande {
     SOUMISE_MCE,
     ENVOIE_ADIL,
     VALIDEE,
+    APPROUVEE,
     REFUSEE,
+    REJETEE, // <-- Ajouté ici
     COMPLEMENT_DEMANDE,
-    AFFECTEE_AGENT, CLOTUREE
+    AFFECTEE_AGENT,
+    CLOTUREE
 }

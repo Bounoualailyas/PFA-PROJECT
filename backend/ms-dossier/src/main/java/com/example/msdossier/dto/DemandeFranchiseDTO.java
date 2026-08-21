@@ -1,6 +1,6 @@
 package com.example.msdossier.dto;
+
 import com.example.msdossier.entity.EtatDemande;
-import com.example.msdossier.dto.HistoriqueDTO;
 import lombok.Data;
 
 import java.time.LocalDateTime;
@@ -17,7 +17,8 @@ public class DemandeFranchiseDTO {
     private String adresseExpediteur;
     private String devise;
     private String numeroTitreDeChange;
-    private String commentaire;
+    private String commentaire;       // Commentaire de l'opérateur
+    private String commentaireAgent;  // ✅ Ajout pour le commentaire de l'agent
     private String operateurId;
     private String agentId;
     private String superviseurId;

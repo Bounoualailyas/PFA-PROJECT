@@ -7,22 +7,43 @@ import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 
-@FeignClient(name = "ms-user" )
+import java.util.List;
+
+@FeignClient(name = "ms-user")
 public interface UserRestClient {
 
+    // =========================
+    // OPERATEUR
+    // =========================
+
+    @GetMapping("/api/Operateur/{id}")
+    OperateurDTO getUserById(
+            @PathVariable("id") String id
+    );
+
     @GetMapping("/api/Operateur/Profil/{email}")
-    OperateurDTO getOperateurProfile(@PathVariable("email") String email);
+    OperateurDTO getOperateurProfileByEmail(
+            @PathVariable("email") String email
+    );
 
-        // Récupérer operateur par id (si nécessaire)
-        @GetMapping("/api/Operateur/{id}")
-    OperateurDTO getUserById(@PathVariable("id") String id);
+    // =========================
+    // SUPERVISEUR
+    // =========================
 
-        @GetMapping("/api/Superviseur/Profil/{email}")
-    SuperviseurDTO getSuperviseurProfileByEmail(@PathVariable("email") String email);
+    @GetMapping("/api/Superviseur/Profil/{email}")
+    SuperviseurDTO getSuperviseurProfileByEmail(
+            @PathVariable("email") String email
+    );
 
-        @GetMapping("/api/Operateur/Profil/{email}")
-    OperateurDTO getOperateurProfileByEmail(@PathVariable("email") String operateurEmail);
+    // =========================
+    // AGENT
+    // =========================
 
-        @GetMapping("/api/Agent/Profil/{email}")
-    AgentDTO getAgentProfileByEmail(@PathVariable("email") String agentEmail);
+    @GetMapping("/api/Agent/Profil/{email}")
+    AgentDTO getAgentProfileByEmail(
+            @PathVariable("email") String email
+    );
+
+    @GetMapping("/api/Agent")
+    List<AgentDTO> getTousLesAgents();
 }

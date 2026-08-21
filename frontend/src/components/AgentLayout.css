@@ -1,0 +1,139 @@
+.agent-layout {
+  min-height: 100vh;
+  background-color: #f8fafc;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', Roboto, sans-serif;
+}
+
+/* =========================
+   NAVBAR
+========================= */
+
+.agent-navbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  background-color: #ffffff;
+
+  padding: 0.8rem 2rem;
+
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+}
+
+/* =========================
+   BRAND
+========================= */
+
+.agent-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.agent-brand-icon {
+  color: #0284c7;
+}
+
+.agent-brand-text {
+  font-size: 1.1rem;
+  font-weight: bold;
+  color: #0f172a;
+}
+
+/* =========================
+   NAVIGATION
+========================= */
+
+.agent-nav-links {
+  display: flex;
+  gap: 1rem;
+}
+
+.agent-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  padding: 0.5rem 1rem;
+
+  border-radius: 6px;
+
+  text-decoration: none;
+
+  color: #64748b;
+
+  font-size: 0.9rem;
+  font-weight: 500;
+
+  transition: all 0.2s ease;
+}
+
+.agent-nav-link:hover {
+  background-color: #f1f5f9;
+  color: #0284c7;
+}
+
+.agent-nav-link.active {
+  background-color: #e0f2fe;
+  color: #0284c7;
+}
+
+/* =========================
+   USER SECTION
+========================= */
+
+.agent-user-section {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.agent-user-email {
+  font-size: 0.85rem;
+  color: #64748b;
+  font-weight: 500;
+}
+
+/* =========================
+   LOGOUT
+========================= */
+
+.agent-btn-logout {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  background-color: #ef4444;
+
+  color: #ffffff;
+
+  border: none;
+
+  padding: 0.4rem 0.8rem;
+
+  border-radius: 6px;
+
+  cursor: pointer;
+
+  font-size: 0.85rem;
+
+  transition: background-color 0.2s ease;
+}
+
+.agent-btn-logout:hover {
+  background-color: #dc2626;
+}
+
+/* =========================
+   CONTENT
+========================= */
+
+.agent-content {
+  min-height: calc(100vh - 65px);
+  padding: 2rem;
+}

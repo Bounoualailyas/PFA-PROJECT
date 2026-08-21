@@ -1,23 +1,23 @@
-import axios from "axios";
-
-const API_URL = "http://localhost:8082";
+import api from "./api";
 
 export const adminService = {
+
   saveAgent: async (agentData) => {
-    const response = await axios.post(`${API_URL}/admin/save-agent`, agentData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await api.post(
+      "/admin/save-agent",
+      agentData
+    );
+
     return response.data;
   },
 
   saveSuperviseur: async (superviseurData) => {
-    const response = await axios.post(`${API_URL}/admin/save-superviseur`, superviseurData, {
-      headers: {
-        "Content-Type": "application/json",
-      },
-    });
+    const response = await api.post(
+      "/admin/save-superviseur",
+      superviseurData
+    );
+
     return response.data;
   },
+
 };

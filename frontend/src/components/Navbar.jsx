@@ -9,7 +9,7 @@ const Navbar = () => {
 
   const handleLogout = () => {
     sessionStorage.clear();
-    navigate('/login');
+    navigate('/');
   };
 
   const isActive = (path) => location.pathname === path;

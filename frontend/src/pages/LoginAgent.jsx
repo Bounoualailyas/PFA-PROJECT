@@ -83,7 +83,7 @@ function LoginAgent() {
 
     setMessage("Connexion réussie ! Redirection...");
     setTimeout(() => {
-      navigate("/profile"); 
+      navigate("/profil-agent");
     }, 1500);
   } catch (err) {
     if (err.response?.status === 500) {

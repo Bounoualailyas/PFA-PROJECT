@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/Agent")
 public class Agent_controller {
@@ -23,5 +25,10 @@ public class Agent_controller {
     public ResponseEntity<Agent> getAgentProfile(@PathVariable String email) {
         Agent agent= agent_service_implement.getAgentProfile(email);
         return ResponseEntity.ok(agent);
+    }
+    @GetMapping
+    public ResponseEntity<List<Agent>> getTousLesAgents() {
+        List<Agent> agents = agent_service_implement.getTousLesAgents(); // Assure-toi que cette méthode existe dans ton service
+        return ResponseEntity.ok(agents);
     }
 }

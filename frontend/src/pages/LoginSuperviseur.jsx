@@ -1,10 +1,3 @@
-{
-  /*ce fichier est pour login via deux etapes :
-  1- saisir l'email et le mot de passe.
-  2- sasir le code de verification 
-  aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */
-}
-
 import React, { useState, useEffect } from "react";
 import { authSuperviseurService } from "../services/authSuperviseurService";
 import MonImageFond from "../assets/bg-auth.jpg";
@@ -17,150 +10,343 @@ function LoginSuperviseur() {
     document.body.style.margin = "0";
     document.body.style.padding = "0";
     document.body.style.overflowX = "hidden";
+
+    return () => {
+      document.body.style.margin = "";
+      document.body.style.padding = "";
+      document.body.style.overflowX = "";
+    };
   }, []);
 
-  // --- LOGIQUE METIER INTACTE ---
+  // ==============================
+  // ÉTAT DU LOGIN
+  // ==============================
+
   const [credentials, setCredentials] = useState({
     email: "",
     password: "",
     role: "SUPERVISEUR",
   });
-  const [otpData, setOtpData] = useState({ email: "", code: "" });
+
+  const [otpData, setOtpData] = useState({
+    email: "",
+    code: "",
+  });
+
   const [step, setStep] = useState(1);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
+  // ==============================
+  // CHANGEMENT EMAIL / PASSWORD
+  // ==============================
+
   const handleInputChange = (e) => {
-    setCredentials({ ...credentials, [e.target.name]: e.target.value });
+    setCredentials({
+      ...credentials,
+      [e.target.name]: e.target.value,
+    });
   };
+
+  // ==============================
+  // ÉTAPE 1
+  // EMAIL + MOT DE PASSE
+  // ==============================
 
   const handleStartLogin = async (e) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
-    // 🟢 ACTIVER LE CHARGEMENT
     setIsLoading(true);
+
     try {
       const res = await authSuperviseurService.startLogin(credentials);
+
+      console.log("Réponse startLogin :", res);
+
       setMessage(
-        res.message || "Code de vérification envoyé sur votre adresse mail !",
+        res.message ||
+          "Code de vérification envoyé sur votre adresse mail !"
       );
-      setOtpData({ ...otpData, email: credentials.email });
+
+      setOtpData({
+        email: credentials.email,
+        code: "",
+      });
+
       setStep(2);
+
     } catch (err) {
-      console.error("Erreur startLogin :", err.response?.data);
-    
-    // Récupère le message d'erreur précis renvoyé par le backend
-    const backendMessage = err.response?.data?.message || err.response?.data;
-    setError(typeof backendMessage === "string" ? backendMessage : "Email ou mot de passe incorrect.");
-      
+      console.error(
+        "Erreur startLogin :",
+        err.response?.data || err
+      );
+
+      const backendMessage =
+        err.response?.data?.message ||
+        err.response?.data;
+
+      setError(
+        typeof backendMessage === "string"
+          ? backendMessage
+          : "Email ou mot de passe incorrect."
+      );
+
     } finally {
-      // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
     }
   };
 
+  // ==============================
+  // ÉTAPE 2
+  // VALIDATION OTP
+  // ==============================
+
   const handleConfirmLogin = async (e) => {
-  e.preventDefault();
-  setError("");
-  setMessage("");
-  setIsLoading(true);
+    e.preventDefault();
 
-  try {
-    const res = await authSuperviseurService.confirmLogin(otpData);
- 
-    const data = res.data || res;
+    setError("");
+    setMessage("");
+    setIsLoading(true);
 
-    if (data.accessToken) {
-      sessionStorage.setItem("accessToken", data.accessToken);
-      sessionStorage.setItem("refreshToken", data.refreshToken);
-      sessionStorage.setItem("userEmail", data.email);
-      sessionStorage.setItem("userRole", data.role);
-    } else {
-      console.error("Structure de la réponse inattendue:", res);
+    try {
+      const res =
+        await authSuperviseurService.confirmLogin(otpData);
+
+      console.log("Réponse confirmLogin :", res);
+
+      const data = res.data || res;
+
+      console.log("Données reçues :", data);
+
+      // ==============================
+      // VÉRIFICATION DU TOKEN
+      // ==============================
+
+      if (!data.accessToken) {
+        console.error(
+          "Aucun accessToken reçu :",
+          data
+        );
+
+        setError(
+          "Connexion impossible : aucun token reçu du serveur."
+        );
+
+        return;
+      }
+
+      // ==============================
+      // SAUVEGARDE SESSION
+      // ==============================
+
+      sessionStorage.setItem(
+        "accessToken",
+        data.accessToken
+      );
+
+      if (data.refreshToken) {
+        sessionStorage.setItem(
+          "refreshToken",
+          data.refreshToken
+        );
+      }
+
+      if (data.email) {
+        sessionStorage.setItem(
+          "userEmail",
+          data.email
+        );
+      } else {
+        sessionStorage.setItem(
+          "userEmail",
+          credentials.email
+        );
+      }
+
+      if (data.role) {
+        sessionStorage.setItem(
+          "userRole",
+          data.role
+        );
+      } else {
+        sessionStorage.setItem(
+          "userRole",
+          "SUPERVISEUR"
+        );
+      }
+
+      // Si le backend renvoie userId
+      if (data.userId) {
+        sessionStorage.setItem(
+          "userId",
+          data.userId
+        );
+      }
+
+      console.log(
+        "Token enregistré :",
+        sessionStorage.getItem("accessToken")
+      );
+
+      console.log(
+        "Role enregistré :",
+        sessionStorage.getItem("userRole")
+      );
+
+      // ==============================
+      // CONNEXION RÉUSSIE
+      // ==============================
+
+      setMessage(
+        "Connexion réussie ! Redirection..."
+      );
+
+      // ==============================
+      // REDIRECTION VERS ESPACE SUPERVISEUR
+      // ==============================
+
+      setTimeout(() => {
+        navigate(
+          "/superviseur/dashboard",
+          { replace: true }
+        );
+      }, 1000);
+
+    } catch (err) {
+      console.error(
+        "Erreur confirmLogin :",
+        err.response?.data || err
+      );
+
+      if (err.response?.status === 500) {
+        setError(
+          "Une erreur serveur est survenue lors de la vérification."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Code de vérification invalide ou expiré."
+        );
+      }
+
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    setMessage("Connexion réussie ! Redirection...");
-    setTimeout(() => {
-      navigate("/profil-superviseur"); 
-    }, 1500);
-  } catch (err) {
-    if (err.response?.status === 500) {
-      setError("Une erreur serveur est survenue lors de la vérification.");
-    } else {
-      setError(err.response?.data?.message || "Code de vérification invalide ou expiré.");
-    }
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-  if (step === 3) {
-    return (
-      <div
-        style={{
-          textAlign: "center",
-          marginTop: "100px",
-          fontFamily: '"Segoe UI", Roboto, sans-serif',
-        }}
-      >
-        {message && (
-          <p style={{ color: "#2f855a", fontSize: "20px", fontWeight: "bold" }}>
-            {message}
-          </p>
-        )}
-      </div>
-    );
-  }
+  // ==============================
+  // AFFICHAGE
+  // ==============================
 
   return (
     <div style={styles.container}>
+
+      {/* ==============================
+          PARTIE GAUCHE
+          ============================== */}
+
       <div style={styles.leftSection}>
+
         <div style={styles.logoContainer}>
-          <h1 style={styles.logoText}>PORTNET</h1>
-          <p style={styles.logoSubtext}>— COMMERCE EXTÉRIEUR —</p>
+          <h1 style={styles.logoText}>
+            PORTNET
+          </h1>
+
+          <p style={styles.logoSubtext}>
+            — COMMERCE EXTÉRIEUR —
+          </p>
         </div>
 
         <div style={styles.badgeLine}>
-          <span style={styles.badgeText}>Votre Espace</span>
+          <span style={styles.badgeText}>
+            Votre Espace
+          </span>
         </div>
 
         <h2 style={styles.mainTitle}>
           Superviseur
-          <br />
         </h2>
 
         <p style={styles.descriptionText}>
-          Le Portail Marocain des Procédures du Commerce Extérieur met à votre
-          disposition un espace de simulation des coûts d'importation et
-          d'exportation. Conçu pour simplifier vos démarches, cet outil vous
-          permet d'obtenir une estimation claire et fiable des coûts liés à vos
-          opérations, tout en vous offrant une meilleure visibilité pour
-          faciliter votre prise de décision.
+          Le Portail Marocain des Procédures du
+          Commerce Extérieur met à votre disposition
+          un espace de simulation des coûts
+          d'importation et d'exportation.
+          Conçu pour simplifier vos démarches,
+          cet outil vous permet d'obtenir une
+          estimation claire et fiable des coûts liés
+          à vos opérations, tout en vous offrant une
+          meilleure visibilité pour faciliter votre
+          prise de décision.
         </p>
 
         <div style={styles.featuresContainer}>
-          <div style={styles.featureBadge}>🛡️ Connexion sécurisée</div>
-          <div style={styles.featureBadge}>🕒 Disponibilité 24/24</div>
-          <div style={styles.featureBadge}>📈 Performance et traçabilité</div>
+
+          <div style={styles.featureBadge}>
+            🛡️ Connexion sécurisée
+          </div>
+
+          <div style={styles.featureBadge}>
+            🕒 Disponibilité 24/24
+          </div>
+
+          <div style={styles.featureBadge}>
+            📈 Performance et traçabilité
+          </div>
+
         </div>
       </div>
 
+      {/* ==============================
+          PARTIE DROITE
+          ============================== */}
+
       <div style={styles.rightSection}>
+
         <div style={styles.formCard}>
-          <h3 style={styles.formTitle}>Connexion</h3>
+
+          <h3 style={styles.formTitle}>
+            Connexion
+          </h3>
+
           <p style={styles.formSubtitle}>
-            Accédez à votre compte opérateur en toute sécurité.
+            Accédez à votre compte superviseur
+            en toute sécurité.
           </p>
 
-          {message && <p style={styles.successAlert}>{message}</p>}
-          {error && <p style={styles.errorAlert}>{error}</p>}
+          {/* MESSAGE SUCCÈS */}
+
+          {message && (
+            <p style={styles.successAlert}>
+              {message}
+            </p>
+          )}
+
+          {/* MESSAGE ERREUR */}
+
+          {error && (
+            <p style={styles.errorAlert}>
+              {error}
+            </p>
+          )}
+
+          {/* ==============================
+              ÉTAPE 1
+              ============================== */}
 
           {step === 1 ? (
+
             <form onSubmit={handleStartLogin}>
+
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Adresse Email</label>
+
+                <label style={styles.label}>
+                  Adresse Email
+                </label>
+
                 <input
                   type="email"
                   name="email"
@@ -168,11 +354,17 @@ function LoginSuperviseur() {
                   onChange={handleInputChange}
                   required
                   style={styles.input}
+                  placeholder="exemple@email.com"
                 />
+
               </div>
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Mot de passe</label>
+
+                <label style={styles.label}>
+                  Mot de passe
+                </label>
+
                 <input
                   type="password"
                   name="password"
@@ -183,16 +375,21 @@ function LoginSuperviseur() {
                   style={styles.input}
                   placeholder="••••••••"
                 />
+
               </div>
 
               <div style={styles.forgotPasswordContainer}>
+
                 <button
                   type="button"
-                  onClick={() => navigate("/forgot-password")}
+                  onClick={() =>
+                    navigate("/forgot-password")
+                  }
                   style={styles.linkButton}
                 >
                   Mot de passe oublié ?
                 </button>
+
               </div>
 
               <button
@@ -201,147 +398,152 @@ function LoginSuperviseur() {
                 style={{
                   ...styles.primaryButton,
                   opacity: isLoading ? 0.7 : 1,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
+                  cursor: isLoading
+                    ? "not-allowed"
+                    : "pointer",
                 }}
               >
+
                 {isLoading ? (
                   <>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{ animation: "spin 1s linear infinite" }}
-                    >
-                      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="31.4 31.4"
-                        opacity="0.3"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="15 31.4"
-                      />
-                    </svg>
+                    <span style={styles.spinner}></span>
                     Connexion en cours...
                   </>
                 ) : (
                   "Se connecter"
                 )}
+
               </button>
 
-              <div style={styles.registerPromptContainer}>
-                <span style={styles.registerPromptText}>
+              <div
+                style={
+                  styles.registerPromptContainer
+                }
+              >
+
+                <span
+                  style={styles.registerPromptText}
+                >
                   Vous n'avez pas de compte ?{" "}
                 </span>
+
                 <button
                   type="button"
-                  onClick={() => navigate("/register")}
-                  style={styles.registerLinkButton}
+                  onClick={() =>
+                    navigate("/register")
+                  }
+                  style={
+                    styles.registerLinkButton
+                  }
                 >
                   S'inscrire
                 </button>
+
               </div>
+
             </form>
+
           ) : (
+
+            /* ==============================
+               ÉTAPE 2 : OTP
+               ============================== */
+
             <form onSubmit={handleConfirmLogin}>
-              {/*<p style={styles.otpNotice}>Un code de vérification vous a été envoyé par mail pour sécuriser votre accès.</p>*/}
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Code de vérification</label>
+
+                <label style={styles.label}>
+                  Code de vérification
+                </label>
+
                 <input
                   type="text"
                   value={otpData.code}
-                  onChange={(e) =>
-                    setOtpData({ ...otpData, code: e.target.value })
-                  }
+                  onChange={(e) => {
+                    const value =
+                      e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+
+                    setOtpData({
+                      ...otpData,
+                      code: value,
+                    });
+                  }}
                   required
                   maxLength={6}
                   style={styles.inputOtp}
                   placeholder="Entrez votre code"
+                  inputMode="numeric"
+                  autoFocus
                 />
+
               </div>
 
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={
+                  isLoading ||
+                  otpData.code.length !== 6
+                }
                 style={{
                   ...styles.successButton,
-                  opacity: isLoading ? 0.7 : 1,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
+                  opacity:
+                    isLoading ||
+                    otpData.code.length !== 6
+                      ? 0.7
+                      : 1,
+                  cursor:
+                    isLoading ||
+                    otpData.code.length !== 6
+                      ? "not-allowed"
+                      : "pointer",
                 }}
               >
+
                 {isLoading ? (
                   <>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{ animation: "spin 1s linear infinite" }}
-                    >
-                      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="31.4 31.4"
-                        opacity="0.3"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="15 31.4"
-                      />
-                    </svg>
+                    <span style={styles.spinner}></span>
                     Validation...
                   </>
                 ) : (
                   "Valider le code"
                 )}
+
               </button>
+
               <button
                 type="button"
-                onClick={() => window.location.reload()}
+                onClick={() => {
+                  setStep(1);
+                  setError("");
+                  setMessage("");
+                  setOtpData({
+                    email: "",
+                    code: "",
+                  });
+                }}
                 style={styles.registerLinkButton}
               >
                 Réessayer la connexion
               </button>
+
             </form>
           )}
+
         </div>
       </div>
     </div>
   );
 }
 
+// ======================================================
+// STYLES
+// ======================================================
+
 const styles = {
+
   container: {
     display: "flex",
     position: "absolute",
@@ -352,14 +554,19 @@ const styles = {
     margin: 0,
     padding: 0,
     boxSizing: "border-box",
-    fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+    fontFamily:
+      '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
     backgroundColor: "#ffffff",
   },
 
   leftSection: {
     flex: 1,
     backgroundColor: "#f4f6f8",
-    backgroundImage: `linear-gradient(rgba(201, 196, 196, 0.45), rgba(255, 255, 255, 0.88 )), url(${MonImageFond})`,
+    backgroundImage:
+      `linear-gradient(
+        rgba(201, 196, 196, 0.45),
+        rgba(255, 255, 255, 0.88)
+      ), url(${MonImageFond})`,
     backgroundSize: "cover",
     backgroundPosition: "center",
     backgroundRepeat: "no-repeat",
@@ -373,12 +580,14 @@ const styles = {
     position: "relative",
     zIndex: 1,
   },
+
   logoContainer: {
     position: "absolute",
     top: "0px",
     left: "50%",
     transform: "translateX(-50%)",
   },
+
   logoText: {
     fontSize: "50px",
     fontWeight: "500",
@@ -386,22 +595,26 @@ const styles = {
     letterSpacing: "3px",
     color: "#00438b",
     marginBottom: "5px",
-    textShadow: "2px 2px 4px rgba(0, 0, 0, 0.5)",
+    textShadow:
+      "2px 2px 4px rgba(0, 0, 0, 0.5)",
   },
+
   logoSubtext: {
     fontSize: "10px",
     letterSpacing: "2px",
     color: "#faab00",
-    margin: "0 0 0 0",
+    margin: "0",
     fontWeight: "600",
     fontFamily: "Roboto, serif",
   },
+
   badgeLine: {
     display: "flex",
     alignItems: "center",
     gap: "10px",
     marginBottom: "10px",
   },
+
   badgeText: {
     fontSize: "40px",
     fontWeight: "500",
@@ -410,15 +623,17 @@ const styles = {
     letterSpacing: "1px",
     marginTop: "100px",
   },
+
   mainTitle: {
     fontSize: "40px",
-    color: "rgb(5, 5, 5)",
+    color: "#050505",
     fontFamily: "Roboto, serif",
     lineHeight: "1.2",
     fontWeight: "100",
     marginBottom: "25px",
     letterSpacing: "1px",
   },
+
   descriptionText: {
     fontSize: "15px",
     color: "#000000",
@@ -426,11 +641,14 @@ const styles = {
     marginBottom: "40px",
     maxWidth: "500px",
   },
+
   featuresContainer: {
     display: "flex",
     gap: "12px",
     flexWrap: "wrap",
+    justifyContent: "center",
   },
+
   featureBadge: {
     backgroundColor: "#faab00",
     padding: "8px 16px",
@@ -438,8 +656,10 @@ const styles = {
     fontSize: "13px",
     color: "#4a5568",
     border: "1px solid #e2e8f0",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+    boxShadow:
+      "0 2px 4px rgba(0,0,0,0.02)",
   },
+
   rightSection: {
     flex: 1,
     display: "flex",
@@ -447,25 +667,30 @@ const styles = {
     justifyContent: "center",
     padding: "40px",
   },
+
   formCard: {
     width: "100%",
     maxWidth: "460px",
   },
+
   formTitle: {
     fontSize: "28px",
     color: "#1a202c",
     fontWeight: "700",
     margin: "0 0 8px 0",
   },
+
   formSubtitle: {
     fontSize: "14px",
     color: "#718096",
     margin: "0 0 30px 0",
   },
+
   inputGroup: {
     marginBottom: "18px",
     textAlign: "left",
   },
+
   label: {
     display: "block",
     fontSize: "14px",
@@ -473,6 +698,7 @@ const styles = {
     color: "#2d3748",
     marginBottom: "6px",
   },
+
   input: {
     width: "100%",
     padding: "11px 14px",
@@ -486,6 +712,7 @@ const styles = {
     outline: "none",
     fontWeight: "bold",
   },
+
   inputOtp: {
     width: "100%",
     padding: "12px 14px",
@@ -495,9 +722,11 @@ const styles = {
     fontSize: "18px",
     textAlign: "center",
     color: "#000000",
-    letterSpacing: "2px",
+    letterSpacing: "4px",
     boxSizing: "border-box",
+    outline: "none",
   },
+
   successAlert: {
     backgroundColor: "#f0fff4",
     color: "#2f855a",
@@ -507,6 +736,7 @@ const styles = {
     marginBottom: "20px",
     border: "1px solid #c6f6d5",
   },
+
   errorAlert: {
     backgroundColor: "#fff5f5",
     color: "#c53030",
@@ -516,12 +746,7 @@ const styles = {
     marginBottom: "20px",
     border: "1px solid #fed7d7",
   },
-  otpNotice: {
-    fontSize: "14px",
-    color: "#099b22",
-    lineHeight: "1.5",
-    marginBottom: "20px",
-  },
+
   primaryButton: {
     width: "100%",
     padding: "13px",
@@ -533,7 +758,12 @@ const styles = {
     fontWeight: "600",
     cursor: "pointer",
     marginTop: "10px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
   },
+
   successButton: {
     width: "100%",
     padding: "13px",
@@ -545,12 +775,18 @@ const styles = {
     fontWeight: "600",
     cursor: "pointer",
     marginTop: "10px",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: "8px",
   },
+
   forgotPasswordContainer: {
     textAlign: "right",
     marginTop: "-8px",
     marginBottom: "15px",
   },
+
   linkButton: {
     background: "none",
     border: "none",
@@ -561,14 +797,17 @@ const styles = {
     textDecoration: "underline",
     fontWeight: "500",
   },
+
   registerPromptContainer: {
     textAlign: "center",
     marginTop: "20px",
   },
+
   registerPromptText: {
     fontSize: "14px",
     color: "#718096",
   },
+
   registerLinkButton: {
     background: "none",
     border: "none",
@@ -578,6 +817,17 @@ const styles = {
     cursor: "pointer",
     padding: 0,
     textDecoration: "underline",
+    marginTop: "15px",
+  },
+
+  spinner: {
+    width: "16px",
+    height: "16px",
+    border: "3px solid rgba(255,255,255,0.4)",
+    borderTop: "3px solid #ffffff",
+    borderRadius: "50%",
+    display: "inline-block",
+    animation: "spin 1s linear infinite",
   },
 };
 
