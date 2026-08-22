@@ -15,6 +15,7 @@ import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/operateurs/dossiers")
@@ -342,7 +343,7 @@ public class DemandeOperateurController {
         }
     }
     @GetMapping("/{numeroDfd}/pdf")
-    public ResponseEntity<?> telechargerPdf(
+    public ResponseEntity<byte[]> telechargerPdf(
 
             @PathVariable String numeroDfd,
 
@@ -352,59 +353,68 @@ public class DemandeOperateurController {
             )
             String operateurHeader) {
 
-        String email =
-                extractEmail(operateurHeader);
+        String email = extractEmail(operateurHeader);
 
         if (email == null) {
-
             return ResponseEntity
                     .badRequest()
+                    .contentType(MediaType.TEXT_PLAIN)
                     .body(
-                            "L'en-tête X-User-Id " +
-                                    "(email) est obligatoire."
+                            "L'en-tête X-User-Id est obligatoire."
+                                    .getBytes(StandardCharsets.UTF_8)
                     );
         }
 
         try {
 
             byte[] pdfBytes =
-                    operateurDossierService
-                            .genererPdfDossier(
-                                    numeroDfd,
-                                    email
-                            );
+                    operateurDossierService.genererPdfDossier(
+                            numeroDfd,
+                            email
+                    );
 
-            HttpHeaders headers =
-                    new HttpHeaders();
+            if (pdfBytes == null || pdfBytes.length == 0) {
+                return ResponseEntity
+                        .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .body(
+                                "Le PDF généré est vide."
+                                        .getBytes(StandardCharsets.UTF_8)
+                        );
+            }
 
-            headers.setContentType(
-                    MediaType.APPLICATION_PDF
-            );
-
-            headers.setContentDispositionFormData(
-                    "attachment",
-                    "Dossier_" +
-                            numeroDfd +
-                            ".pdf"
-            );
-
-            headers.setCacheControl(
-                    "must-revalidate, " +
-                            "post-check=0, " +
-                            "pre-check=0"
-            );
-
-            return new ResponseEntity<>(
-                    pdfBytes,
-                    headers,
-                    HttpStatus.OK
-            );
+            return ResponseEntity.ok()
+                    .contentType(MediaType.APPLICATION_PDF)
+                    .contentLength(pdfBytes.length)
+                    .header(
+                            HttpHeaders.CONTENT_DISPOSITION,
+                            "attachment; filename=\"Dossier_"
+                                    + numeroDfd
+                                    + ".pdf\""
+                    )
+                    .header(
+                            HttpHeaders.CACHE_CONTROL,
+                            "no-cache, no-store, must-revalidate"
+                    )
+                    .header(
+                            HttpHeaders.PRAGMA,
+                            "no-cache"
+                    )
+                    .body(pdfBytes);
 
         } catch (RuntimeException e) {
 
+            e.printStackTrace();
+
             return ResponseEntity
-                    .badRequest()
-                    .body(e.getMessage());
+                    .status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .contentType(MediaType.TEXT_PLAIN)
+                    .body(
+                            (
+                                    "Erreur lors de la génération du PDF : "
+                                            + e.getMessage()
+                            ).getBytes(StandardCharsets.UTF_8)
+                    );
         }
     }
 
@@ -414,52 +424,33 @@ public class DemandeOperateurController {
 
     @PostMapping(
             value = "/{numeroDfd}/documents/upload",
-            consumes =
-                    MediaType.MULTIPART_FORM_DATA_VALUE
+            consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
-    public ResponseEntity<?> uploadDocument(@PathVariable String numeroDfd,
-                                            @RequestParam("file") MultipartFile file,
-                                            @RequestParam("typeDocument") String typeDocument, @RequestParam(value = "description", required = false) String description,
-                                            @RequestHeader(
-                                                    value = "X-User-Id",
-                                                    required = false
-                                            )
-                                            String operateurHeader) {
+    public ResponseEntity<?> uploadDocument(
+            @PathVariable String numeroDfd,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("typeDocument") String typeDocument,
+            @RequestParam(value = "description", required = false) String description,
+            @RequestHeader(value = "X-User-Id", required = false) String operateurHeader) {
 
-        String email =
-                extractEmail(operateurHeader);
+        String email = operateurHeader; // ou votre méthode d'extraction
 
         if (email == null) {
-
-            return ResponseEntity
-                    .badRequest()
-                    .body(
-                            "L'en-tête X-User-Id " +
-                                    "(email) est obligatoire."
-                    );
+            return ResponseEntity.badRequest().body("L'en-tête X-User-Id est obligatoire.");
         }
 
         try {
+            Document document = operateurDossierService.ajouterDocumentPhysique(
+                    numeroDfd, typeDocument, description, file, email
+            );
 
-            Document document =
-                    operateurDossierService
-                            .ajouterDocumentPhysique(
-                                    numeroDfd,
-                                    typeDocument,
-                                    description,
-                                    file,
-                                    email
-                            );
-
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body(document);
+            // ✅ SOLUTION : Renvoyer un message simple au lieu de l'entité Document brute
+            return ResponseEntity.status(HttpStatus.CREATED)
+                    .body(Map.of("message", "Document téléversé avec succès", "nomFichier", document.getNomFichier()));
 
         } catch (RuntimeException e) {
-
-            return ResponseEntity
-                    .badRequest()
-                    .body(e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.badRequest().body(e.getMessage());
         }
     }
     @GetMapping("/{numeroDfd}/documents/{documentId}/download")
@@ -480,5 +471,7 @@ public class DemandeOperateurController {
                 .contentType(MediaType.APPLICATION_OCTET_STREAM)
                 .body(doc.getContenu());
     }
+
+
 
 }

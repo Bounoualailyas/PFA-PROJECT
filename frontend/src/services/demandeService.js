@@ -2,16 +2,25 @@ import api from './api';
 
 export const demandeService = {
 
+  // ============================================================
+  // MES DEMANDES
+  // ============================================================
   getMesDemandes: async () => {
     return await api.get('/api/operateurs/dossiers');
   },
 
+  // ============================================================
+  // DETAIL D'UNE DEMANDE
+  // ============================================================
   getDemandeDetail: async (numeroDfd) => {
     return await api.get(
       `/api/operateurs/dossiers/${numeroDfd}`
     );
   },
 
+  // ============================================================
+  // CREER UN BROUILLON
+  // ============================================================
   creerDemande: async (demandeData) => {
     return await api.post(
       '/api/operateurs/dossiers/brouillon',
@@ -19,13 +28,29 @@ export const demandeService = {
     );
   },
 
-  telechargerDocument: (numeroDfd, documentId, emailOperateur) => {
-    return api.get(`/api/operateurs/dossiers/${numeroDfd}/documents/${documentId}/download`, {
-        params: { emailOperateur },
-        responseType: 'blob' // Indispensable pour recevoir les octets du fichier
-    });
+  // ============================================================
+  // TELECHARGER UN DOCUMENT
+  // ============================================================
+  telechargerDocument: async (
+    numeroDfd,
+    documentId,
+    emailOperateur
+  ) => {
+
+    return await api.get(
+      `/api/operateurs/dossiers/${numeroDfd}/documents/${documentId}/download`,
+      {
+        params: {
+          emailOperateur
+        },
+        responseType: 'blob'
+      }
+    );
   },
 
+  // ============================================================
+  // MODIFIER UNE DEMANDE
+  // ============================================================
   modifierDemande: async (numeroDfd, demandeData) => {
     return await api.put(
       `/api/operateurs/dossiers/${numeroDfd}`,
@@ -33,18 +58,27 @@ export const demandeService = {
     );
   },
 
+  // ============================================================
+  // SUPPRIMER
+  // ============================================================
   supprimerDemande: async (numeroDfd) => {
     return await api.delete(
       `/api/operateurs/dossiers/${numeroDfd}`
     );
   },
 
+  // ============================================================
+  // SOUMETTRE
+  // ============================================================
   soumettreDemande: async (numeroDfd) => {
     return await api.put(
       `/api/operateurs/dossiers/${numeroDfd}/soumettre`
     );
   },
 
+  // ============================================================
+  // TELECHARGER PDF
+  // ============================================================
   telechargerPdf: async (numeroDfd) => {
     return await api.get(
       `/api/operateurs/dossiers/${numeroDfd}/pdf`,
@@ -54,24 +88,36 @@ export const demandeService = {
     );
   },
 
-  uploadDocument: (numeroDfd, file, typeDocument, description) => {
+  // ============================================================
+  // UPLOAD DOCUMENT
+  // ============================================================
+  uploadDocument: async (
+    numeroDfd,
+    file,
+    typeDocument,
+    description
+  ) => {
+
     const formData = new FormData();
 
     formData.append('file', file);
     formData.append('typeDocument', typeDocument);
 
-    if (description) {
-      formData.append('description', description);
+    if (description && description.trim() !== '') {
+      formData.append(
+        'description',
+        description.trim()
+      );
     }
 
-    return api.post(
+    return await api.post(
       `/api/operateurs/dossiers/${numeroDfd}/documents/upload`,
       formData,
       {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
+        // 50 MB côté navigateur Axios
+        maxContentLength: 50 * 1024 * 1024,
+        maxBodyLength: 50 * 1024 * 1024
       }
     );
-  },
+  }
 };

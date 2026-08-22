@@ -14,13 +14,16 @@ public interface DemandeFranchiseRepository
 
     List<DemandeFranchise> findByOperateurEmail(String operateurEmail);
 
-    Optional<DemandeFranchise> findByNumeroDfdAndOperateurEmail(String numeroDfd, String operateurEmail);
+    Optional<DemandeFranchise> findByNumeroDfdAndOperateurEmail(
+            String numeroDfd,
+            String operateurEmail
+    );
 
     List<DemandeFranchise> findByEtat(EtatDemande etatDemande);
 
     List<DemandeFranchise> findByAgentEmail(String agentEmail);
+
     List<DemandeFranchise> findByAgentEmailIsNotNull();
 
-    // ✅ Correction du type de retour : List<DemandeFranchise>
     List<DemandeFranchise> findByAgentEmailIgnoreCase(String agentEmail);
 }

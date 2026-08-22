@@ -3,9 +3,8 @@
 const api = axios.create({
   baseURL: 'http://localhost:8082',
   withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json'
-  },
+  // ❌ Ne mettez pas 'Content-Type': 'application/json' en dur ici,
+  // car cela écrase le boundary multipart pour les fichiers !
 });
 
 // Intercepteur exécuté AVANT chaque requête HTTP
@@ -21,12 +20,20 @@ api.interceptors.request.use(
       console.warn("⚠️ Aucun token trouvé dans sessionStorage");
     }
 
-    // 👈 Injection indispensable du header X-User-Id
     if (userEmail) {
       config.headers['X-User-Id'] = userEmail;
       console.log("✅ X-User-Id injecté avec succès:", userEmail);
     } else {
       console.warn("⚠️ Aucun 'userEmail' trouvé dans sessionStorage !");
+    }
+
+    // 👈 CORRECTION CRUCIALE POUR LES FICHIERS :
+    // Si on envoie un FormData, on supprime le Content-Type par défaut
+    // pour laisser Axios et le navigateur générer le boundary multipart correct.
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    } else {
+      config.headers['Content-Type'] = 'application/json';
     }
 
     return config;

@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import { demandeService } from '../services/demandeService';
-
 import {
   Plus,
   Send,
@@ -23,34 +22,163 @@ import {
 // ============================================================
 
 export const PAYS_LIST = [
-  "Maroc", "Afghanistan", "Afrique du Sud", "Albanie", "Algérie", "Allemagne",
-  "Andorre", "Angola", "Arabie Saoudite", "Argentine", "Arménie", "Australie",
-  "Autriche", "Azerbaïdjan", "Bahamas", "Bahreïn", "Bangladesh", "Belgique",
-  "Bénin", "Bhoutan", "Biélorussie", "Bolivie", "Bosnie-Herzégovine", "Botswana",
-  "Brésil", "Bulgarie", "Burkina Faso", "Burundi", "Cambodge", "Cameroun",
-  "Canada", "Cap-Vert", "Chili", "Chine", "Chypre", "Colombie", "Comores",
-  "Congo", "Corée du Sud", "Costa Rica", "Côte d'Ivoire", "Croatie", "Cuba",
-  "Danemark", "Djibouti", "Égypte", "Émirats Arabes Unis", "Équateur", "Espagne",
-  "Estonie", "États-Unis", "Éthiopie", "Finlande", "France", "Gabon", "Gambie",
-  "Géorgie", "Ghana", "Grèce", "Guinée", "Haïti", "Honduras", "Hongrie", "Inde",
-  "Indonésie", "Irak", "Iran", "Irlande", "Islande", "Israël", "Italie", "Jamaïque",
-  "Japon", "Jordanie", "Kazakhstan", "Kenya", "Koweït", "Laos", "Lesotho",
-  "Lettonie", "Liban", "Libéria", "Libye", "Lituanie", "Luxembourg", "Madagascar",
-  "Malaisie", "Malawi", "Maldives", "Mali", "Malte", "Maurice", "Mauritanie",
-  "Mexique", "Moldavie", "Monaco", "Mongolie", "Monténégro", "Mozambique",
-  "Namibie", "Népal", "Nicaragua", "Niger", "Nigéria", "Norvège", "Nouvelle-Zélande",
-  "Oman", "Ouganda", "Ouzbékistan", "Pakistan", "Palestine", "Panama", "Paraguay",
-  "Pays-Bas", "Pérou", "Philippines", "Pologne", "Portugal", "Qatar",
-  "République Centrafricaine", "République Démocratique du Congo", "République Tchèque",
-  "Roumanie", "Royaume-Uni", "Russie", "Rwanda", "Sénégal", "Serbie", "Seychelles",
-  "Sierra Leone", "Singapour", "Slovaquie", "Slovénie", "Somalie", "Soudan",
-  "Suède", "Suisse", "Syrie", "Tadjikistan", "Tanzanie", "Tchad", "Thaïlande",
-  "Togo", "Tunisie", "Turkménistan", "Turquie", "Ukraine", "Uruguay", "Venezuela",
-  "Viêt Nam", "Yémen", "Zambie", "Zimbabwe"
+  "Maroc",
+  "Afghanistan",
+  "Afrique du Sud",
+  "Albanie",
+  "Algérie",
+  "Allemagne",
+  "Andorre",
+  "Angola",
+  "Arabie Saoudite",
+  "Argentine",
+  "Arménie",
+  "Australie",
+  "Autriche",
+  "Azerbaïdjan",
+  "Bahamas",
+  "Bahreïn",
+  "Bangladesh",
+  "Belgique",
+  "Bénin",
+  "Bhoutan",
+  "Biélorussie",
+  "Bolivie",
+  "Bosnie-Herzégovine",
+  "Botswana",
+  "Brésil",
+  "Bulgarie",
+  "Burkina Faso",
+  "Burundi",
+  "Cambodge",
+  "Cameroun",
+  "Canada",
+  "Cap-Vert",
+  "Chili",
+  "Chine",
+  "Chypre",
+  "Colombie",
+  "Comores",
+  "Congo",
+  "Corée du Sud",
+  "Costa Rica",
+  "Côte d'Ivoire",
+  "Croatie",
+  "Cuba",
+  "Danemark",
+  "Djibouti",
+  "Égypte",
+  "Émirats Arabes Unis",
+  "Équateur",
+  "Espagne",
+  "Estonie",
+  "États-Unis",
+  "Éthiopie",
+  "Finlande",
+  "France",
+  "Gabon",
+  "Gambie",
+  "Géorgie",
+  "Ghana",
+  "Grèce",
+  "Guinée",
+  "Haïti",
+  "Honduras",
+  "Hongrie",
+  "Inde",
+  "Indonésie",
+  "Irak",
+  "Iran",
+  "Irlande",
+  "Islande",
+  "Israël",
+  "Italie",
+  "Jamaïque",
+  "Japon",
+  "Jordanie",
+  "Kazakhstan",
+  "Kenya",
+  "Koweït",
+  "Laos",
+  "Lesotho",
+  "Lettonie",
+  "Liban",
+  "Libéria",
+  "Libye",
+  "Lituanie",
+  "Luxembourg",
+  "Madagascar",
+  "Malaisie",
+  "Malawi",
+  "Maldives",
+  "Mali",
+  "Malte",
+  "Maurice",
+  "Mauritanie",
+  "Mexique",
+  "Moldavie",
+  "Monaco",
+  "Mongolie",
+  "Monténégro",
+  "Mozambique",
+  "Namibie",
+  "Népal",
+  "Nicaragua",
+  "Niger",
+  "Nigéria",
+  "Norvège",
+  "Nouvelle-Zélande",
+  "Oman",
+  "Ouganda",
+  "Ouzbékistan",
+  "Pakistan",
+  "Palestine",
+  "Panama",
+  "Paraguay",
+  "Pays-Bas",
+  "Pérou",
+  "Philippines",
+  "Pologne",
+  "Portugal",
+  "Qatar",
+  "République Centrafricaine",
+  "République Démocratique du Congo",
+  "République Tchèque",
+  "Roumanie",
+  "Royaume-Uni",
+  "Russie",
+  "Rwanda",
+  "Sénégal",
+  "Serbie",
+  "Seychelles",
+  "Sierra Leone",
+  "Singapour",
+  "Slovaquie",
+  "Slovénie",
+  "Somalie",
+  "Soudan",
+  "Suède",
+  "Suisse",
+  "Syrie",
+  "Tadjikistan",
+  "Tanzanie",
+  "Tchad",
+  "Thaïlande",
+  "Togo",
+  "Tunisie",
+  "Turkménistan",
+  "Turquie",
+  "Ukraine",
+  "Uruguay",
+  "Venezuela",
+  "Viêt Nam",
+  "Yémen",
+  "Zambie",
+  "Zimbabwe"
 ];
 
 // ============================================================
-// COMPOSANT PRINCIPAL
+// COMPOSANT
 // ============================================================
 
 const DemandeOperateur = () => {
@@ -69,6 +197,10 @@ const DemandeOperateur = () => {
   const [editingNumeroDfd, setEditingNumeroDfd] = useState(null);
   const [selectedDemande, setSelectedDemande] = useState(null);
 
+  // ============================================================
+  // DOCUMENT UPLOAD
+  // ============================================================
+
   const [selectedFile, setSelectedFile] = useState(null);
   const [docType, setDocType] = useState('');
   const [docDescription, setDocDescription] = useState('');
@@ -86,7 +218,8 @@ const DemandeOperateur = () => {
     nomenclatureDouaniere: ''
   };
 
-  const [searchParams, setSearchParams] = useState(initialSearchState);
+  const [searchParams, setSearchParams] =
+    useState(initialSearchState);
 
   // ============================================================
   // FORMULAIRE
@@ -103,13 +236,14 @@ const DemandeOperateur = () => {
     documents: []
   };
 
-  const [formData, setFormData] = useState(initialFormState);
+  const [formData, setFormData] =
+    useState(initialFormState);
 
   // ============================================================
   // MARCHANDISE
   // ============================================================
 
-  const initialMarchandise = {
+  const [marchandise, setMarchandise] = useState({
     nomenclatureDouniere: '',
     designationCommerciale: '',
     poidsNet: '',
@@ -121,33 +255,28 @@ const DemandeOperateur = () => {
     paysProvenance: 'Maroc',
     paysOrigine: 'Maroc',
     observation: ''
-  };
-
-  const [marchandise, setMarchandise] = useState(initialMarchandise);
+  });
 
   // ============================================================
-  // CHARGEMENT INITIAL
+  // CHARGEMENT
   // ============================================================
 
   useEffect(() => {
     chargerDemandes();
   }, []);
 
-  // ============================================================
-  // CHARGER DEMANDES
-  // ============================================================
-
   const chargerDemandes = async () => {
     try {
-      setLoading(true);
-
-      const response = await demandeService.getMesDemandes();
+      const response =
+        await demandeService.getMesDemandes();
 
       let data = [];
 
       if (Array.isArray(response.data)) {
         data = response.data;
-      } else if (Array.isArray(response.data?.content)) {
+      } else if (
+        Array.isArray(response.data?.content)
+      ) {
         data = response.data.content;
       }
 
@@ -155,6 +284,7 @@ const DemandeOperateur = () => {
       setDemandesFiltrees(data);
 
     } catch (err) {
+
       console.error(
         "Erreur lors du chargement des demandes :",
         err
@@ -162,16 +292,6 @@ const DemandeOperateur = () => {
 
       setDemandes([]);
       setDemandesFiltrees([]);
-
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          "Impossible de charger les demandes."
-      });
-
-    } finally {
-      setLoading(false);
     }
   };
 
@@ -193,7 +313,9 @@ const DemandeOperateur = () => {
         d.numeroDfd
           ?.toLowerCase()
           .includes(
-            searchParams.numeroDfd.trim().toLowerCase()
+            searchParams.numeroDfd
+              .trim()
+              .toLowerCase()
           )
       );
     }
@@ -201,7 +323,8 @@ const DemandeOperateur = () => {
     if (searchParams.categorie) {
 
       resultats = resultats.filter(d =>
-        d.categorie?.toLowerCase() ===
+        d.categorie
+          ?.toLowerCase() ===
         searchParams.categorie.toLowerCase()
       );
     }
@@ -231,7 +354,9 @@ const DemandeOperateur = () => {
       );
     }
 
-    if (searchParams.nomenclatureDouaniere.trim()) {
+    if (
+      searchParams.nomenclatureDouaniere.trim()
+    ) {
 
       resultats = resultats.filter(d =>
         d.marchandises?.some(m =>
@@ -249,10 +374,6 @@ const DemandeOperateur = () => {
     setDemandesFiltrees(resultats);
   };
 
-  // ============================================================
-  // RESET RECHERCHE
-  // ============================================================
-
   const handleResetSearch = () => {
 
     setSearchParams(initialSearchState);
@@ -260,184 +381,7 @@ const DemandeOperateur = () => {
   };
 
   // ============================================================
-  // VOIR DETAILS
-  // ============================================================
-
-  const handleVoirDetails = async (numeroDfd) => {
-
-    try {
-
-      setActionLoading(true);
-
-      const response =
-        await demandeService.getDemandeDetail(numeroDfd);
-
-      setSelectedDemande(response.data);
-
-    } catch (err) {
-
-      console.error(
-        "Erreur lors de la récupération des détails :",
-        err
-      );
-
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          "Impossible de charger les détails."
-      });
-
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  // ============================================================
-  // TELECHARGER DOCUMENT
-  // ============================================================
-
-  const handleTelechargerDocument = async (documentItem) => {
-
-    if (!selectedDemande?.numeroDfd) {
-      setMessage({
-        type: 'error',
-        text: "Aucune demande sélectionnée."
-      });
-      return;
-    }
-
-    try {
-
-      setActionLoading(true);
-
-      const response =
-        await demandeService.telechargerDocument(
-          selectedDemande.numeroDfd,
-          documentItem.id
-        );
-
-      const blob = new Blob(
-        [response.data],
-        {
-          type:
-            response.headers?.['content-type'] ||
-            'application/octet-stream'
-        }
-      );
-
-      const fileName =
-        documentItem.nomFichier ||
-        documentItem.filename ||
-        'document_telecharge';
-
-      const url =
-        window.URL.createObjectURL(blob);
-
-      const link =
-        document.createElement('a');
-
-      link.href = url;
-      link.download = fileName;
-
-      document.body.appendChild(link);
-
-      link.click();
-
-      document.body.removeChild(link);
-
-      window.URL.revokeObjectURL(url);
-
-      setMessage({
-        type: 'success',
-        text: `Téléchargement réussi : ${fileName}`
-      });
-
-    } catch (error) {
-
-      console.error(
-        'Erreur lors du téléchargement :',
-        error
-      );
-
-      setMessage({
-        type: 'error',
-        text:
-          error.response?.data?.message ||
-          'Erreur lors du téléchargement du fichier.'
-      });
-
-    } finally {
-
-      setActionLoading(false);
-    }
-  };
-
-  // ============================================================
-  // TELECHARGER PDF
-  // ============================================================
-
-  const handleTelechargerPdf = async (numeroDfd) => {
-
-    try {
-
-      setPdfLoading(true);
-
-      const response =
-        await demandeService.telechargerPdf(numeroDfd);
-
-      const blob =
-        new Blob(
-          [response.data],
-          { type: 'application/pdf' }
-        );
-
-      const downloadUrl =
-        window.URL.createObjectURL(blob);
-
-      const link =
-        document.createElement('a');
-
-      link.href = downloadUrl;
-
-      link.download =
-        `Dossier_${numeroDfd}.pdf`;
-
-      document.body.appendChild(link);
-
-      link.click();
-
-      document.body.removeChild(link);
-
-      window.URL.revokeObjectURL(downloadUrl);
-
-      setMessage({
-        type: 'success',
-        text: `PDF ${numeroDfd} téléchargé avec succès.`
-      });
-
-    } catch (err) {
-
-      console.error(
-        "Erreur lors du téléchargement du PDF :",
-        err
-      );
-
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          "Erreur lors de la génération du PDF."
-      });
-
-    } finally {
-
-      setPdfLoading(false);
-    }
-  };
-
-  // ============================================================
-  // RESET FORMULAIRE
+  // RESET FORM
   // ============================================================
 
   const resetForm = () => {
@@ -452,12 +396,20 @@ const DemandeOperateur = () => {
 
     setDocDescription('');
 
-    setMarchandise(initialMarchandise);
+    setMarchandise({
+      nomenclatureDouniere: '',
+      designationCommerciale: '',
+      poidsNet: '',
+      unitePoids: 'KG',
+      quantiteNormalisee: '',
+      uniteComplementaire: 'U',
+      montantFob: '',
+      montantFret: '',
+      paysProvenance: 'Maroc',
+      paysOrigine: 'Maroc',
+      observation: ''
+    });
   };
-
-  // ============================================================
-  // OUVRIR / FERMER FORMULAIRE
-  // ============================================================
 
   const handleToggleForm = () => {
 
@@ -469,7 +421,99 @@ const DemandeOperateur = () => {
   };
 
   // ============================================================
-  // MODIFIER DEMANDE
+  // DETAILS
+  // ============================================================
+
+  const handleVoirDetails = async (numeroDfd) => {
+
+    try {
+
+      const response =
+        await demandeService.getDemandeDetail(
+          numeroDfd
+        );
+
+      setSelectedDemande(response.data);
+
+    } catch (err) {
+
+      console.error(
+        "Erreur lors de la récupération des détails :",
+        err
+      );
+
+      alert(
+        "Impossible de charger les détails."
+      );
+    }
+  };
+
+  // ============================================================
+  // PDF
+  // ============================================================
+
+  const handleTelechargerPdf = async (
+    numeroDfd
+  ) => {
+
+    setPdfLoading(true);
+
+    try {
+
+      const response =
+        await demandeService.telechargerPdf(
+          numeroDfd
+        );
+
+      const blob = new Blob(
+        [response.data],
+        {
+          type: 'application/pdf'
+        }
+      );
+
+      const downloadUrl =
+        window.URL.createObjectURL(blob);
+
+      const link =
+        document.createElement('a');
+
+      link.href = downloadUrl;
+
+      link.setAttribute(
+        'download',
+        `Dossier_${numeroDfd}.pdf`
+      );
+
+      document.body.appendChild(link);
+
+      link.click();
+
+      link.remove();
+
+      window.URL.revokeObjectURL(
+        downloadUrl
+      );
+
+    } catch (err) {
+
+      console.error(
+        "Erreur lors du téléchargement du PDF :",
+        err
+      );
+
+      alert(
+        "Erreur lors de la génération du PDF."
+      );
+
+    } finally {
+
+      setPdfLoading(false);
+    }
+  };
+
+  // ============================================================
+  // EDITION
   // ============================================================
 
   const handleEditDemande = (item) => {
@@ -478,21 +522,20 @@ const DemandeOperateur = () => {
 
     setFormData({
       categorie: item.categorie || '',
-      bureauDouanier: item.bureauDouanier || '',
-      expediteur: item.expediteur || '',
+      bureauDouanier:
+        item.bureauDouanier || '',
+      expediteur:
+        item.expediteur || '',
       adresseExpediteur:
         item.adresseExpediteur || '',
-      devise: item.devise || 'MAD',
+      devise:
+        item.devise || 'MAD',
       numeroTitreDeChange:
         item.numeroTitreDeChange || '',
       marchandises:
-        Array.isArray(item.marchandises)
-          ? item.marchandises
-          : [],
+        item.marchandises || [],
       documents:
-        Array.isArray(item.documents)
-          ? item.documents
-          : []
+        item.documents || []
     });
 
     setShowForm(true);
@@ -504,59 +547,61 @@ const DemandeOperateur = () => {
   };
 
   // ============================================================
-  // SUPPRIMER DEMANDE
+  // SUPPRESSION
   // ============================================================
 
-  const handleSupprimerDemande = async (numeroDfd) => {
+  const handleSupprimerDemande =
+    async (numeroDfd) => {
 
-    if (
-      !window.confirm(
-        `Êtes-vous sûr de vouloir supprimer la demande ${numeroDfd} ?`
-      )
-    ) {
-      return;
-    }
-
-    try {
+      if (
+        !window.confirm(
+          `Êtes-vous sûr de vouloir supprimer la demande ${numeroDfd} ?`
+        )
+      ) {
+        return;
+      }
 
       setActionLoading(true);
 
-      await demandeService.supprimerDemande(numeroDfd);
+      try {
 
-      setMessage({
-        type: 'success',
-        text:
-          `Demande ${numeroDfd} supprimée avec succès.`
-      });
+        await demandeService.supprimerDemande(
+          numeroDfd
+        );
 
-      if (
-        selectedDemande &&
-        selectedDemande.numeroDfd === numeroDfd
-      ) {
-        setSelectedDemande(null);
+        setMessage({
+          type: 'success',
+          text:
+            `Demande ${numeroDfd} supprimée avec succès.`
+        });
+
+        if (
+          selectedDemande &&
+          selectedDemande.numeroDfd === numeroDfd
+        ) {
+          setSelectedDemande(null);
+        }
+
+        chargerDemandes();
+
+      } catch (err) {
+
+        console.error(
+          "Erreur lors de la suppression :",
+          err
+        );
+
+        setMessage({
+          type: 'error',
+          text:
+            'Impossible de supprimer la demande.'
+        });
+
+      } finally {
+
+        setActionLoading(false);
       }
-
-      await chargerDemandes();
-
-    } catch (err) {
-
-      console.error(
-        "Erreur lors de la suppression :",
-        err
-      );
-
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          'Impossible de supprimer la demande.'
-      });
-
-    } finally {
-
-      setActionLoading(false);
-    }
-  };
+    };
 
   // ============================================================
   // AJOUT MARCHANDISE
@@ -565,272 +610,254 @@ const DemandeOperateur = () => {
   const handleAddMarchandise = () => {
 
     if (
-      !marchandise.designationCommerciale.trim()
+      !marchandise.designationCommerciale
     ) {
-
-      alert(
-        "Veuillez saisir au moins la désignation commerciale."
-      );
-
       return;
     }
 
-    setFormData(prev => ({
-      ...prev,
+    setFormData({
+      ...formData,
 
       marchandises: [
-        ...prev.marchandises,
+        ...formData.marchandises,
         {
           ...marchandise
         }
       ]
-    }));
+    });
 
-    setMarchandise(initialMarchandise);
+    setMarchandise({
+      nomenclatureDouniere: '',
+      designationCommerciale: '',
+      poidsNet: '',
+      unitePoids: 'KG',
+      quantiteNormalisee: '',
+      uniteComplementaire: 'U',
+      montantFob: '',
+      montantFret: '',
+      paysProvenance: 'Maroc',
+      paysOrigine: 'Maroc',
+      observation: ''
+    });
   };
 
-  // ============================================================
-  // SUPPRIMER MARCHANDISE
-  // ============================================================
+  const handleRemoveMarchandise = (
+    index
+  ) => {
 
-  const handleRemoveMarchandise = (index) => {
-
-    setFormData(prev => ({
-      ...prev,
+    setFormData({
+      ...formData,
 
       marchandises:
-        prev.marchandises.filter(
+        formData.marchandises.filter(
           (_, i) => i !== index
         )
-    }));
+    });
   };
 
   // ============================================================
-  // AJOUT DOCUMENT
+  // DOCUMENT
   // ============================================================
 
-  const handleAddDocumentPhysique = async () => {
+  const handleAddDocumentPhysique =
+    async () => {
 
-    if (!selectedFile || !docType) {
+      if (!selectedFile || !docType) {
 
-      alert(
-        "Veuillez sélectionner un fichier et définir son type."
-      );
+        alert(
+          "Veuillez sélectionner un fichier et définir son type."
+        );
 
-      return;
-    }
+        return;
+      }
 
-    // ----------------------------------------------------------
-    // DEMANDE EXISTANTE
-    // ----------------------------------------------------------
+      if (editingNumeroDfd) {
 
-    if (editingNumeroDfd) {
+        try {
 
-      try {
+          setActionLoading(true);
 
-        setActionLoading(true);
+          const res =
+            await demandeService.uploadDocument(
+              editingNumeroDfd,
+              selectedFile,
+              docType,
+              docDescription
+            );
 
-        const res =
-          await demandeService.uploadDocument(
-            editingNumeroDfd,
-            selectedFile,
-            docType,
-            docDescription
+          setFormData(prev => ({
+            ...prev,
+
+            documents: [
+              ...prev.documents,
+              res.data
+            ]
+          }));
+
+          setSelectedFile(null);
+          setDocType('');
+          setDocDescription('');
+
+        } catch (err) {
+
+          console.error(
+            "Erreur lors du téléversement :",
+            err
           );
 
-        setFormData(prev => ({
-          ...prev,
+          alert(
+            "Erreur lors de l'envoi du fichier."
+          );
 
-          documents: [
-            ...prev.documents,
-            res.data
-          ]
-        }));
+        } finally {
 
-        setSelectedFile(null);
-        setDocType('');
-        setDocDescription('');
+          setActionLoading(false);
+        }
 
-      } catch (err) {
+      } else {
 
-        console.error(
-          "Erreur lors du téléversement :",
-          err
-        );
+        const reader =
+          new FileReader();
 
-        alert(
-          err.response?.data?.message ||
-          "Erreur lors de l'envoi du fichier."
-        );
+        reader.onload = () => {
 
-      } finally {
+          const base64Content =
+            reader.result.split(',')[1];
 
-        setActionLoading(false);
-      }
+          const newDoc = {
 
-      return;
-    }
+            nomFichier:
+              selectedFile.name,
 
-    // ----------------------------------------------------------
-    // NOUVELLE DEMANDE
-    // ----------------------------------------------------------
+            typeDocument:
+              docType,
 
-    const reader = new FileReader();
-
-    reader.onload = () => {
-
-      try {
-
-        const base64Content =
-          reader.result.split(',')[1];
-
-        const extension =
-          selectedFile.name.includes('.')
-            ? selectedFile.name
+            extension:
+              selectedFile.name
                 .split('.')
-                .pop()
-                .toLowerCase()
-            : '';
+                .pop(),
 
-        const newDoc = {
+            description:
+              docDescription,
 
-          nomFichier:
-            selectedFile.name,
+            contenu:
+              base64Content
+          };
 
-          typeDocument:
-            docType,
+          setFormData(prev => ({
+            ...prev,
 
-          extension,
+            documents: [
+              ...prev.documents,
+              newDoc
+            ]
+          }));
 
-          description:
-            docDescription,
-
-          contenu:
-            base64Content
+          setSelectedFile(null);
+          setDocType('');
+          setDocDescription('');
         };
 
-        setFormData(prev => ({
-          ...prev,
-
-          documents: [
-            ...prev.documents,
-            newDoc
-          ]
-        }));
-
-        setSelectedFile(null);
-        setDocType('');
-        setDocDescription('');
-
-      } catch (error) {
-
-        console.error(
-          "Erreur lecture fichier :",
-          error
-        );
-
-        alert(
-          "Impossible de lire le fichier."
+        reader.readAsDataURL(
+          selectedFile
         );
       }
     };
 
-    reader.onerror = () => {
+  const handleRemoveDocument = (
+    index
+  ) => {
 
-      alert(
-        "Erreur lors de la lecture du fichier."
-      );
-    };
-
-    reader.readAsDataURL(selectedFile);
-  };
-
-  // ============================================================
-  // SUPPRIMER DOCUMENT
-  // ============================================================
-
-  const handleRemoveDocument = (index) => {
-
-    setFormData(prev => ({
-      ...prev,
+    setFormData({
+      ...formData,
 
       documents:
-        prev.documents.filter(
+        formData.documents.filter(
           (_, i) => i !== index
         )
-    }));
+    });
   };
 
   // ============================================================
-  // ENREGISTRER BROUILLON
+  // SAVE BROUILLON
   // ============================================================
 
-  const handleSubmitBrouillon = async (e) => {
+  const handleSubmitBrouillon =
+    async (e) => {
 
-    e.preventDefault();
-
-    try {
+      e.preventDefault();
 
       setLoading(true);
       setMessage(null);
 
-      if (editingNumeroDfd) {
+      try {
 
-        await demandeService.modifierDemande(
-          editingNumeroDfd,
-          formData
-        );
+        if (editingNumeroDfd) {
+
+          // Les documents déjà enregistrés possèdent un id et leur contenu binaire
+          // n'est volontairement pas renvoyé par le backend. On ne les renvoie donc
+          // pas dans le PUT : le backend conserve leurs fichiers existants.
+          // Seuls les nouveaux documents Base64 sont envoyés dans la modification.
+          const payload = {
+            ...formData,
+            documents: (formData.documents || []).filter(
+              doc => !doc.id && doc.contenu
+            )
+          };
+
+          await demandeService.modifierDemande(
+            editingNumeroDfd,
+            payload
+          );
+
+          setMessage({
+            type: 'success',
+            text:
+              'Demande modifiée avec succès ! Elle est maintenant à l’état NOUVEAU et peut être soumise.'
+          });
+
+        } else {
+
+          await demandeService.creerDemande(
+            formData
+          );
+
+          setMessage({
+            type: 'success',
+            text:
+              'Brouillon créé avec succès !'
+          });
+        }
+
+        setShowForm(false);
+
+        resetForm();
+
+        chargerDemandes();
+
+      } catch (err) {
+
+        console.error(err);
 
         setMessage({
-          type: 'success',
+          type: 'error',
           text:
-            'Demande mise à jour et remise en brouillon avec succès !'
+            "Erreur lors de l'enregistrement de la demande."
         });
 
-      } else {
+      } finally {
 
-        await demandeService.creerDemande(
-          formData
-        );
-
-        setMessage({
-          type: 'success',
-          text:
-            'Brouillon créé avec succès !'
-        });
+        setLoading(false);
       }
-
-      setShowForm(false);
-
-      resetForm();
-
-      await chargerDemandes();
-
-    } catch (err) {
-
-      console.error(
-        "Erreur enregistrement :",
-        err
-      );
-
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          "Erreur lors de l'enregistrement de la demande."
-      });
-
-    } finally {
-
-      setLoading(false);
-    }
-  };
+    };
 
   // ============================================================
   // SOUMETTRE
   // ============================================================
 
-  const handleSoumettre = async (numeroDfd) => {
+  const handleSoumettre = async (
+    numeroDfd
+  ) => {
 
     if (
       !window.confirm(
@@ -840,21 +867,21 @@ const DemandeOperateur = () => {
       return;
     }
 
-    try {
+    setActionLoading(true);
 
-      setActionLoading(true);
+    try {
 
       await demandeService.soumettreDemande(
         numeroDfd
       );
 
-      await chargerDemandes();
+      chargerDemandes();
 
       if (
         selectedDemande &&
         selectedDemande.numeroDfd === numeroDfd
       ) {
-        await handleVoirDetails(numeroDfd);
+        handleVoirDetails(numeroDfd);
       }
 
       setMessage({
@@ -865,55 +892,15 @@ const DemandeOperateur = () => {
 
     } catch (err) {
 
-      console.error(
-        "Erreur lors de la soumission :",
-        err
-      );
+      console.error(err);
 
-      setMessage({
-        type: 'error',
-        text:
-          err.response?.data?.message ||
-          "Erreur lors de la soumission de la demande."
-      });
+      alert(
+        "Erreur lors de la soumission de la demande."
+      );
 
     } finally {
 
       setActionLoading(false);
-    }
-  };
-
-  // ============================================================
-  // BADGE ETAT
-  // ============================================================
-
-  const getBadgeStyle = (etat) => {
-
-    switch (etat) {
-
-      case 'NOUVEAU':
-        return styles.badgeNouveau;
-
-      case 'REJETEE':
-      case 'REFUSEE':
-        return styles.badgeRejetee;
-
-      case 'COMPLEMENT_DEMANDE':
-        return styles.badgeComplement;
-
-      case 'VALIDEE':
-      case 'VALIDE':
-      case 'APPROUVEE':
-        return styles.badgeValide;
-
-      case 'SOUMISE_MCE':
-      case 'ENVOIE_ADIL':
-      case 'AFFECTEE_AGENT':
-      case 'EN_COURS':
-        return styles.badgeSoumis;
-
-      default:
-        return styles.badgeSoumis;
     }
   };
 
@@ -925,7 +912,7 @@ const DemandeOperateur = () => {
 
     <div style={styles.container}>
 
-      {/* ======================================================
+      {/* =====================================================
           HEADER
       ====================================================== */}
 
@@ -938,27 +925,29 @@ const DemandeOperateur = () => {
           </h2>
 
           <span style={styles.breadcrumb}>
-            Espace Opérateur&nbsp; › &nbsp;Liste et Suivi
+            Espace Opérateur &nbsp;›&nbsp;
+            Liste et Suivi
           </span>
 
         </div>
 
         <button
-          type="button"
           style={styles.btnPrimaryHeader}
           onClick={handleToggleForm}
         >
+
           <Plus size={18} />
 
           {showForm
             ? 'Fermer le formulaire'
             : 'Nouvelle demande'}
+
         </button>
 
       </div>
 
-      {/* ======================================================
-          MESSAGE
+      {/* =====================================================
+          ALERT
       ====================================================== */}
 
       {message && (
@@ -980,18 +969,11 @@ const DemandeOperateur = () => {
             {message.text}
           </span>
 
-          <button
-            type="button"
-            onClick={() => setMessage(null)}
-            style={styles.alertClose}
-          >
-            <X size={15} />
-          </button>
-
         </div>
+
       )}
 
-      {/* ======================================================
+      {/* =====================================================
           RECHERCHE
       ====================================================== */}
 
@@ -999,7 +981,10 @@ const DemandeOperateur = () => {
 
         <h3 style={styles.searchCardTitle}>
 
-          <Search size={18} color="#1E3A8A" />
+          <Search
+            size={18}
+            color="#1E3A8A"
+          />
 
           Filtres de recherche
 
@@ -1018,11 +1003,14 @@ const DemandeOperateur = () => {
               <input
                 type="text"
                 placeholder="Ex : DFD-12345"
-                value={searchParams.numeroDfd}
+                value={
+                  searchParams.numeroDfd
+                }
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    numeroDfd: e.target.value
+                    numeroDfd:
+                      e.target.value
                   })
                 }
                 style={styles.input}
@@ -1037,11 +1025,14 @@ const DemandeOperateur = () => {
               </label>
 
               <select
-                value={searchParams.categorie}
+                value={
+                  searchParams.categorie
+                }
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    categorie: e.target.value
+                    categorie:
+                      e.target.value
                   })
                 }
                 style={styles.select}
@@ -1090,7 +1081,8 @@ const DemandeOperateur = () => {
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    etat: e.target.value
+                    etat:
+                      e.target.value
                   })
                 }
                 style={styles.select}
@@ -1104,20 +1096,20 @@ const DemandeOperateur = () => {
                   Nouveau - Brouillon
                 </option>
 
-                <option value="REJETEE">
-                  Rejetée
-                </option>
-
-                <option value="COMPLEMENT_DEMANDE">
-                  Complément demandé
-                </option>
-
                 <option value="SOUMISE_MCE">
                   Soumise pour visa MCE
                 </option>
 
-                <option value="VALIDEE">
+                <option value="VALIDE">
                   Validée
+                </option>
+
+                <option value="REJETEE">
+                  Rejetée - Modification possible
+                </option>
+
+                <option value="COMPLEMENT_DEMANDE">
+                  Complément demandé - Modification possible
                 </option>
 
               </select>
@@ -1136,7 +1128,8 @@ const DemandeOperateur = () => {
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    dateDu: e.target.value
+                    dateDu:
+                      e.target.value
                   })
                 }
                 style={styles.input}
@@ -1156,7 +1149,8 @@ const DemandeOperateur = () => {
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    dateAu: e.target.value
+                    dateAu:
+                      e.target.value
                   })
                 }
                 style={styles.input}
@@ -1197,16 +1191,22 @@ const DemandeOperateur = () => {
               onClick={handleResetSearch}
               style={styles.btnReset}
             >
+
               <RotateCcw size={16} />
+
               Réinitialiser
+
             </button>
 
             <button
               type="submit"
               style={styles.btnSearch}
             >
+
               <Search size={16} />
+
               Rechercher
+
             </button>
 
           </div>
@@ -1215,7 +1215,7 @@ const DemandeOperateur = () => {
 
       </div>
 
-      {/* ======================================================
+      {/* =====================================================
           FORMULAIRE
       ====================================================== */}
 
@@ -1229,10 +1229,13 @@ const DemandeOperateur = () => {
           <h3 style={styles.formTitle}>
 
             {editingNumeroDfd
-              ? `Modification / Correction de la demande (${editingNumeroDfd})`
-              : "Saisie d'une nouvelle demande"}
+              ? `Modification de la demande (${editingNumeroDfd})`
+              : "Saisie d'une nouvelle demande"
+            }
 
           </h3>
+
+          {/* INFORMATIONS GENERALES */}
 
           <div style={styles.grid}>
 
@@ -1249,7 +1252,8 @@ const DemandeOperateur = () => {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    categorie: e.target.value
+                    categorie:
+                      e.target.value
                   })
                 }
                 required
@@ -1267,11 +1271,14 @@ const DemandeOperateur = () => {
               <input
                 type="text"
                 placeholder="Ex : Tanger Med"
-                value={formData.bureauDouanier}
+                value={
+                  formData.bureauDouanier
+                }
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    bureauDouanier: e.target.value
+                    bureauDouanier:
+                      e.target.value
                   })
                 }
                 required
@@ -1293,7 +1300,8 @@ const DemandeOperateur = () => {
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    expediteur: e.target.value
+                    expediteur:
+                      e.target.value
                   })
                 }
                 style={styles.input}
@@ -1310,7 +1318,9 @@ const DemandeOperateur = () => {
               <input
                 type="text"
                 placeholder="Adresse complète"
-                value={formData.adresseExpediteur}
+                value={
+                  formData.adresseExpediteur
+                }
                 onChange={(e) =>
                   setFormData({
                     ...formData,
@@ -1331,11 +1341,13 @@ const DemandeOperateur = () => {
 
               <input
                 type="text"
+                placeholder="MAD, EUR, USD..."
                 value={formData.devise}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    devise: e.target.value
+                    devise:
+                      e.target.value
                   })
                 }
                 style={styles.input}
@@ -1352,7 +1364,9 @@ const DemandeOperateur = () => {
               <input
                 type="text"
                 placeholder="Référence bancaire"
-                value={formData.numeroTitreDeChange}
+                value={
+                  formData.numeroTitreDeChange
+                }
                 onChange={(e) =>
                   setFormData({
                     ...formData,
@@ -1367,7 +1381,7 @@ const DemandeOperateur = () => {
 
           </div>
 
-          {/* ==================================================
+          {/* =================================================
               MARCHANDISES
           ================================================== */}
 
@@ -1410,7 +1424,7 @@ const DemandeOperateur = () => {
               <div style={styles.inputGroup}>
 
                 <label style={styles.label}>
-                  Désignation Commerciale *
+                  Désignation Commerciale
                 </label>
 
                 <input
@@ -1439,11 +1453,13 @@ const DemandeOperateur = () => {
 
                 <input
                   type="number"
+                  placeholder="Ex : 1000"
                   value={marchandise.poidsNet}
                   onChange={(e) =>
                     setMarchandise({
                       ...marchandise,
-                      poidsNet: e.target.value
+                      poidsNet:
+                        e.target.value
                     })
                   }
                   style={styles.input}
@@ -1458,12 +1474,14 @@ const DemandeOperateur = () => {
                 </label>
 
                 <input
-                  type="number"
+                  type="text"
+                  placeholder="Valeur FOB"
                   value={marchandise.montantFob}
                   onChange={(e) =>
                     setMarchandise({
                       ...marchandise,
-                      montantFob: e.target.value
+                      montantFob:
+                        e.target.value
                     })
                   }
                   style={styles.input}
@@ -1474,27 +1492,7 @@ const DemandeOperateur = () => {
               <div style={styles.inputGroup}>
 
                 <label style={styles.label}>
-                  Montant Fret
-                </label>
-
-                <input
-                  type="number"
-                  value={marchandise.montantFret}
-                  onChange={(e) =>
-                    setMarchandise({
-                      ...marchandise,
-                      montantFret: e.target.value
-                    })
-                  }
-                  style={styles.input}
-                />
-
-              </div>
-
-              <div style={styles.inputGroup}>
-
-                <label style={styles.label}>
-                  Pays de Provenance
+                  Pays Provenance
                 </label>
 
                 <select
@@ -1511,14 +1509,16 @@ const DemandeOperateur = () => {
                   style={styles.select}
                 >
 
-                  {PAYS_LIST.map(pays => (
-                    <option
-                      key={pays}
-                      value={pays}
-                    >
-                      {pays}
-                    </option>
-                  ))}
+                  {PAYS_LIST.map(
+                    (p) => (
+                      <option
+                        key={p}
+                        value={p}
+                      >
+                        {p}
+                      </option>
+                    )
+                  )}
 
                 </select>
 
@@ -1544,14 +1544,16 @@ const DemandeOperateur = () => {
                   style={styles.select}
                 >
 
-                  {PAYS_LIST.map(pays => (
-                    <option
-                      key={pays}
-                      value={pays}
-                    >
-                      {pays}
-                    </option>
-                  ))}
+                  {PAYS_LIST.map(
+                    (p) => (
+                      <option
+                        key={p}
+                        value={p}
+                      >
+                        {p}
+                      </option>
+                    )
+                  )}
 
                 </select>
 
@@ -1564,94 +1566,91 @@ const DemandeOperateur = () => {
               onClick={handleAddMarchandise}
               style={styles.btnAddItem}
             >
+
               <Plus size={16} />
-              Ajouter cette marchandise
+
+              Ajouter la marchandise
+
             </button>
 
             {formData.marchandises.length > 0 && (
 
-              <table style={styles.subTable}>
+              <ul style={styles.itemList}>
 
-                <thead>
+                {formData.marchandises.map(
+                  (m, idx) => (
 
-                  <tr>
+                    <li
+                      key={idx}
+                      style={styles.itemRow}
+                    >
 
-                    <th style={styles.th}>
-                      Nomenclature
-                    </th>
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          lineHeight: '1.6',
+                          color: '#4B5563'
+                        }}
+                      >
 
-                    <th style={styles.th}>
-                      Désignation
-                    </th>
-
-                    <th style={styles.th}>
-                      Poids Net
-                    </th>
-
-                    <th style={styles.th}>
-                      FOB
-                    </th>
-
-                    <th style={styles.th}>
-                      Actions
-                    </th>
-
-                  </tr>
-
-                </thead>
-
-                <tbody>
-
-                  {formData.marchandises.map(
-                    (m, index) => (
-
-                      <tr key={index}>
-
-                        <td style={styles.td}>
-                          {m.nomenclatureDouniere}
-                        </td>
-
-                        <td style={styles.td}>
+                        <strong
+                          style={{
+                            color: '#1E3A8A'
+                          }}
+                        >
                           {m.designationCommerciale}
-                        </td>
+                        </strong>
 
-                        <td style={styles.td}>
-                          {m.poidsNet}
-                          {' '}
-                          {m.unitePoids}
-                        </td>
+                        {' | '}
 
-                        <td style={styles.td}>
-                          {m.montantFob}
-                        </td>
+                        SH:
+                        {' '}
+                        {m.nomenclatureDouniere || '-'}
 
-                        <td style={styles.td}>
+                        {' | '}
 
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveMarchandise(index)
-                            }
-                            style={styles.btnDeleteRow}
-                          >
-                            <Trash2 size={14} />
-                          </button>
+                        {m.poidsNet || '-'} KG
 
-                        </td>
+                        {' | '}
 
-                      </tr>
+                        {m.montantFob || '-'}
+                        {' '}
+                        {formData.devise}
 
-                    )
-                  )}
+                        {' | Origine: '}
 
-                </tbody>
+                        {m.paysOrigine}
 
-              </table>
+                      </span>
+
+                      <button
+                        type="button"
+                        style={
+                          styles.btnDeleteIcon
+                        }
+                        onClick={() =>
+                          handleRemoveMarchandise(
+                            idx
+                          )
+                        }
+                      >
+
+                        <Trash2 size={16} />
+
+                      </button>
+
+                    </li>
+
+                  )
+                )}
+
+              </ul>
+
             )}
 
           </div>
 
-          {/* ==================================================
+          {/* =================================================
               DOCUMENTS
           ================================================== */}
 
@@ -1661,7 +1660,7 @@ const DemandeOperateur = () => {
 
               <Paperclip size={18} />
 
-              Documents joints
+              Pièces jointes
 
             </h4>
 
@@ -1670,17 +1669,20 @@ const DemandeOperateur = () => {
               <div style={styles.inputGroup}>
 
                 <label style={styles.label}>
-                  Fichier
+                  Fichier depuis PC *
                 </label>
 
                 <input
                   type="file"
                   onChange={(e) =>
                     setSelectedFile(
-                      e.target.files?.[0] || null
+                      e.target.files[0]
                     )
                   }
-                  style={styles.input}
+                  style={{
+                    ...styles.input,
+                    padding: '9px'
+                  }}
                 />
 
               </div>
@@ -1688,18 +1690,40 @@ const DemandeOperateur = () => {
               <div style={styles.inputGroup}>
 
                 <label style={styles.label}>
-                  Type de document
+                  Type de Document *
                 </label>
 
-                <input
-                  type="text"
-                  placeholder="Ex : Facture"
+                <select
                   value={docType}
                   onChange={(e) =>
-                    setDocType(e.target.value)
+                    setDocType(
+                      e.target.value
+                    )
                   }
-                  style={styles.input}
-                />
+                  style={styles.select}
+                >
+
+                  <option value="">
+                    -- Sélectionner le type --
+                  </option>
+
+                  <option value="FACTURE">
+                    Facture Commerciale
+                  </option>
+
+                  <option value="CERTIFICAT_ORIGINE">
+                    Certificat d'Origine
+                  </option>
+
+                  <option value="EUR1">
+                    Certificat EUR-1
+                  </option>
+
+                  <option value="AUTRE">
+                    Autre Document
+                  </option>
+
+                </select>
 
               </div>
 
@@ -1711,7 +1735,7 @@ const DemandeOperateur = () => {
 
                 <input
                   type="text"
-                  placeholder="Description optionnelle"
+                  placeholder="Remarque ou détails..."
                   value={docDescription}
                   onChange={(e) =>
                     setDocDescription(
@@ -1727,355 +1751,387 @@ const DemandeOperateur = () => {
 
             <button
               type="button"
-              onClick={handleAddDocumentPhysique}
-              disabled={actionLoading}
+              onClick={
+                handleAddDocumentPhysique
+              }
               style={styles.btnAddItem}
+              disabled={
+                !selectedFile ||
+                !docType
+              }
             >
 
               <Upload size={16} />
 
-              {actionLoading
-                ? 'Téléversement...'
-                : 'Joindre le fichier'}
+              Joindre le fichier
 
             </button>
 
             {formData.documents.length > 0 && (
 
-              <table style={styles.subTable}>
+              <ul style={styles.itemList}>
 
-                <thead>
+                {formData.documents.map(
+                  (d, idx) => (
 
-                  <tr>
+                    <li
+                      key={idx}
+                      style={styles.itemRow}
+                    >
 
-                    <th style={styles.th}>
-                      Nom du fichier
-                    </th>
+                      <span
+                        style={{
+                          fontSize: '13px',
+                          color: '#4B5563'
+                        }}
+                      >
 
-                    <th style={styles.th}>
-                      Type
-                    </th>
+                        <strong
+                          style={{
+                            color: '#1E3A8A'
+                          }}
+                        >
+                          {d.nomFichier}
+                        </strong>
 
-                    <th style={styles.th}>
-                      Actions
-                    </th>
+                        {' '}
+                        ({d.typeDocument})
 
-                  </tr>
+                        {d.description &&
+                          ` - ${d.description}`
+                        }
 
-                </thead>
+                      </span>
 
-                <tbody>
+                      {!d.id && (
+                        <button
+                          type="button"
+                          style={
+                            styles.btnDeleteIcon
+                          }
+                          onClick={() =>
+                            handleRemoveDocument(
+                              idx
+                            )
+                          }
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      )}
 
-                  {formData.documents.map(
-                    (doc, index) => (
+                    </li>
 
-                      <tr key={index}>
+                  )
+                )}
 
-                        <td style={styles.td}>
-                          {doc.nomFichier}
-                        </td>
+              </ul>
 
-                        <td style={styles.td}>
-                          {doc.typeDocument}
-                        </td>
-
-                        <td style={styles.td}>
-
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleRemoveDocument(index)
-                            }
-                            style={styles.btnDeleteRow}
-                          >
-                            <Trash2 size={14} />
-                          </button>
-
-                        </td>
-
-                      </tr>
-
-                    )
-                  )}
-
-                </tbody>
-
-              </table>
             )}
 
           </div>
 
-          {/* ==================================================
-              ACTIONS FORMULAIRE
+          {/* =================================================
+              FORM ACTIONS
           ================================================== */}
 
-          <div style={styles.formActions}>
+          <div
+            style={{
+              display: 'flex',
+              gap: '10px',
+              marginTop: '28px',
+              justifyContent: 'flex-end',
+              paddingTop: '20px',
+              borderTop: '1px solid #E9EDF3'
+            }}
+          >
 
             <button
               type="button"
-              onClick={handleToggleForm}
-              style={styles.btnCancel}
+              style={styles.btnSecondary}
+              onClick={() => {
+                resetForm();
+                setShowForm(false);
+              }}
             >
               Annuler
             </button>
 
             <button
               type="submit"
+              style={styles.btnPrimary}
               disabled={loading}
-              style={styles.btnSubmit}
             >
 
               {loading
                 ? 'Enregistrement...'
-                : 'Enregistrer et remettre en brouillon'}
+                : editingNumeroDfd
+                  ? 'Enregistrer les modifications'
+                  : 'Sauvegarder en brouillon'
+              }
 
             </button>
 
           </div>
 
         </form>
+
       )}
 
-      {/* ======================================================
+      {/* =====================================================
           TABLEAU
       ====================================================== */}
 
       <div style={styles.tableCard}>
 
-        <h3 style={styles.tableCardTitle}>
+        <table style={styles.table}>
 
-          <Package size={18} />
+          <thead>
 
-          Liste des demandes
-          {' '}
-          ({demandesFiltrees.length})
+            <tr>
 
-        </h3>
+              <th style={styles.th}>
+                N° DFD
+              </th>
 
-        <div style={styles.tableResponsive}>
+              <th style={styles.th}>
+                Catégorie
+              </th>
 
-          <table style={styles.table}>
+              <th style={styles.th}>
+                Bureau
+              </th>
 
-            <thead>
+              <th style={styles.th}>
+                État
+              </th>
+
+              <th style={styles.th}>
+                Actions
+              </th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            {demandesFiltrees.length === 0 ? (
 
               <tr>
 
-                <th style={styles.th}>
-                  N° DFD
-                </th>
+                <td
+                  colSpan="5"
+                  style={{
+                    textAlign: 'center',
+                    padding: '50px 20px',
+                    color: '#7A8497',
+                    fontSize: '14px'
+                  }}
+                >
 
-                <th style={styles.th}>
-                  Catégorie
-                </th>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: '10px'
+                    }}
+                  >
 
-                <th style={styles.th}>
-                  Bureau
-                </th>
+                    <Search
+                      size={30}
+                      color="#CBD5E1"
+                    />
 
-                <th style={styles.th}>
-                  État
-                </th>
+                    <span>
+                      Aucune demande trouvée.
+                    </span>
 
-                <th style={styles.th}>
-                  Date
-                </th>
+                  </div>
 
-                <th style={styles.th}>
-                  Actions
-                </th>
+                </td>
 
               </tr>
 
-            </thead>
+            ) : (
 
-            <tbody>
+              demandesFiltrees.map(
+                (item) => (
 
-              {loading ? (
-
-                <tr>
-
-                  <td
-                    colSpan="6"
-                    style={styles.noData}
+                  <tr
+                    key={item.numeroDfd}
+                    style={styles.tr}
                   >
-                    Chargement des demandes...
-                  </td>
 
-                </tr>
-
-              ) : demandesFiltrees.length > 0 ? (
-
-                demandesFiltrees.map(d => (
-
-                  <tr key={d.numeroDfd}>
-
-                    <td style={styles.td}>
-                      <strong>
-                        {d.numeroDfd}
-                      </strong>
+                    <td
+                      style={styles.tdBold}
+                    >
+                      {item.numeroDfd}
                     </td>
 
                     <td style={styles.td}>
-                      {d.categorie}
+                      {item.categorie || '-'}
                     </td>
 
                     <td style={styles.td}>
-                      {d.bureauDouanier}
+                      {item.bureauDouanier || '-'}
                     </td>
 
                     <td style={styles.td}>
 
                       <span
-                        style={getBadgeStyle(d.etat)}
+                        style={
+                          getBadgeStyle(
+                            item.etat
+                          )
+                        }
                       >
-                        {d.etat}
+                        {formatEtat(
+                          item.etat
+                        )}
                       </span>
 
                     </td>
 
-                    <td style={styles.td}>
+                    <td
+                      style={styles.tdActions}
+                    >
 
-                      {d.dateCreation
-                        ? new Date(
-                            d.dateCreation
-                          ).toLocaleDateString(
-                            'fr-FR'
+                      {/* DETAILS */}
+
+                      <button
+                        title="Voir les détails"
+                        style={{
+                          ...styles.actionBtn,
+                          color: '#1E3A8A'
+                        }}
+                        onClick={() =>
+                          handleVoirDetails(
+                            item.numeroDfd
                           )
-                        : '-'}
-
-                    </td>
-
-                    <td style={styles.td}>
-
-                      <div
-                        style={styles.actionButtons}
+                        }
                       >
 
-                        {/* VOIR */}
+                        <Eye size={16} />
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleVoirDetails(
-                              d.numeroDfd
-                            )
-                          }
-                          title="Voir les détails"
-                          style={styles.btnActionInfo}
-                          disabled={actionLoading}
-                        >
-                          <Eye size={16} />
-                        </button>
+                      </button>
 
-                        {/* PDF */}
+                      {/* PDF */}
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleTelechargerPdf(
-                              d.numeroDfd
-                            )
-                          }
-                          disabled={pdfLoading}
-                          title="Télécharger le PDF"
-                          style={styles.btnActionPdf}
-                        >
-                          <Download size={16} />
-                        </button>
+                      <button
+                        title="Télécharger PDF"
+                        style={{
+                          ...styles.actionBtn,
+                          color: '#059669'
+                        }}
+                        onClick={() =>
+                          handleTelechargerPdf(
+                            item.numeroDfd
+                          )
+                        }
+                        disabled={pdfLoading}
+                      >
 
-                        {/* MODIFIER */}
+                        <Download size={16} />
 
-                        {(
-                          d.etat === 'NOUVEAU' ||
-                          d.etat === 'REJETEE' ||
-                          d.etat === 'COMPLEMENT_DEMANDE'
-                        ) && (
+                      </button>
+
+                      {['NOUVEAU', 'REJETEE', 'COMPLEMENT_DEMANDE'].includes(item.etat) && (
+
+                        <>
+
+                          {/* EDIT */}
 
                           <button
-                            type="button"
+                            title={item.etat === 'REJETEE' ? 'Modifier la demande rejetée' : item.etat === 'COMPLEMENT_DEMANDE' ? 'Modifier la demande pour complément' : 'Modifier le brouillon'}
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#D97706'
+                            }}
                             onClick={() =>
-                              handleEditDemande(d)
+                              handleEditDemande(
+                                item
+                              )
                             }
-                            title="Modifier / Corriger"
-                            style={styles.btnActionEdit}
                           >
+
                             <Pencil size={16} />
+
                           </button>
 
-                        )}
 
-                        {/* SOUMETTRE */}
+                        </>
 
-                        {d.etat === 'NOUVEAU' && (
+                      )}
+
+                      {item.etat === 'NOUVEAU' && (
+                        <>
+
+                          {/* SEND */}
 
                           <button
-                            type="button"
+                            title="Soumettre la demande"
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#2563EB'
+                            }}
                             onClick={() =>
                               handleSoumettre(
-                                d.numeroDfd
+                                item.numeroDfd
                               )
                             }
-                            title="Soumettre"
-                            style={styles.btnActionSubmit}
-                            disabled={actionLoading}
+                            disabled={
+                              actionLoading
+                            }
                           >
+
                             <Send size={16} />
+
                           </button>
 
-                        )}
-
-                        {/* SUPPRIMER */}
-
-                        {d.etat === 'NOUVEAU' && (
+                          {/* DELETE */}
 
                           <button
-                            type="button"
+                            title="Supprimer le brouillon"
+                            style={{
+                              ...styles.actionBtn,
+                              color: '#DC2626'
+                            }}
                             onClick={() =>
                               handleSupprimerDemande(
-                                d.numeroDfd
+                                item.numeroDfd
                               )
                             }
-                            title="Supprimer"
-                            style={styles.btnActionDelete}
-                            disabled={actionLoading}
+                            disabled={
+                              actionLoading
+                            }
                           >
+
                             <Trash2 size={16} />
+
                           </button>
 
-                        )}
 
-                      </div>
+                        </>
+
+                      )}
 
                     </td>
 
                   </tr>
 
-                ))
+                )
+              )
 
-              ) : (
+            )}
 
-                <tr>
+          </tbody>
 
-                  <td
-                    colSpan="6"
-                    style={styles.noData}
-                  >
-                    Aucune demande trouvée.
-                  </td>
-
-                </tr>
-
-              )}
-
-            </tbody>
-
-          </table>
-
-        </div>
+        </table>
 
       </div>
 
-      {/* ======================================================
+      {/* =====================================================
           MODAL DETAILS
       ====================================================== */}
 
@@ -2087,140 +2143,276 @@ const DemandeOperateur = () => {
 
             <div style={styles.modalHeader}>
 
-              <h3>
-                Détails de la demande :
-                {' '}
-                {selectedDemande.numeroDfd}
-              </h3>
+              <div>
+
+                <h3
+                  style={{
+                    margin: 0,
+                    fontSize: '17px',
+                    color: '#172033'
+                  }}
+                >
+                  Détails de la demande
+                </h3>
+
+                <span
+                  style={{
+                    display: 'block',
+                    marginTop: '4px',
+                    color: '#1E3A8A',
+                    fontSize: '13px',
+                    fontWeight: '650'
+                  }}
+                >
+                  {selectedDemande.numeroDfd}
+                </span>
+
+              </div>
 
               <button
-                type="button"
+                style={styles.closeBtn}
                 onClick={() =>
                   setSelectedDemande(null)
                 }
-                style={styles.btnCloseModal}
               >
-                <X size={20} />
+
+                <X size={19} />
+
               </button>
 
             </div>
 
             <div style={styles.modalBody}>
 
-              <p>
-                <strong>
-                  Catégorie :
-                </strong>
-                {' '}
-                {selectedDemande.categorie}
-              </p>
+              {/* INFORMATIONS */}
 
-              <p>
-                <strong>
-                  Bureau Douanier :
-                </strong>
-                {' '}
-                {selectedDemande.bureauDouanier}
-              </p>
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns:
+                    'repeat(auto-fit, minmax(200px, 1fr))',
+                  gap: '12px',
+                  marginBottom: '24px'
+                }}
+              >
 
-              <p>
+                <DetailBox
+                  label="Catégorie"
+                  value={
+                    selectedDemande.categorie
+                  }
+                />
 
-                <strong>
-                  État :
-                </strong>
-                {' '}
+                <DetailBox
+                  label="Bureau Douanier"
+                  value={
+                    selectedDemande.bureauDouanier
+                  }
+                />
 
-                <span
-                  style={getBadgeStyle(
-                    selectedDemande.etat
-                  )}
+                <DetailBox
+                  label="Expéditeur"
+                  value={
+                    selectedDemande.expediteur ||
+                    '-'
+                  }
+                />
+
+                <DetailBox
+                  label="État actuel"
+                  value={
+                    <span
+                      style={
+                        getBadgeStyle(
+                          selectedDemande.etat
+                        )
+                      }
+                    >
+                      {formatEtat(
+                        selectedDemande.etat
+                      )}
+                    </span>
+                  }
+                />
+
+              </div>
+
+              {/* MARCHANDISES */}
+
+              <div
+                style={{
+                  marginBottom: '24px'
+                }}
+              >
+
+                <h4
+                  style={{
+                    fontSize: '15px',
+                    color: '#172033',
+                    margin: '0 0 12px',
+                    paddingBottom: '10px',
+                    borderBottom:
+                      '1px solid #E5E7EB'
+                  }}
                 >
-                  {selectedDemande.etat}
-                </span>
+                  Marchandises
+                </h4>
 
-              </p>
+                {selectedDemande.marchandises?.length > 0 ? (
 
-              <p>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
 
-                <strong>
-                  Expéditeur :
-                </strong>
-                {' '}
-                {selectedDemande.expediteur || '-'}
+                    {selectedDemande.marchandises.map(
+                      (m, idx) => (
 
-              </p>
+                        <div
+                          key={idx}
+                          style={{
+                            background: '#F8FAFC',
+                            border:
+                              '1px solid #E5E7EB',
+                            borderRadius: '9px',
+                            padding: '12px 14px'
+                          }}
+                        >
 
-              <h4 style={{ marginTop: '15px' }}>
-                Documents associés :
-              </h4>
+                          <strong
+                            style={{
+                              color: '#1E3A8A'
+                            }}
+                          >
+                            {m.designationCommerciale}
+                          </strong>
 
-              {selectedDemande.documents &&
-              selectedDemande.documents.length > 0 ? (
+                          <div
+                            style={{
+                              marginTop: '4px',
+                              fontSize: '13px',
+                              color: '#64748B'
+                            }}
+                          >
+                            Poids : {m.poidsNet || '-'} KG
+                          </div>
 
-                <ul style={styles.docList}>
+                        </div>
 
-                  {selectedDemande.documents.map(
-                    (doc, idx) => (
+                      )
+                    )}
 
-                      <li
-                        key={doc.id || idx}
-                        style={styles.docItem}
-                      >
+                  </div>
 
-                        <div style={styles.docInfo}>
+                ) : (
 
-                          <Paperclip size={15} />
+                  <p
+                    style={{
+                      fontSize: '13px',
+                      color: '#9CA3AF'
+                    }}
+                  >
+                    Aucune marchandise enregistrée.
+                  </p>
 
-                          <span>
-                            {doc.nomFichier}
-                            {' '}
-                            (
-                            {doc.typeDocument}
-                            )
+                )}
+
+              </div>
+
+              {/* DOCUMENTS */}
+
+              <div>
+
+                <h4
+                  style={{
+                    fontSize: '15px',
+                    color: '#172033',
+                    margin: '0 0 12px',
+                    paddingBottom: '10px',
+                    borderBottom:
+                      '1px solid #E5E7EB'
+                  }}
+                >
+                  Documents
+                </h4>
+
+                {selectedDemande.documents?.length > 0 ? (
+
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '8px'
+                    }}
+                  >
+
+                    {selectedDemande.documents.map(
+                      (d, idx) => (
+
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            background: '#F8FAFC',
+                            border:
+                              '1px solid #E5E7EB',
+                            borderRadius: '9px',
+                            padding: '11px 13px'
+                          }}
+                        >
+
+                          <Paperclip
+                            size={16}
+                            color="#1E3A8A"
+                          />
+
+                          <span
+                            style={{
+                              fontSize: '13px'
+                            }}
+                          >
+
+                            <strong>
+                              {d.nomFichier}
+                            </strong>
+
+                            <span
+                              style={{
+                                color: '#64748B'
+                              }}
+                            >
+                              {' '}
+                              ({d.typeDocument})
+                            </span>
+
                           </span>
 
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleTelechargerDocument(
-                              doc
-                            )
-                          }
-                          style={
-                            styles.btnDownloadDoc
-                          }
-                          disabled={actionLoading}
-                        >
+                      )
+                    )}
 
-                          <Download size={14} />
+                  </div>
 
-                          {actionLoading
-                            ? '...'
-                            : 'Télécharger'}
+                ) : (
 
-                        </button>
+                  <p
+                    style={{
+                      fontSize: '13px',
+                      color: '#9CA3AF'
+                    }}
+                  >
+                    Aucun document joint.
+                  </p>
 
-                      </li>
+                )}
 
-                    )
-                  )}
-
-                </ul>
-
-              ) : (
-
-                <p
-                  style={{
-                    fontSize: '13px',
-                    color: '#666'
-                  }}
-                >
-                  Aucun document disponible.
-                </p>
-
-              )}
+              </div>
 
             </div>
 
@@ -2235,498 +2427,599 @@ const DemandeOperateur = () => {
 };
 
 // ============================================================
+// DETAIL BOX
+// ============================================================
+
+const DetailBox = ({
+  label,
+  value
+}) => {
+
+  return (
+
+    <div
+      style={{
+        padding: '13px',
+        background: '#F8FAFC',
+        border:
+          '1px solid #E5E7EB',
+        borderRadius: '9px'
+      }}
+    >
+
+      <div
+        style={{
+          fontSize: '11px',
+          color: '#7A8497',
+          fontWeight: '650',
+          textTransform: 'uppercase',
+          marginBottom: '5px'
+        }}
+      >
+        {label}
+      </div>
+
+      <div
+        style={{
+          fontSize: '13px',
+          color: '#25324A',
+          fontWeight: '600'
+        }}
+      >
+        {value}
+      </div>
+
+    </div>
+  );
+};
+
+// ============================================================
+// FORMAT ETAT
+// ============================================================
+
+const formatEtat = (etat) => {
+
+  switch (etat) {
+
+    case 'NOUVEAU':
+      return 'Nouveau';
+
+    case 'SOUMISE_MCE':
+      return 'Soumise pour visa MCE';
+
+    case 'VALIDE':
+      return 'Validée';
+
+    case 'REJETEE':
+      return 'Rejetée - Modification possible';
+
+    case 'COMPLEMENT_DEMANDE':
+      return 'Complément demandé - Modification possible';
+
+    default:
+      return etat || '-';
+  }
+};
+
+// ============================================================
+// BADGES
+// ============================================================
+
+const getBadgeStyle = (etat) => {
+
+  const base = {
+    padding: '6px 10px',
+    borderRadius: '999px',
+    fontSize: '11px',
+    fontWeight: '700',
+    display: 'inline-flex',
+    alignItems: 'center',
+    whiteSpace: 'nowrap',
+    border: '1px solid transparent'
+  };
+
+  switch (etat) {
+
+    case 'NOUVEAU':
+
+      return {
+        ...base,
+        backgroundColor: '#FFF7D6',
+        color: '#9A6700',
+        borderColor: '#FDE68A'
+      };
+
+    case 'SOUMISE_MCE':
+
+      return {
+        ...base,
+        backgroundColor: '#EAF2FF',
+        color: '#1D4ED8',
+        borderColor: '#BFDBFE'
+      };
+
+    case 'VALIDE':
+
+      return {
+        ...base,
+        backgroundColor: '#EAFBF3',
+        color: '#047857',
+        borderColor: '#A7F3D0'
+      };
+
+    default:
+
+      return {
+        ...base,
+        backgroundColor: '#F1F5F9',
+        color: '#475569',
+        borderColor: '#E2E8F0'
+      };
+  }
+};
+
+// ============================================================
 // STYLES
 // ============================================================
 
 const styles = {
 
+  // PAGE
   container: {
-    padding: '20px',
-    fontFamily: 'Segoe UI, sans-serif',
-    backgroundColor: '#F8FAFC',
-    minHeight: '100vh'
+    minHeight: '100vh',
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '32px',
+    background: '#F5F7FB',
+    fontFamily:
+      '"Inter", "Segoe UI", system-ui, -apple-system, sans-serif',
+    color: '#172033'
   },
 
+  // HEADER
   header: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: '20px'
+    gap: '20px',
+    marginBottom: '28px',
+    padding: '24px 28px',
+    background:
+      'linear-gradient(135deg, #FFFFFF 0%, #F8FAFF 100%)',
+    border: '1px solid #E6EAF2',
+    borderRadius: '18px',
+    boxShadow:
+      '0 4px 18px rgba(15, 23, 42, 0.06)'
   },
 
   mainTitle: {
-    fontSize: '22px',
-    fontWeight: 'bold',
-    color: '#1E3A8A',
-    margin: 0
+    fontSize: '26px',
+    fontWeight: '750',
+    color: '#172033',
+    margin: 0,
+    letterSpacing: '-0.5px'
   },
 
   breadcrumb: {
-    fontSize: '12px',
-    color: '#64748B'
+    display: 'block',
+    marginTop: '7px',
+    fontSize: '13px',
+    color: '#7A8497',
+    fontWeight: '500'
   },
 
   btnPrimaryHeader: {
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
-    gap: '8px',
-    backgroundColor: '#1E3A8A',
-    color: '#FFF',
+    justifyContent: 'center',
+    gap: '9px',
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
     border: 'none',
-    padding: '10px 16px',
-    borderRadius: '6px',
+    padding: '12px 19px',
+    borderRadius: '10px',
     cursor: 'pointer',
-    fontWeight: '600'
+    fontWeight: '650',
+    fontSize: '14px',
+    boxShadow:
+      '0 5px 14px rgba(37, 99, 235, 0.22)',
+    transition: 'all 0.2s ease'
   },
 
+  // ALERTS
   alertSuccess: {
     display: 'flex',
     alignItems: 'center',
     gap: '10px',
-    backgroundColor: '#DEF7EC',
-    color: '#03543F',
-    padding: '12px',
-    borderRadius: '6px',
-    marginBottom: '20px',
-    border: '1px solid #BCE8D8'
+    background: '#ECFDF5',
+    color: '#047857',
+    border: '1px solid #A7F3D0',
+    padding: '14px 17px',
+    borderRadius: '11px',
+    marginBottom: '22px',
+    fontSize: '14px',
+    fontWeight: '550'
   },
 
   alertError: {
     display: 'flex',
     alignItems: 'center',
     gap: '10px',
-    backgroundColor: '#FDE8E8',
-    color: '#9B1C1C',
-    padding: '12px',
-    borderRadius: '6px',
-    marginBottom: '20px',
-    border: '1px solid #F8B4B4'
+    background: '#FEF2F2',
+    color: '#B91C1C',
+    border: '1px solid #FECACA',
+    padding: '14px 17px',
+    borderRadius: '11px',
+    marginBottom: '22px',
+    fontSize: '14px',
+    fontWeight: '550'
   },
 
-  alertClose: {
-    marginLeft: 'auto',
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: 'inherit'
-  },
-
+  // SEARCH
   searchCard: {
-    backgroundColor: '#FFF',
-    padding: '20px',
-    borderRadius: '8px',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-    marginBottom: '20px'
+    background: '#FFFFFF',
+    padding: '25px',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 4px 16px rgba(15, 23, 42, 0.05)',
+    marginBottom: '24px'
   },
 
   searchCardTitle: {
+    fontSize: '16px',
+    fontWeight: '700',
+    color: '#172033',
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
-    fontSize: '16px',
-    fontWeight: '600',
-    color: '#1E3A8A',
-    marginBottom: '15px'
+    gap: '9px',
+    margin: '0 0 20px'
   },
 
   searchGrid: {
     display: 'grid',
     gridTemplateColumns:
-      'repeat(auto-fit, minmax(200px, 1fr))',
-    gap: '15px',
-    marginBottom: '15px'
+      'repeat(auto-fit, minmax(210px, 1fr))',
+    gap: '18px'
   },
 
   searchActions: {
     display: 'flex',
     justifyContent: 'flex-end',
-    gap: '10px'
+    gap: '10px',
+    marginTop: '22px',
+    paddingTop: '18px',
+    borderTop: '1px solid #EEF1F6'
+  },
+
+  // INPUTS
+  inputGroup: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '7px'
+  },
+
+  label: {
+    fontSize: '13px',
+    fontWeight: '650',
+    color: '#39445A'
+  },
+
+  input: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '11px 13px',
+    border: '1px solid #D9DFEA',
+    borderRadius: '9px',
+    fontSize: '14px',
+    color: '#1F2937',
+    background: '#FFFFFF',
+    outline: 'none',
+    transition: 'all 0.2s ease'
+  },
+
+  select: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '11px 13px',
+    border: '1px solid #D9DFEA',
+    borderRadius: '9px',
+    fontSize: '14px',
+    color: '#1F2937',
+    backgroundColor: '#FFFFFF',
+    outline: 'none',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease'
   },
 
   btnReset: {
-    display: 'flex',
+    display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
-    backgroundColor: '#E2E8F0',
-    color: '#334155',
-    border: 'none',
-    padding: '8px 12px',
-    borderRadius: '6px',
-    cursor: 'pointer',
-    fontSize: '13px'
-  },
-
-  btnSearch: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '5px',
-    backgroundColor: '#1E3A8A',
-    color: '#FFF',
-    border: 'none',
-    padding: '8px 12px',
-    borderRadius: '6px',
+    justifyContent: 'center',
+    gap: '7px',
+    background: '#F1F4F8',
+    color: '#4B5563',
+    border: '1px solid #E1E6EE',
+    padding: '10px 16px',
+    borderRadius: '9px',
     cursor: 'pointer',
     fontSize: '13px',
     fontWeight: '600'
   },
 
-  formCard: {
-    backgroundColor: '#FFF',
-    padding: '25px',
-    borderRadius: '8px',
+  btnSearch: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '7px',
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
+    border: 'none',
+    padding: '10px 18px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontSize: '13px',
+    fontWeight: '650',
     boxShadow:
-      '0 4px 6px -1px rgba(0,0,0,0.1)',
-    marginBottom: '20px'
+      '0 4px 10px rgba(37, 99, 235, 0.18)'
+  },
+
+  // FORM
+  formCard: {
+    background: '#FFFFFF',
+    padding: '28px',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 5px 20px rgba(15, 23, 42, 0.06)',
+    marginBottom: '24px'
   },
 
   formTitle: {
-    fontSize: '18px',
-    fontWeight: 'bold',
+    fontSize: '19px',
+    fontWeight: '750',
+    margin: '0 0 25px',
     color: '#1E3A8A',
-    marginBottom: '20px'
+    paddingBottom: '17px',
+    borderBottom: '1px solid #E8ECF3'
   },
 
   grid: {
     display: 'grid',
     gridTemplateColumns:
-      'repeat(auto-fit, minmax(220px, 1fr))',
-    gap: '15px',
-    marginBottom: '15px'
+      'repeat(auto-fit, minmax(230px, 1fr))',
+    gap: '20px'
   },
 
-  inputGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '5px'
-  },
-
-  label: {
-    fontSize: '13px',
-    fontWeight: '600',
-    color: '#334155'
-  },
-
-  input: {
-    padding: '8px 12px',
-    borderRadius: '4px',
-    border: '1px solid #CBD5E1',
-    fontSize: '14px'
-  },
-
-  select: {
-    padding: '8px 12px',
-    borderRadius: '4px',
-    border: '1px solid #CBD5E1',
-    fontSize: '14px',
-    backgroundColor: '#FFF'
-  },
-
+  // SECTIONS
   sectionBlock: {
-    marginTop: '20px',
-    padding: '15px',
-    border: '1px solid #E2E8F0',
-    borderRadius: '6px',
-    backgroundColor: '#FAFAFA'
+    marginTop: '30px',
+    padding: '23px',
+    background: '#F9FAFC',
+    border: '1px solid #E7EBF2',
+    borderRadius: '13px'
   },
 
   sectionTitle: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
     fontSize: '15px',
-    fontWeight: '600',
-    color: '#334155',
-    marginBottom: '15px'
+    fontWeight: '700',
+    color: '#25324A',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '9px',
+    margin: '0 0 20px'
   },
 
+  // ADD ITEM
   btnAddItem: {
-    backgroundColor: '#0284C7',
-    color: '#FFF',
-    border: 'none',
-    padding: '8px 12px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '13px',
-    display: 'flex',
+    marginTop: '18px',
+    display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
-    marginTop: '10px'
-  },
-
-  subTable: {
-    width: '100%',
-    marginTop: '15px',
-    borderCollapse: 'collapse',
-    backgroundColor: '#FFF'
-  },
-
-  th: {
-    backgroundColor: '#F1F5F9',
-    padding: '8px',
-    fontSize: '12px',
-    textAlign: 'left',
-    color: '#475569',
-    borderBottom: '1px solid #CBD5E1'
-  },
-
-  td: {
-    padding: '8px',
-    fontSize: '13px',
-    borderBottom: '1px solid #E2E8F0'
-  },
-
-  btnDeleteRow: {
-    backgroundColor: '#EF4444',
-    color: '#FFF',
-    border: 'none',
-    padding: '4px 8px',
-    borderRadius: '4px',
-    cursor: 'pointer'
-  },
-
-  formActions: {
-    display: 'flex',
-    justifyContent: 'flex-end',
-    gap: '10px',
-    marginTop: '20px'
-  },
-
-  btnCancel: {
-    backgroundColor: '#94A3B8',
-    color: '#FFF',
-    border: 'none',
-    padding: '10px 16px',
-    borderRadius: '6px',
-    cursor: 'pointer'
-  },
-
-  btnSubmit: {
-    backgroundColor: '#10B981',
-    color: '#FFF',
-    border: 'none',
-    padding: '10px 16px',
-    borderRadius: '6px',
+    justifyContent: 'center',
+    gap: '7px',
+    background: '#EFF6FF',
+    color: '#1D4ED8',
+    border: '1px solid #BFDBFE',
+    padding: '10px 15px',
+    borderRadius: '9px',
     cursor: 'pointer',
-    fontWeight: '600'
+    fontSize: '13px',
+    fontWeight: '650',
+    transition: 'all 0.2s ease'
   },
 
-  tableCard: {
-    backgroundColor: '#FFF',
-    padding: '20px',
-    borderRadius: '8px',
+  // ITEMS
+  itemList: {
+    listStyle: 'none',
+    padding: 0,
+    margin: '18px 0 0',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '9px'
+  },
+
+  itemRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '15px',
+    background: '#FFFFFF',
+    padding: '13px 15px',
+    borderRadius: '10px',
+    border: '1px solid #E2E7EF',
     boxShadow:
-      '0 1px 3px rgba(0,0,0,0.1)'
+      '0 2px 6px rgba(15, 23, 42, 0.03)'
   },
 
-  tableCardTitle: {
+  btnDeleteIcon: {
     display: 'flex',
     alignItems: 'center',
-    gap: '8px',
-    fontSize: '16px',
-    fontWeight: '600',
-    color: '#1E3A8A',
-    marginBottom: '15px'
+    justifyContent: 'center',
+    background: '#FEF2F2',
+    border: '1px solid #FECACA',
+    color: '#DC2626',
+    cursor: 'pointer',
+    width: '34px',
+    height: '34px',
+    borderRadius: '8px',
+    flexShrink: 0
   },
 
-  tableResponsive: {
-    overflowX: 'auto'
+  // FORM BUTTONS
+  btnSecondary: {
+    background: '#FFFFFF',
+    color: '#4B5563',
+    border: '1px solid #D9DFEA',
+    padding: '11px 18px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontWeight: '600',
+    fontSize: '13px'
+  },
+
+  btnPrimary: {
+    background:
+      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+    color: '#FFFFFF',
+    border: 'none',
+    padding: '11px 20px',
+    borderRadius: '9px',
+    cursor: 'pointer',
+    fontWeight: '650',
+    fontSize: '13px',
+    boxShadow:
+      '0 4px 11px rgba(37, 99, 235, 0.2)'
+  },
+
+  // TABLE
+  tableCard: {
+    background: '#FFFFFF',
+    borderRadius: '16px',
+    border: '1px solid #E6EAF2',
+    boxShadow:
+      '0 4px 16px rgba(15, 23, 42, 0.05)',
+    overflow: 'auto'
   },
 
   table: {
     width: '100%',
-    borderCollapse: 'collapse'
+    minWidth: '850px',
+    borderCollapse: 'separate',
+    borderSpacing: 0,
+    textAlign: 'left'
   },
 
-  badgeNouveau: {
-    backgroundColor: '#FEF3C7',
-    color: '#D97706',
-    padding: '4px 8px',
-    borderRadius: '12px',
+  th: {
+    background: '#F7F9FC',
+    padding: '15px 18px',
     fontSize: '11px',
-    fontWeight: '600'
+    fontWeight: '750',
+    color: '#6B7280',
+    textTransform: 'uppercase',
+    letterSpacing: '0.5px',
+    borderBottom: '1px solid #E5E9F0',
+    whiteSpace: 'nowrap'
   },
 
-  badgeRejetee: {
-    backgroundColor: '#FDE8E8',
-    color: '#9B1C1C',
-    padding: '4px 8px',
-    borderRadius: '12px',
-    fontSize: '11px',
-    fontWeight: '600'
+  tr: {
+    borderBottom: '1px solid #EEF1F5',
+    transition: 'background 0.15s ease'
   },
 
-  badgeComplement: {
-    backgroundColor: '#FFEDD5',
-    color: '#C2410C',
-    padding: '4px 8px',
-    borderRadius: '12px',
-    fontSize: '11px',
-    fontWeight: '600'
+  td: {
+    padding: '16px 18px',
+    fontSize: '13px',
+    color: '#4B5563',
+    borderBottom: '1px solid #EEF1F5'
   },
 
-  badgeSoumis: {
-    backgroundColor: '#E0E7FF',
-    color: '#4F46E5',
-    padding: '4px 8px',
-    borderRadius: '12px',
-    fontSize: '11px',
-    fontWeight: '600'
+  tdBold: {
+    padding: '16px 18px',
+    fontSize: '13px',
+    fontWeight: '700',
+    color: '#1E3A8A',
+    borderBottom: '1px solid #EEF1F5'
   },
 
-  badgeValide: {
-    backgroundColor: '#DEF7EC',
-    color: '#03543F',
-    padding: '4px 8px',
-    borderRadius: '12px',
-    fontSize: '11px',
-    fontWeight: '600'
-  },
-
-  actionButtons: {
+  tdActions: {
+    padding: '13px 18px',
     display: 'flex',
-    gap: '5px'
+    alignItems: 'center',
+    gap: '7px',
+    borderBottom: '1px solid #EEF1F5'
   },
 
-  btnActionInfo: {
-    backgroundColor: '#3B82F6',
-    color: '#FFF',
-    border: 'none',
-    padding: '6px',
-    borderRadius: '4px',
-    cursor: 'pointer'
+  actionBtn: {
+    width: '34px',
+    height: '34px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: '#F8FAFC',
+    border: '1px solid #E2E8F0',
+    borderRadius: '8px',
+    cursor: 'pointer',
+    transition: 'all 0.2s ease'
   },
 
-  btnActionPdf: {
-    backgroundColor: '#64748B',
-    color: '#FFF',
-    border: 'none',
-    padding: '6px',
-    borderRadius: '4px',
-    cursor: 'pointer'
-  },
-
-  btnActionEdit: {
-    backgroundColor: '#F59E0B',
-    color: '#FFF',
-    border: 'none',
-    padding: '6px',
-    borderRadius: '4px',
-    cursor: 'pointer'
-  },
-
-  btnActionSubmit: {
-    backgroundColor: '#10B981',
-    color: '#FFF',
-    border: 'none',
-    padding: '6px',
-    borderRadius: '4px',
-    cursor: 'pointer'
-  },
-
-  btnActionDelete: {
-    backgroundColor: '#EF4444',
-    color: '#FFF',
-    border: 'none',
-    padding: '6px',
-    borderRadius: '4px',
-    cursor: 'pointer'
-  },
-
-  noData: {
-    textAlign: 'center',
-    padding: '20px',
-    color: '#64748B',
-    fontStyle: 'italic'
-  },
-
+  // MODAL
   modalOverlay: {
     position: 'fixed',
-    top: 0,
-    left: 0,
-    width: '100vw',
-    height: '100vh',
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    inset: 0,
+    backgroundColor:
+      'rgba(15, 23, 42, 0.58)',
+    backdropFilter: 'blur(4px)',
     display: 'flex',
-    justifyContent: 'center',
     alignItems: 'center',
+    justifyContent: 'center',
+    padding: '20px',
     zIndex: 1000
   },
 
   modalContent: {
-    backgroundColor: '#FFF',
-    width: '600px',
-    maxWidth: '90%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: '18px',
+    width: '100%',
+    maxWidth: '650px',
     maxHeight: '85vh',
     overflowY: 'auto',
-    borderRadius: '8px',
-    padding: '20px',
     boxShadow:
-      '0 10px 15px -3px rgba(0,0,0,0.1)'
+      '0 25px 70px rgba(15, 23, 42, 0.25)',
+    border: '1px solid #E5E7EB'
   },
 
   modalHeader: {
     display: 'flex',
     justifyContent: 'space-between',
     alignItems: 'center',
-    borderBottom: '1px solid #E2E8F0',
-    paddingBottom: '10px',
-    marginBottom: '15px'
+    padding: '20px 24px',
+    borderBottom: '1px solid #E9EDF3',
+    background: '#F9FAFC',
+    position: 'sticky',
+    top: 0,
+    zIndex: 2
   },
 
-  btnCloseModal: {
-    background: 'none',
-    border: 'none',
-    cursor: 'pointer',
-    color: '#64748B'
+  closeBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    width: '36px',
+    height: '36px',
+    background: '#FFFFFF',
+    color: '#6B7280',
+    border: '1px solid #E1E6ED',
+    borderRadius: '9px',
+    cursor: 'pointer'
   },
 
   modalBody: {
+    padding: '24px',
     fontSize: '14px',
-    color: '#334155',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px'
-  },
-
-  docList: {
-    listStyle: 'none',
-    padding: 0,
-    margin: 0,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px'
-  },
-
-  docItem: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '10px',
-    padding: '8px',
-    backgroundColor: '#F8FAFC',
-    borderRadius: '4px',
-    border: '1px solid #E2E8F0'
-  },
-
-  docInfo: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '7px',
-    minWidth: 0
-  },
-
-  btnDownloadDoc: {
-    backgroundColor: '#0284C7',
-    color: '#FFF',
-    border: 'none',
-    padding: '5px 10px',
-    borderRadius: '4px',
-    cursor: 'pointer',
-    fontSize: '12px',
-    display: 'flex',
-    alignItems: 'center',
-    gap: '4px',
-    flexShrink: 0
+    color: '#4B5563',
+    lineHeight: '1.7'
   }
 };
 

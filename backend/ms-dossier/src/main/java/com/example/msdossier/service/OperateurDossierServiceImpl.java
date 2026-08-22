@@ -207,90 +207,256 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
     // MODIFIER BROUILLON (VERSION CORRIGÉE)
     // =========================================================================
 
-    @Override
-    public DemandeFranchiseDTO modifierDemandeBrouillon(String numeroDfd, DemandeFranchiseDTO dto, String operateurEmail) {
-        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
-                .orElseThrow(() -> new RuntimeException("Demande non trouvée : " + numeroDfd));
+    // =========================================================================
+    // MODIFIER BROUILLON (VERSION CORRIGÉE ET SÉCURISÉE POUR LES DOCUMENTS)
+    // =========================================================================
 
-        if (!demande.getOperateurEmail().equals(operateurEmail)) {
-            throw new RuntimeException("Accès non autorisé à cette demande.");
-        }
-        if (demande.getEtat() != EtatDemande.NOUVEAU &&
-                demande.getEtat() != EtatDemande.SOUMISE_MCE &&
-                demande.getEtat() != EtatDemande.REJETEE &&
-                demande.getEtat() != EtatDemande.COMPLEMENT_DEMANDE) {
+    @Override
+    @Transactional
+    public DemandeFranchiseDTO modifierDemandeBrouillon(
+            String numeroDfd,
+            DemandeFranchiseDTO dto,
+            String operateurEmail) {
+
+        // ============================================================
+        // 1. RECHERCHER LA DEMANDE
+        // ============================================================
+
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Demande non trouvée : " + numeroDfd
+                        )
+                );
+
+        // ============================================================
+        // 2. VÉRIFIER LE PROPRIÉTAIRE
+        // ============================================================
+
+        if (demande.getOperateurEmail() == null ||
+                !demande.getOperateurEmail().equals(operateurEmail)) {
 
             throw new RuntimeException(
-                    "Impossible d'ajouter un document dans l'état actuel de la demande."
+                    "Accès non autorisé à cette demande."
             );
         }
 
-        // ... [VOTRE LOGIQUE D'ÉTAT RESTE IDENTIQUE] ...
-        String etatAvantModification = demande.getEtat().name();
-        if (demande.getEtat() == EtatDemande.REJETEE ||
-                demande.getEtat() == EtatDemande.COMPLEMENT_DEMANDE ||
-                demande.getEtat() == EtatDemande.SOUMISE_MCE) {
+        // ============================================================
+        // 3. VÉRIFIER L'ÉTAT
+        // ============================================================
+
+        if (demande.getEtat() != EtatDemande.NOUVEAU &&
+                demande.getEtat() != EtatDemande.REJETEE &&
+                demande.getEtat() != EtatDemande.COMPLEMENT_DEMANDE &&
+                demande.getEtat() != EtatDemande.SOUMISE_MCE) {
+
+            throw new RuntimeException(
+                    "Impossible de modifier la demande dans son état actuel : "
+                            + demande.getEtat()
+            );
+        }
+
+        // ============================================================
+        // 4. CONSERVER L'ANCIEN ÉTAT POUR L'HISTORIQUE
+        // ============================================================
+
+        EtatDemande ancienEtat = demande.getEtat();
+
+        // ============================================================
+        // 5. SI REJETÉE / COMPLÉMENT / SOUMISE
+        //    => RETOUR À NOUVEAU
+        // ============================================================
+
+        if (ancienEtat == EtatDemande.REJETEE ||
+                ancienEtat == EtatDemande.COMPLEMENT_DEMANDE ||
+                ancienEtat == EtatDemande.SOUMISE_MCE) {
+
             demande.setEtat(EtatDemande.NOUVEAU);
         }
 
-        demande.setCategorie(dto.getCategorie());
-        demande.setBureauDouanier(dto.getBureauDouanier());
-        demande.setExpediteur(dto.getExpediteur());
-        demande.setAdresseExpediteur(dto.getAdresseExpediteur());
-        demande.setDevise(dto.getDevise());
-        demande.setNumeroTitreDeChange(dto.getNumeroTitreDeChange());
+        // ============================================================
+        // 6. MODIFIER LES INFORMATIONS GÉNÉRALES
+        // ============================================================
 
-        // --- GESTION MARCHANDISES (Identique) ---
-        if (demande.getMarchandises() != null) {
-            demande.getMarchandises().clear();
-        } else {
-            demande.setMarchandises(new ArrayList<>());
+        if (dto.getCategorie() != null) {
+            demande.setCategorie(dto.getCategorie());
         }
 
-        if (dto.getMarchandises() != null && !dto.getMarchandises().isEmpty()) {
-            for (var mDto : dto.getMarchandises()) {
+        if (dto.getBureauDouanier() != null) {
+            demande.setBureauDouanier(dto.getBureauDouanier());
+        }
+
+        if (dto.getExpediteur() != null) {
+            demande.setExpediteur(dto.getExpediteur());
+        }
+
+        if (dto.getAdresseExpediteur() != null) {
+            demande.setAdresseExpediteur(
+                    dto.getAdresseExpediteur()
+            );
+        }
+
+        if (dto.getDevise() != null) {
+            demande.setDevise(dto.getDevise());
+        }
+
+        if (dto.getNumeroTitreDeChange() != null) {
+            demande.setNumeroTitreDeChange(
+                    dto.getNumeroTitreDeChange()
+            );
+        }
+
+        // ============================================================
+        // 7. MODIFIER LE COMMENTAIRE SI PRÉSENT
+        // ============================================================
+
+        if (dto.getCommentaire() != null) {
+            demande.setCommentaire(dto.getCommentaire());
+        }
+
+        // ============================================================
+        // 8. MARCHANDISES
+        //
+        // Les marchandises sont remplacées par les nouvelles données.
+        // Les documents NE SONT PAS TOUCHÉS.
+        // ============================================================
+
+        if (demande.getMarchandises() == null) {
+            demande.setMarchandises(new ArrayList<>());
+        } else {
+            demande.getMarchandises().clear();
+        }
+
+        if (dto.getMarchandises() != null) {
+
+            for (MarchandiseDTO mDto : dto.getMarchandises()) {
+
+                if (mDto == null) {
+                    continue;
+                }
+
                 Marchandise m = new Marchandise();
-                m.setNomenclatureDouniere(mDto.getNomenclatureDouniere());
-                // ... [RECOPIER TOUS VOS SETTERS MARCHANDISE ICI] ...
+
+                m.setNomenclatureDouniere(
+                        mDto.getNomenclatureDouniere()
+                );
+
+                m.setDesignationCommerciale(
+                        mDto.getDesignationCommerciale()
+                );
+
+                m.setPoidsNet(
+                        mDto.getPoidsNet()
+                );
+
+                m.setUnitePoids(
+                        mDto.getUnitePoids() != null
+                                ? mDto.getUnitePoids()
+                                : "KG"
+                );
+
+                m.setQuantiteNormalisee(
+                        mDto.getQuantiteNormalisee()
+                );
+
+                m.setUniteComplementaire(
+                        mDto.getUniteComplementaire() != null
+                                ? mDto.getUniteComplementaire()
+                                : "U"
+                );
+
+                m.setMontantFob(
+                        mDto.getMontantFob()
+                );
+
+                m.setMontantFret(
+                        mDto.getMontantFret()
+                );
+
+                m.setPaysProvenance(
+                        mDto.getPaysProvenance()
+                );
+
+                m.setPaysOrigine(
+                        mDto.getPaysOrigine()
+                );
+
+                m.setObservation(
+                        mDto.getObservation()
+                );
+
+                // Relation
                 m.setDemandeFranchise(demande);
+
                 demande.getMarchandises().add(m);
             }
         }
 
-        // --- CORRECTION : GESTION DOCUMENTS ---
-        // ON NE VIDE LA LISTE QUE SI LE DTO ENVOIE VRAIMENT UNE NOUVELLE LISTE DE DOCUMENTS
-        if (dto.getDocuments() != null && !dto.getDocuments().isEmpty()) {
+        // ============================================================
+        // 9. DOCUMENTS
+        //
+        // IMPORTANT :
+        // ON NE TOUCHE PAS AUX DOCUMENTS EXISTANTS.
+        //
+        // Pas de clear()
+        // Pas de removeIf()
+        // Pas de remplacement
+        // Pas de modification du contenu
+        // ============================================================
 
-            // Si vous voulez remplacer les documents, on efface uniquement ici
-            demande.getDocuments().clear();
+        // Les documents déjà présents dans demande.getDocuments()
+        // restent exactement comme ils sont en base.
 
-            for (var dDto : dto.getDocuments()) {
-                Document doc = new Document();
-                doc.setNomFichier(dDto.getNomFichier());
-                doc.setTypeDocument(dDto.getTypeDocument());
-                doc.setExtension(dDto.getExtension());
-                doc.setDateAjout(dDto.getDateAjout() != null ? dDto.getDateAjout() : LocalDateTime.now());
-                doc.setDescription(dDto.getDescription());
+        // ============================================================
+        // 10. SAUVEGARDER LA DEMANDE
+        // ============================================================
 
-                // IMPORTANT : Si le contenu est null dans le DTO, on ne l'écrase pas avec null
-                if (dDto.getContenu() != null) {
-                    doc.setContenu(dDto.getContenu());
-                }
+        DemandeFranchise updatedDemande =
+                demandeRepository.save(demande);
 
-                doc.setDemandeFranchise(demande);
-                demande.getDocuments().add(doc);
-            }
+        // ============================================================
+        // 11. HISTORIQUE
+        // ============================================================
+
+        String observation;
+
+        if (ancienEtat == EtatDemande.REJETEE) {
+
+            observation =
+                    "Correction et modification de la demande rejetée";
+
+        } else if (ancienEtat == EtatDemande.COMPLEMENT_DEMANDE) {
+
+            observation =
+                    "Modification de la demande suite à une demande de complément";
+
+        } else if (ancienEtat == EtatDemande.SOUMISE_MCE) {
+
+            observation =
+                    "Modification de la demande précédemment soumise au MCE";
+
+        } else {
+
+            observation =
+                    "Modification de la demande";
+
         }
-        // SI dto.getDocuments() EST NULL OU VIDE, ON NE FAIT RIEN (LES ANCIENS SONT GARDÉS)
 
-        DemandeFranchise updatedDemande = demandeRepository.save(demande);
-        addHistorique(updatedDemande, "Mise à jour du brouillon de demande", updatedDemande.getEtat().name());
+        addHistorique(
+                updatedDemande,
+                observation +
+                        " (état précédent : " +
+                        ancienEtat.name() +
+                        ")",
+                updatedDemande.getEtat().name()
+        );
+
+        // ============================================================
+        // 12. RETOUR DTO
+        // ============================================================
 
         return toDto(updatedDemande);
     }
-
-    // =========================================================================
-    // SUPPRIMER
     // =========================================================================
 
     @Override
@@ -667,4 +833,117 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
             canvas.release();
         }
     }
+
+    @Transactional
+    @Override
+    public Document uploadDocument(
+            String numeroDfd,
+            MultipartFile file,
+            String type,
+            String description
+    ) throws IOException {
+
+        // ============================================================
+        // 1. RECHERCHER LA DEMANDE
+        // ============================================================
+
+        DemandeFranchise demande = demandeRepository
+                .findById(numeroDfd)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Demande introuvable : " + numeroDfd
+                        )
+                );
+
+        // ============================================================
+        // 2. VÉRIFIER LA COLLECTION DES DOCUMENTS
+        // ============================================================
+
+        if (demande.getDocuments() == null) {
+            demande.setDocuments(new ArrayList<>());
+        }
+
+        // ============================================================
+        // 3. VÉRIFIER LE FICHIER
+        // ============================================================
+
+        if (file == null || file.isEmpty()) {
+            throw new RuntimeException(
+                    "Le fichier est vide ou invalide."
+            );
+        }
+
+        // ============================================================
+        // 4. RÉCUPÉRER LE NOM ET L'EXTENSION
+        // ============================================================
+
+        String originalFilename = file.getOriginalFilename();
+
+        if (originalFilename == null || originalFilename.isBlank()) {
+            originalFilename = "document";
+        }
+
+        String extension = "";
+
+        if (originalFilename.contains(".")) {
+            extension = originalFilename.substring(
+                    originalFilename.lastIndexOf(".") + 1
+            );
+        }
+
+        // ============================================================
+        // 5. CRÉER LE DOCUMENT
+        // ============================================================
+
+        Document document = new Document();
+
+        document.setNomFichier(originalFilename);
+        document.setTypeDocument(type);
+        document.setExtension(extension);
+        document.setDescription(description);
+        document.setDateAjout(LocalDateTime.now());
+
+        // Contenu physique du fichier
+        document.setContenu(file.getBytes());
+
+        // ============================================================
+        // 6. RELATION DOCUMENT -> DEMANDE
+        // ============================================================
+
+        document.setDemandeFranchise(demande);
+
+        // ============================================================
+        // 7. AJOUTER LE DOCUMENT À LA DEMANDE
+        // ============================================================
+
+        demande.getDocuments().add(document);
+
+        // ============================================================
+        // 8. SAUVEGARDER LA DEMANDE
+        // CascadeType.ALL va sauvegarder le document
+        // ============================================================
+
+        DemandeFranchise demandeSauvegardee =
+                demandeRepository.save(demande);
+
+        // ============================================================
+        // 9. RÉCUPÉRER LE DOCUMENT SAUVEGARDÉ
+        // ============================================================
+
+        String finalOriginalFilename = originalFilename;
+        return demandeSauvegardee
+                .getDocuments()
+                .stream()
+                .filter(doc ->
+                        doc.getNomFichier() != null &&
+                                doc.getNomFichier().equals(finalOriginalFilename)
+                )
+                .reduce((first, second) -> second)
+                .orElseThrow(() ->
+                        new RuntimeException(
+                                "Le document n'a pas pu être sauvegardé."
+                        )
+                );
+    }
+
 }

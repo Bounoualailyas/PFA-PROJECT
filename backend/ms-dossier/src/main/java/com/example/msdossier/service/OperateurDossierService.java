@@ -2,8 +2,10 @@ package com.example.msdossier.service;
 
 import com.example.msdossier.dto.DemandeFranchiseDTO;
 import com.example.msdossier.entity.Document;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.util.List;
 
 public interface OperateurDossierService {
@@ -26,4 +28,12 @@ public interface OperateurDossierService {
                                      MultipartFile file, String operateurEmail);
 
     Document getDocument(String numeroDfd, Long documentId, String operateurEmail);
+
+    @Transactional
+    Document uploadDocument(
+            String numeroDfd,
+            MultipartFile file,
+            String type,
+            String description
+    ) throws IOException;
 }
