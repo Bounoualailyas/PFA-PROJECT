@@ -21,17 +21,19 @@ public class AgentDossierServiceImpl implements AgentDossierService {
     private final HistoriqueDemandeRepository historiqueRepository;
     private final DecisionTracabiliteRepository decisionRepository;
     private final UserRestClient userRestClient;
+    private final Email_service_implement emailService;
 
     public AgentDossierServiceImpl(
             DemandeFranchiseRepository demandeRepository,
             HistoriqueDemandeRepository historiqueRepository,
             DecisionTracabiliteRepository decisionRepository,
-            UserRestClient userRestClient) {
+            UserRestClient userRestClient, Email_service_implement emailService) {
 
         this.demandeRepository = demandeRepository;
         this.historiqueRepository = historiqueRepository;
         this.decisionRepository = decisionRepository;
         this.userRestClient = userRestClient;
+        this.emailService = emailService;
     }
 
     @Override
@@ -154,6 +156,11 @@ public class AgentDossierServiceImpl implements AgentDossierService {
         }
 
         addHistorique(updated, observation.toString(), nouvelleDecision);
+
+        String emailOperateur = demande.getOperateurEmail();
+        String objet="[PORTNET] Mise à jour de votre demande N°"+numeroDfd;
+        String contenue="« Votre dossier n° " + numeroDfd +" a été traité. Veuillez consulter votre compte pour en savoir plus.";
+        emailService.sendOtpEmail(emailOperateur, objet, contenue);
 
         return toDto(updated);
     }

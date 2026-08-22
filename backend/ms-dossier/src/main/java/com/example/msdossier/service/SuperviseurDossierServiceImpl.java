@@ -26,15 +26,17 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
     private final DemandeFranchiseRepository demandeRepository;
     private final HistoriqueDemandeRepository historiqueRepository;
     private final UserRestClient userRestClient;
+    private final Email_service_implement emailService;
 
     public SuperviseurDossierServiceImpl(
             DemandeFranchiseRepository demandeRepository,
             HistoriqueDemandeRepository historiqueRepository,
-            UserRestClient userRestClient) {
+            UserRestClient userRestClient, Email_service_implement emailService) {
 
         this.demandeRepository = demandeRepository;
         this.historiqueRepository = historiqueRepository;
         this.userRestClient = userRestClient;
+        this.emailService= emailService;
     }
 
     // =========================================================
@@ -248,6 +250,9 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         + emailSuperviseurFinal,
                 EtatDemande.AFFECTEE_AGENT.name()
         );
+        String objet="Affectation du Dossier : "+numeroDfd;
+        String contenue="Vous avez un nouveau dossier sous le numero :"+numeroDfd;
+        emailService.sendOtpEmail(agentEmail, objet, contenue);
 
         return toDtoDetail(saved);
     }
