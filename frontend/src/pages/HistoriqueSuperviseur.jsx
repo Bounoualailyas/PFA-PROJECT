@@ -57,6 +57,12 @@ function HistoriqueSuperviseur() {
   // =====================================================
 
   useEffect(() => {
+    const token = sessionStorage.getItem('accessToken');
+  
+  if (!token) {
+    window.location.replace('/login-superviseur');
+    return;
+  }
     chargerDemandes();
   }, []);
 

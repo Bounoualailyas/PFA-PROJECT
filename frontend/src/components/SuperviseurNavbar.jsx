@@ -21,7 +21,7 @@ const SuperviseurNavbar = () => {
   const handleLogout = () => {
     sessionStorage.clear();
     localStorage.clear();
-    navigate('/');
+    window.location.replace('/login-superviseur'); // Redirection vers la page de login superviseur
   };
 
   const isActive = (path) => location.pathname === path;

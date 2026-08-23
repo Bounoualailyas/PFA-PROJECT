@@ -42,6 +42,12 @@ const ProfilSuperviseur = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      window.location.replace("/login-superviseur");
+      return;
+    }
     const fetchProfile = async () => {
       if (!userEmail) {
         setErrorMessage("Aucun utilisateur connecté trouvé dans la session.");
@@ -54,9 +60,12 @@ const ProfilSuperviseur = () => {
         const response = await getSuperviseurProfile(userEmail);
         setProfileData(response.data);
       } catch (error) {
-        console.error("Erreur lors de la récupération du profil superviseur:", error);
+        console.error(
+          "Erreur lors de la récupération du profil superviseur:",
+          error,
+        );
         setErrorMessage(
-          "Impossible de charger le profil superviseur. Vérifiez la connexion backend."
+          "Impossible de charger le profil superviseur. Vérifiez la connexion backend.",
         );
       } finally {
         setIsLoading(false);
@@ -119,11 +128,7 @@ const ProfilSuperviseur = () => {
             {/* SECTION 1 : INFORMATIONS PERSONNELLES */}
             <ProfileCard title="Informations Personnelles" icon={User}>
               <div style={styles.fieldsGridTwoCols}>
-                <InfoField
-                  label="Nom"
-                  value={profileData.nom}
-                  icon={User}
-                />
+                <InfoField label="Nom" value={profileData.nom} icon={User} />
                 <InfoField
                   label="Prénom"
                   value={profileData.prenom}
@@ -134,11 +139,7 @@ const ProfilSuperviseur = () => {
                   value={profileData.email}
                   icon={Mail}
                 />
-                <InfoField
-                  label="Mot de passe"
-                  value="••••••••"
-                  icon={Lock}
-                />
+                <InfoField label="Mot de passe" value="••••••••" icon={Lock} />
                 <InfoField
                   label="Téléphone Fixe"
                   value={profileData.telephoneFixe}

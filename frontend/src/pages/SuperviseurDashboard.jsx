@@ -9,7 +9,7 @@ import {
   UserPlus,
   BarChart3,
   XCircle,
-  Download
+  Download,
 } from "lucide-react";
 
 import superviseurService from "../services/superviseurService";
@@ -38,6 +38,12 @@ const SuperviseurDashboard = () => {
   const [rejecting, setRejecting] = useState(false);
 
   useEffect(() => {
+    const token = sessionStorage.getItem("accessToken");
+
+    if (!token) {
+      window.location.replace("/login-superviseur");
+      return;
+    }
     if (activeTab !== "stats") {
       chargerDonnees();
     }
@@ -52,7 +58,7 @@ const SuperviseurDashboard = () => {
         activeTab === "attente"
           ? superviseurService.getDemandesEnAttente()
           : superviseurService.getDemandesAffectees(),
-        superviseurService.getAgents()
+        superviseurService.getAgents(),
       ]);
 
       setDossiers(dossiersData || []);
@@ -88,7 +94,8 @@ const SuperviseurDashboard = () => {
     e.preventDefault();
     if (!selectedAgentEmail) return;
 
-    const numeroDfd = selectedDossier.numeroDemande || selectedDossier.numeroDfd;
+    const numeroDfd =
+      selectedDossier.numeroDemande || selectedDossier.numeroDfd;
 
     try {
       setAssigning(true);
@@ -118,7 +125,8 @@ const SuperviseurDashboard = () => {
     e.preventDefault();
     if (!rejectReason.trim()) return;
 
-    const numeroDfd = selectedDossier.numeroDemande || selectedDossier.numeroDfd;
+    const numeroDfd =
+      selectedDossier.numeroDemande || selectedDossier.numeroDfd;
 
     try {
       setRejecting(true);
@@ -223,7 +231,9 @@ const SuperviseurDashboard = () => {
                   <option value="">Tous les agents</option>
                   {agents.map((agent, index) => {
                     const email = agent.email || agent;
-                    const label = agent.nom ? `${agent.nom} ${agent.prenom || ""}` : email;
+                    const label = agent.nom
+                      ? `${agent.nom} ${agent.prenom || ""}`
+                      : email;
                     return (
                       <option key={agent.id || email || index} value={email}>
                         {label}
@@ -263,17 +273,33 @@ const SuperviseurDashboard = () => {
                 <tbody>
                   {dossiersFiltres.map((dossier) => {
                     const numero = dossier.numeroDemande || dossier.numeroDfd;
-                    const agentInfo = dossier.agentId || dossier.agentEmail || "Non assigné";
+                    const agentInfo =
+                      dossier.agentId || dossier.agentEmail || "Non assigné";
                     const etat = dossier.etat || "INCONNU";
 
                     return (
                       <tr key={numero}>
-                        <td><strong className="font-bold">{numero}</strong></td>
-                        <td>{dossier.entreprise || dossier.raisonSociale || dossier.categorie || "-"}</td>
-                        <td>{dossier.dateCreation ? new Date(dossier.dateCreation).toLocaleDateString("fr-FR") : "-"}</td>
+                        <td>
+                          <strong className="font-bold">{numero}</strong>
+                        </td>
+                        <td>
+                          {dossier.entreprise ||
+                            dossier.raisonSociale ||
+                            dossier.categorie ||
+                            "-"}
+                        </td>
+                        <td>
+                          {dossier.dateCreation
+                            ? new Date(dossier.dateCreation).toLocaleDateString(
+                                "fr-FR",
+                              )
+                            : "-"}
+                        </td>
                         <td>
                           <span className={`badge badge-${etat.toLowerCase()}`}>
-                            {etat === "REFUSEE" && <XCircle size={14} style={{ marginRight: 4 }} />}
+                            {etat === "REFUSEE" && (
+                              <XCircle size={14} style={{ marginRight: 4 }} />
+                            )}
                             {etat}
                           </span>
                         </td>
@@ -329,8 +355,17 @@ const SuperviseurDashboard = () => {
       {showAssignModal && (
         <div className="modal-overlay">
           <div className="modal-content">
-            <h3>{activeTab === "attente" ? "Affecter un agent" : "Réaffecter un agent"}</h3>
-            <p>Dossier : <strong>{selectedDossier?.numeroDemande || selectedDossier?.numeroDfd}</strong></p>
+            <h3>
+              {activeTab === "attente"
+                ? "Affecter un agent"
+                : "Réaffecter un agent"}
+            </h3>
+            <p>
+              Dossier :{" "}
+              <strong>
+                {selectedDossier?.numeroDemande || selectedDossier?.numeroDfd}
+              </strong>
+            </p>
             <form onSubmit={handleAssignSubmit}>
               <div className="form-group">
                 <label>Sélectionner un agent :</label>
@@ -342,7 +377,9 @@ const SuperviseurDashboard = () => {
                   <option value="">-- Choisir un agent --</option>
                   {agents.map((agent, index) => {
                     const email = agent.email || agent;
-                    const label = agent.nom ? `${agent.nom} ${agent.prenom || ""}` : email;
+                    const label = agent.nom
+                      ? `${agent.nom} ${agent.prenom || ""}`
+                      : email;
                     return (
                       <option key={agent.id || email || index} value={email}>
                         {label}
@@ -352,10 +389,18 @@ const SuperviseurDashboard = () => {
                 </select>
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowAssignModal(false)}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setShowAssignModal(false)}
+                >
                   Annuler
                 </button>
-                <button type="submit" className="btn-primary" disabled={assigning}>
+                <button
+                  type="submit"
+                  className="btn-primary"
+                  disabled={assigning}
+                >
                   {assigning ? "En cours..." : "Confirmer"}
                 </button>
               </div>
@@ -369,7 +414,12 @@ const SuperviseurDashboard = () => {
         <div className="modal-overlay">
           <div className="modal-content">
             <h3>Rejeter la demande</h3>
-            <p>Dossier : <strong>{selectedDossier?.numeroDemande || selectedDossier?.numeroDfd}</strong></p>
+            <p>
+              Dossier :{" "}
+              <strong>
+                {selectedDossier?.numeroDemande || selectedDossier?.numeroDfd}
+              </strong>
+            </p>
             <form onSubmit={handleRejectSubmit}>
               <div className="form-group">
                 <label>Motif du rejet :</label>
@@ -383,10 +433,18 @@ const SuperviseurDashboard = () => {
                 />
               </div>
               <div className="modal-actions">
-                <button type="button" className="btn-secondary" onClick={() => setShowRejectModal(false)}>
+                <button
+                  type="button"
+                  className="btn-secondary"
+                  onClick={() => setShowRejectModal(false)}
+                >
                   Annuler
                 </button>
-                <button type="submit" className="btn-danger" disabled={rejecting}>
+                <button
+                  type="submit"
+                  className="btn-danger"
+                  disabled={rejecting}
+                >
                   {rejecting ? "Traitement..." : "Confirmer le rejet"}
                 </button>
               </div>

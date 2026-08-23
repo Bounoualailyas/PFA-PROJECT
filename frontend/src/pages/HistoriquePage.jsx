@@ -47,6 +47,13 @@ const HistoriquePage = ({ onBack }) => {
   // ============================================================
 
   useEffect(() => {
+    const token = sessionStorage.getItem('accessToken');
+  
+  if (!token) {
+    window.location.replace('/login');
+    return;
+  }
+
     chargerDemandes();
   }, []);
 
@@ -70,6 +77,7 @@ const HistoriquePage = ({ onBack }) => {
           : Array.isArray(response.data?.content)
             ? response.data.content
             : [];
+    
 
       setDemandes(data);
 

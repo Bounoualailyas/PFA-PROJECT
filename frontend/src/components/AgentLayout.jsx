@@ -19,15 +19,10 @@ const AgentLayout = () => {
     'Agent Douanier';
 
   const handleLogout = () => {
-    localStorage.removeItem('token');
-    localStorage.removeItem('user');
-    localStorage.removeItem('userEmail');
+    sessionStorage.clear();
+    localStorage.clear();
 
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('user');
-    sessionStorage.removeItem('userEmail');
-
-    navigate('/');
+    window.location.replace('/login-agent');
   };
 
   const isActive = (path) => location.pathname === path;

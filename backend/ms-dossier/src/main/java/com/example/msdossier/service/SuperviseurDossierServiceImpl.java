@@ -319,6 +319,9 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         + superviseurEmail,
                 EtatDemande.AFFECTEE_AGENT.name()
         );
+        String objet="Affectation du Dossier : "+numeroDfd;
+        String contenue="Vous avez un nouveau dossier sous le numero :"+numeroDfd;
+        emailService.sendOtpEmail(nouvelAgentEmail, objet, contenue);
 
         return toDtoDetail(saved);
     }

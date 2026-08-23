@@ -13,7 +13,10 @@ import {
   Hash,
   KeyRound,
 } from "lucide-react";
-import { getOperateurProfile, updateOperateurProfile } from "../services/profileService";
+import {
+  getOperateurProfile,
+  updateOperateurProfile,
+} from "../services/profileService";
 
 const ProfileCard = ({
   title,
@@ -95,6 +98,12 @@ const Profile = () => {
   const [errorMessage, setErrorMessage] = useState("");
 
   useEffect(() => {
+    const token = sessionStorage.getItem('accessToken');
+  
+  if (!token) {
+    window.location.replace('/login');
+    return;
+  }
     const fetchProfile = async () => {
       if (!userEmail) {
         setErrorMessage("Aucun utilisateur connecté trouvé dans la session.");
@@ -138,16 +147,16 @@ const Profile = () => {
   };
 
   const handleSave = async () => {
-  try {
-    await updateOperateurProfile(userEmail, tempData);
-    setProfileData({ ...tempData });
-    setIsEditing(false);
-    alert("Profil mis à jour avec succès !");
-  } catch (error) {
-    console.error("Erreur lors de la mise à jour du profil:", error);
-    alert("Une erreur est survenue lors de la mise à jour.");
-  }
-};
+    try {
+      await updateOperateurProfile(userEmail, tempData);
+      setProfileData({ ...tempData });
+      setIsEditing(false);
+      alert("Profil mis à jour avec succès !");
+    } catch (error) {
+      console.error("Erreur lors de la mise à jour du profil:", error);
+      alert("Une erreur est survenue lors de la mise à jour.");
+    }
+  };
 
   if (isLoading) {
     return (
@@ -404,12 +413,12 @@ const styles = {
     padding: "2rem",
     backgroundColor: "#f8fafc",
     minHeight: "100vh",
-    width: "100%",        
-    boxSizing: "border-box"
+    width: "100%",
+    boxSizing: "border-box",
   },
- wrapper: { 
-    width: "100%", 
-    margin: "0" 
+  wrapper: {
+    width: "100%",
+    margin: "0",
   },
   headerCard: {
     display: "flex",

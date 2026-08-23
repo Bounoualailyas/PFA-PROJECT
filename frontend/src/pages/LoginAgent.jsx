@@ -185,16 +185,6 @@ function LoginAgent() {
                 />
               </div>
 
-              <div style={styles.forgotPasswordContainer}>
-                <button
-                  type="button"
-                  onClick={() => navigate("/forgot-password")}
-                  style={styles.linkButton}
-                >
-                  Mot de passe oublié ?
-                </button>
-              </div>
-
               <button
                 type="submit"
                 disabled={isLoading}
@@ -245,18 +235,6 @@ function LoginAgent() {
                 )}
               </button>
 
-              <div style={styles.registerPromptContainer}>
-                <span style={styles.registerPromptText}>
-                  Vous n'avez pas de compte ?{" "}
-                </span>
-                <button
-                  type="button"
-                  onClick={() => navigate("/register")}
-                  style={styles.registerLinkButton}
-                >
-                  S'inscrire
-                </button>
-              </div>
             </form>
           ) : (
             <form onSubmit={handleConfirmLogin}>

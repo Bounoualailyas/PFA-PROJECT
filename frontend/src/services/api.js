@@ -43,4 +43,25 @@ api.interceptors.request.use(
   }
 );
 
+// ✅ NOUVEAU : Intercepteur de RÉPONSE (Gestion de l'expiration 401)
+api.interceptors.response.use(
+  (response) => response, // Laisse passer les réponses valides (200, 201, etc.)
+  (error) => {
+    // Si la requête échoue avec un code 401 (Token expiré / non valide)
+    if (error.response && error.response.status === 401) {
+      console.warn("🔒 Session expirée (401). Nettoyage et redirection...");
+
+      // 1. Vider le stockage de session
+      sessionStorage.clear();
+
+      // 2. Rediriger vers la page de login (évite les redirections infinies si déjà sur /login)
+      if (window.location.pathname !== '/') {
+        window.location.href = '/';
+      }
+    }
+
+    return Promise.reject(error);
+  }
+);
+
 export default api;

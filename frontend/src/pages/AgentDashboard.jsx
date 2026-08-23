@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   FileText,
   RefreshCw,
@@ -12,18 +12,17 @@ import {
   CheckSquare,
   AlertCircle,
   Download,
-  X
-} from 'lucide-react';
+  X,
+} from "lucide-react";
 
-import agentService from '../services/agentService';
-import './AgentDashboard.css';
+import agentService from "../services/agentService";
+import "./AgentDashboard.css";
 
 const AgentDashboard = () => {
-
   const [dossiers, setDossiers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
 
   const [selectedDossier, setSelectedDossier] = useState(null);
 
@@ -31,19 +30,19 @@ const AgentDashboard = () => {
   const [showCommentModal, setShowCommentModal] = useState(false);
   const [showDecisionModal, setShowDecisionModal] = useState(false);
 
-  const [activeTab, setActiveTab] = useState('details');
+  const [activeTab, setActiveTab] = useState("details");
 
-  const [annotationInput, setAnnotationInput] = useState('');
+  const [annotationInput, setAnnotationInput] = useState("");
 
   const [actionLoading, setActionLoading] = useState(false);
   const [documentLoading, setDocumentLoading] = useState(false);
   const [documentError, setDocumentError] = useState(null);
 
   const [decisionForm, setDecisionForm] = useState({
-    nouvelleDecision: 'APPROUVEE',
-    commentaire: '',
-    nomDepartement: 'ADMINISTRATION DOUANIÈRE',
-    numeroVisa: ''
+    nouvelleDecision: "APPROUVEE",
+    commentaire: "",
+    nomDepartement: "ADMINISTRATION DOUANIÈRE",
+    numeroVisa: "",
   });
 
   // ============================================================
@@ -51,6 +50,11 @@ const AgentDashboard = () => {
   // ============================================================
 
   useEffect(() => {
+    const token = sessionStorage.getItem("accessToken");
+    if (!token) {
+      window.location.replace("/login-agent");
+      return;
+    }
     chargerDonnees();
   }, []);
 
@@ -61,23 +65,14 @@ const AgentDashboard = () => {
     try {
       const data = await agentService.getDossiersAffectes();
 
-      setDossiers(
-        Array.isArray(data)
-          ? data
-          : []
-      );
-
+      setDossiers(Array.isArray(data) ? data : []);
     } catch (err) {
-      console.error(
-        'Erreur de chargement des dossiers agent:',
-        err
-      );
+      console.error("Erreur de chargement des dossiers agent:", err);
 
       setError(
         err?.response?.data?.message ||
-        'Impossible de récupérer les dossiers affectés.'
+          "Impossible de récupérer les dossiers affectés.",
       );
-
     } finally {
       setLoading(false);
     }
@@ -90,23 +85,16 @@ const AgentDashboard = () => {
   const ouvrirDossier = async (dossier) => {
     try {
       setSelectedDossier(dossier);
-      setActiveTab('details');
+      setActiveTab("details");
       setShowDetailModal(true);
 
-      const detail =
-        await agentService.getDossierByNumero(
-          dossier.numeroDfd
-        );
+      const detail = await agentService.getDossierByNumero(dossier.numeroDfd);
 
       if (detail) {
         setSelectedDossier(detail);
       }
-
     } catch (err) {
-      console.error(
-        'Erreur récupération détail:',
-        err
-      );
+      console.error("Erreur récupération détail:", err);
 
       setSelectedDossier(dossier);
     }
@@ -124,36 +112,30 @@ const AgentDashboard = () => {
     }
 
     if (!annotationInput.trim()) {
-      alert('Le commentaire ne peut pas être vide.');
+      alert("Le commentaire ne peut pas être vide.");
       return;
     }
 
     setActionLoading(true);
 
     try {
-      const updated =
-        await agentService.enregistrerCommentaire(
-          selectedDossier.numeroDfd,
-          annotationInput.trim()
-        );
+      const updated = await agentService.enregistrerCommentaire(
+        selectedDossier.numeroDfd,
+        annotationInput.trim(),
+      );
 
       setSelectedDossier(updated);
       setShowCommentModal(false);
-      setAnnotationInput('');
+      setAnnotationInput("");
 
       await chargerDonnees();
-
     } catch (err) {
-      console.error(
-        'Erreur annotation:',
-        err
-      );
+      console.error("Erreur annotation:", err);
 
       alert(
         err?.response?.data?.message ||
-        "Erreur lors de l'enregistrement de l'annotation."
+          "Erreur lors de l'enregistrement de l'annotation.",
       );
-
     } finally {
       setActionLoading(false);
     }
@@ -171,54 +153,44 @@ const AgentDashboard = () => {
     }
 
     if (!decisionForm.commentaire.trim()) {
-      alert('Le motif de la décision est obligatoire.');
+      alert("Le motif de la décision est obligatoire.");
       return;
     }
 
     setActionLoading(true);
 
     try {
-      const updated =
-        await agentService.statuerDemande(
-          selectedDossier.numeroDfd,
-          {
-            nouvelleDecision:
-              decisionForm.nouvelleDecision,
+      const updated = await agentService.statuerDemande(
+        selectedDossier.numeroDfd,
+        {
+          nouvelleDecision: decisionForm.nouvelleDecision,
 
-            commentaire:
-              decisionForm.commentaire.trim(),
+          commentaire: decisionForm.commentaire.trim(),
 
-            nomDepartement:
-              decisionForm.nomDepartement,
+          nomDepartement: decisionForm.nomDepartement,
 
-            numeroVisa:
-              decisionForm.numeroVisa.trim()
-          }
-        );
+          numeroVisa: decisionForm.numeroVisa.trim(),
+        },
+      );
 
       setSelectedDossier(updated);
       setShowDecisionModal(false);
 
       setDecisionForm({
-        nouvelleDecision: 'APPROUVEE',
-        commentaire: '',
-        nomDepartement: 'ADMINISTRATION DOUANIÈRE',
-        numeroVisa: ''
+        nouvelleDecision: "APPROUVEE",
+        commentaire: "",
+        nomDepartement: "ADMINISTRATION DOUANIÈRE",
+        numeroVisa: "",
       });
 
       await chargerDonnees();
-
     } catch (err) {
-      console.error(
-        'Erreur décision:',
-        err
-      );
+      console.error("Erreur décision:", err);
 
       alert(
         err?.response?.data?.message ||
-        "Erreur lors du traitement de la décision."
+          "Erreur lors du traitement de la décision.",
       );
-
     } finally {
       setActionLoading(false);
     }
@@ -228,11 +200,7 @@ const AgentDashboard = () => {
   // VOIR DOCUMENT
   // ============================================================
 
-  const handleDownloadDocument = async (
-    numeroDfd,
-    doc
-  ) => {
-
+  const handleDownloadDocument = async (numeroDfd, doc) => {
     if (!doc?.id) {
       alert("Identifiant du document introuvable.");
       return;
@@ -242,141 +210,77 @@ const AgentDashboard = () => {
     setDocumentError(null);
 
     try {
+      console.log("📄 Ouverture document:", numeroDfd, doc.id);
 
-      console.log(
-        '📄 Ouverture document:',
+      const blob = await agentService.telechargerDocumentBlob(
         numeroDfd,
-        doc.id
+        doc.id,
       );
 
-      const blob =
-        await agentService.telechargerDocumentBlob(
-          numeroDfd,
-          doc.id
-        );
-
       if (!(blob instanceof Blob)) {
-        throw new Error(
-          'La réponse du serveur n’est pas un fichier.'
-        );
+        throw new Error("La réponse du serveur n’est pas un fichier.");
       }
 
       if (blob.size === 0) {
-        throw new Error(
-          'Le document reçu est vide.'
-        );
+        throw new Error("Le document reçu est vide.");
       }
 
       let mimeType = blob.type;
 
-      if (
-        !mimeType ||
-        mimeType === 'application/octet-stream'
-      ) {
-        mimeType =
-          getMimeTypeFromDocument(doc);
+      if (!mimeType || mimeType === "application/octet-stream") {
+        mimeType = getMimeTypeFromDocument(doc);
       }
 
-      const finalBlob =
-        new Blob(
-          [blob],
-          {
-            type: mimeType
-          }
-        );
+      const finalBlob = new Blob([blob], {
+        type: mimeType,
+      });
 
-      const blobUrl =
-        window.URL.createObjectURL(
-          finalBlob
-        );
+      const blobUrl = window.URL.createObjectURL(finalBlob);
 
-      if (
-        mimeType === 'application/pdf' ||
-        mimeType.startsWith('image/')
-      ) {
-
-        const newWindow =
-          window.open(
-            blobUrl,
-            '_blank'
-          );
+      if (mimeType === "application/pdf" || mimeType.startsWith("image/")) {
+        const newWindow = window.open(blobUrl, "_blank");
 
         if (!newWindow) {
           alert(
-            'Le navigateur bloque la nouvelle fenêtre. Autorisez les popups pour ce site.'
+            "Le navigateur bloque la nouvelle fenêtre. Autorisez les popups pour ce site.",
           );
 
-          downloadBlob(
-            finalBlob,
-            getFilename(
-              doc,
-              mimeType
-            )
-          );
+          downloadBlob(finalBlob, getFilename(doc, mimeType));
         }
-
       } else {
-        downloadBlob(
-          finalBlob,
-          getFilename(
-            doc,
-            mimeType
-          )
-        );
+        downloadBlob(finalBlob, getFilename(doc, mimeType));
       }
 
       setTimeout(() => {
         window.URL.revokeObjectURL(blobUrl);
       }, 30000);
-
     } catch (err) {
+      console.error("❌ Erreur téléchargement document:", err);
 
-      console.error(
-        '❌ Erreur téléchargement document:',
-        err
-      );
+      let message = "Impossible de récupérer le document.";
 
-      let message =
-        'Impossible de récupérer le document.';
-
-      if (
-        err?.response?.status === 403
-      ) {
+      if (err?.response?.status === 403) {
         message =
           "Accès refusé : ce document n'est pas associé à votre dossier.";
-      } else if (
-        err?.response?.status === 404
-      ) {
-        message =
-          'Document introuvable ou contenu vide.';
-      } else if (
-        err?.response?.data?.message
-      ) {
-        message =
-          err.response.data.message;
+      } else if (err?.response?.status === 404) {
+        message = "Document introuvable ou contenu vide.";
+      } else if (err?.response?.data?.message) {
+        message = err.response.data.message;
       } else if (err?.message) {
-        message =
-          err.message;
+        message = err.message;
       }
 
       setDocumentError(message);
       alert(message);
-
     } finally {
       setDocumentLoading(false);
     }
   };
 
-  const downloadBlob = (
-    blob,
-    filename
-  ) => {
+  const downloadBlob = (blob, filename) => {
+    const url = window.URL.createObjectURL(blob);
 
-    const url =
-      window.URL.createObjectURL(blob);
-
-    const link =
-      document.createElement('a');
+    const link = document.createElement("a");
 
     link.href = url;
     link.download = filename;
@@ -390,201 +294,103 @@ const AgentDashboard = () => {
     }, 1000);
   };
 
-  const getFilename = (
-    doc,
-    mimeType
-  ) => {
+  const getFilename = (doc, mimeType) => {
+    let filename = doc?.nomFichier;
 
-    let filename =
-      doc?.nomFichier;
-
-    if (
-      !filename ||
-      filename.trim() === ''
-    ) {
-      filename =
-        `document-${doc?.id || 'fichier'}`;
+    if (!filename || filename.trim() === "") {
+      filename = `document-${doc?.id || "fichier"}`;
     }
 
-    const extension =
-      getExtension(
-        doc,
-        mimeType
-      );
+    const extension = getExtension(doc, mimeType);
 
-    if (
-      !filename
-        .toLowerCase()
-        .endsWith(
-          extension.toLowerCase()
-        )
-    ) {
+    if (!filename.toLowerCase().endsWith(extension.toLowerCase())) {
       filename += extension;
     }
 
     return cleanFilename(filename);
   };
 
-  const getMimeTypeFromDocument = (
-    doc
-  ) => {
+  const getMimeTypeFromDocument = (doc) => {
+    const extension = String(doc?.extension || "")
+      .replace(".", "")
+      .toLowerCase();
 
-    const extension =
-      String(
-        doc?.extension || ''
-      )
-        .replace('.', '')
-        .toLowerCase();
+    const filename = String(doc?.nomFichier || "").toLowerCase();
 
-    const filename =
-      String(
-        doc?.nomFichier || ''
-      )
-        .toLowerCase();
-
-    if (
-      extension === 'pdf' ||
-      filename.endsWith('.pdf')
-    ) {
-      return 'application/pdf';
+    if (extension === "pdf" || filename.endsWith(".pdf")) {
+      return "application/pdf";
     }
 
     if (
-      extension === 'jpg' ||
-      extension === 'jpeg' ||
-      filename.endsWith('.jpg') ||
-      filename.endsWith('.jpeg')
+      extension === "jpg" ||
+      extension === "jpeg" ||
+      filename.endsWith(".jpg") ||
+      filename.endsWith(".jpeg")
     ) {
-      return 'image/jpeg';
+      return "image/jpeg";
     }
 
-    if (
-      extension === 'png' ||
-      filename.endsWith('.png')
-    ) {
-      return 'image/png';
+    if (extension === "png" || filename.endsWith(".png")) {
+      return "image/png";
     }
 
-    if (
-      extension === 'doc'
-    ) {
-      return 'application/msword';
+    if (extension === "doc") {
+      return "application/msword";
     }
 
-    if (
-      extension === 'docx'
-    ) {
-      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    if (extension === "docx") {
+      return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
     }
 
-    return 'application/octet-stream';
+    return "application/octet-stream";
   };
 
-  const getExtension = (
-    doc,
-    mimeType
-  ) => {
-
+  const getExtension = (doc, mimeType) => {
     if (doc?.extension) {
-      const ext =
-        String(
-          doc.extension
-        ).trim();
+      const ext = String(doc.extension).trim();
 
-      return ext.startsWith('.')
-        ? ext
-        : `.${ext}`;
+      return ext.startsWith(".") ? ext : `.${ext}`;
     }
 
-    if (
-      mimeType ===
-      'application/pdf'
-    ) {
-      return '.pdf';
+    if (mimeType === "application/pdf") {
+      return ".pdf";
     }
 
-    if (
-      mimeType ===
-      'image/jpeg'
-    ) {
-      return '.jpg';
+    if (mimeType === "image/jpeg") {
+      return ".jpg";
     }
 
-    if (
-      mimeType ===
-      'image/png'
-    ) {
-      return '.png';
+    if (mimeType === "image/png") {
+      return ".png";
     }
 
-    return '';
+    return "";
   };
 
-  const cleanFilename = (
-    filename
-  ) => {
-
-    return String(filename)
-      .replace(
-        /[<>:"/\\|?*]/g,
-        '_'
-      );
+  const cleanFilename = (filename) => {
+    return String(filename).replace(/[<>:"/\\|?*]/g, "_");
   };
 
-  const filteredDossiers =
-    dossiers.filter(
-      (d) => {
+  const filteredDossiers = dossiers.filter((d) => {
+    const search = searchTerm.toLowerCase().trim();
 
-        const search =
-          searchTerm
-            .toLowerCase()
-            .trim();
+    if (!search) {
+      return true;
+    }
 
-        if (!search) {
-          return true;
-        }
-
-        return (
-          d.numeroDfd
-            ?.toLowerCase()
-            .includes(search)
-
-          ||
-
-          d.expediteur
-            ?.toLowerCase()
-            .includes(search)
-
-          ||
-
-          d.bureauDouanier
-            ?.toLowerCase()
-            .includes(search)
-
-          ||
-
-          d.categorie
-            ?.toLowerCase()
-            .includes(search)
-
-          ||
-
-          d.etat
-            ?.toLowerCase()
-            .includes(search)
-        );
-      }
+    return (
+      d.numeroDfd?.toLowerCase().includes(search) ||
+      d.expediteur?.toLowerCase().includes(search) ||
+      d.bureauDouanier?.toLowerCase().includes(search) ||
+      d.categorie?.toLowerCase().includes(search) ||
+      d.etat?.toLowerCase().includes(search)
     );
+  });
 
-  const renderBadge = (
-    etat
-  ) => {
-
+  const renderBadge = (etat) => {
     switch (etat) {
-
-      case 'APPROUVEE':
-      case 'VALIDEE':
-
+      case "APPROUVEE":
+      case "VALIDEE":
         return (
           <span className="badge badge-success">
             <CheckCircle size={12} />
@@ -592,9 +398,8 @@ const AgentDashboard = () => {
           </span>
         );
 
-      case 'REFUSEE':
-      case 'REJETEE':
-
+      case "REFUSEE":
+      case "REJETEE":
         return (
           <span className="badge badge-danger">
             <XCircle size={12} />
@@ -602,9 +407,8 @@ const AgentDashboard = () => {
           </span>
         );
 
-      case 'COMPLEMENT_DEMANDE':
-      case 'INCOMPLETE':
-
+      case "COMPLEMENT_DEMANDE":
+      case "INCOMPLETE":
         return (
           <span className="badge badge-warning">
             <AlertTriangle size={12} />
@@ -612,8 +416,7 @@ const AgentDashboard = () => {
           </span>
         );
 
-      case 'AFFECTEE_AGENT':
-
+      case "AFFECTEE_AGENT":
         return (
           <span className="badge badge-info">
             <Clock size={12} />
@@ -622,42 +425,33 @@ const AgentDashboard = () => {
         );
 
       default:
-
         return (
           <span className="badge badge-info">
             <Clock size={12} />
-            {etat || 'SOUMISE'}
+            {etat || "SOUMISE"}
           </span>
         );
     }
   };
 
-  const nombreEnCours =
-    dossiers.filter(
-      d =>
-        d.etat !== 'APPROUVEE' &&
-        d.etat !== 'VALIDEE' &&
-        d.etat !== 'REFUSEE' &&
-        d.etat !== 'REJETEE'
-    ).length;
+  const nombreEnCours = dossiers.filter(
+    (d) =>
+      d.etat !== "APPROUVEE" &&
+      d.etat !== "VALIDEE" &&
+      d.etat !== "REFUSEE" &&
+      d.etat !== "REJETEE",
+  ).length;
 
-  const nombreApprouves =
-    dossiers.filter(
-      d =>
-        d.etat === 'APPROUVEE' ||
-        d.etat === 'VALIDEE'
-    ).length;
+  const nombreApprouves = dossiers.filter(
+    (d) => d.etat === "APPROUVEE" || d.etat === "VALIDEE",
+  ).length;
 
-  const nombreRefuses =
-    dossiers.filter(
-      d =>
-        d.etat === 'REFUSEE' ||
-        d.etat === 'REJETEE'
-    ).length;
+  const nombreRefuses = dossiers.filter(
+    (d) => d.etat === "REFUSEE" || d.etat === "REJETEE",
+  ).length;
 
   return (
     <div className="agent-container">
-
       {/* HEADER */}
       <header className="dashboard-header">
         <div>
@@ -670,10 +464,7 @@ const AgentDashboard = () => {
             onClick={chargerDonnees}
             disabled={loading}
           >
-            <RefreshCw
-              className={loading ? 'spin' : ''}
-              size={16}
-            />
+            <RefreshCw className={loading ? "spin" : ""} size={16} />
             Actualiser
           </button>
         </div>
@@ -730,7 +521,7 @@ const AgentDashboard = () => {
             type="text"
             placeholder="Rechercher par N° DFD, Expéditeur, Bureau..."
             value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
+            onChange={(e) => setSearchTerm(e.target.value)}
           />
         </div>
       </div>
@@ -767,16 +558,16 @@ const AgentDashboard = () => {
               </tr>
             </thead>
             <tbody>
-              {filteredDossiers.map(d => (
+              {filteredDossiers.map((d) => (
                 <tr key={d.numeroDfd}>
                   <td className="font-mono font-bold">{d.numeroDfd}</td>
-                  <td>{d.expediteur || '-'}</td>
-                  <td>{d.categorie || '-'}</td>
-                  <td>{d.bureauDouanier || '-'}</td>
+                  <td>{d.expediteur || "-"}</td>
+                  <td>{d.categorie || "-"}</td>
+                  <td>{d.bureauDouanier || "-"}</td>
                   <td>
                     {d.dateCreation
-                      ? new Date(d.dateCreation).toLocaleDateString('fr-FR')
-                      : '-'}
+                      ? new Date(d.dateCreation).toLocaleDateString("fr-FR")
+                      : "-"}
                   </td>
                   <td>{renderBadge(d.etat)}</td>
                   <td className="actions-cell">
@@ -794,7 +585,7 @@ const AgentDashboard = () => {
                       title="Annoter le dossier"
                       onClick={() => {
                         setSelectedDossier(d);
-                        setAnnotationInput(d.commentaireAgent || '');
+                        setAnnotationInput(d.commentaireAgent || "");
                         setShowCommentModal(true);
                       }}
                     >
@@ -843,23 +634,23 @@ const AgentDashboard = () => {
             {/* TABS */}
             <div className="tabs-header">
               <button
-                className={`tab-btn ${activeTab === 'details' ? 'active' : ''}`}
-                onClick={() => setActiveTab('details')}
+                className={`tab-btn ${activeTab === "details" ? "active" : ""}`}
+                onClick={() => setActiveTab("details")}
               >
                 Informations
               </button>
 
               <button
-                className={`tab-btn ${activeTab === 'marchandises' ? 'active' : ''}`}
-                onClick={() => setActiveTab('marchandises')}
+                className={`tab-btn ${activeTab === "marchandises" ? "active" : ""}`}
+                onClick={() => setActiveTab("marchandises")}
               >
                 Marchandises ({selectedDossier.marchandises?.length || 0})
               </button>
 
               <button
-                className={`tab-btn ${activeTab === 'documents' ? 'active' : ''}`}
+                className={`tab-btn ${activeTab === "documents" ? "active" : ""}`}
                 onClick={() => {
-                  setActiveTab('documents');
+                  setActiveTab("documents");
                   setDocumentError(null);
                 }}
               >
@@ -867,19 +658,19 @@ const AgentDashboard = () => {
               </button>
 
               <button
-                className={`tab-btn ${activeTab === 'historique' ? 'active' : ''}`}
-                onClick={() => setActiveTab('historique')}
+                className={`tab-btn ${activeTab === "historique" ? "active" : ""}`}
+                onClick={() => setActiveTab("historique")}
               >
                 Historique
               </button>
             </div>
 
             {/* DETAILS */}
-            {activeTab === 'details' && (
+            {activeTab === "details" && (
               <div className="details-grid">
                 <div className="details-item">
                   <span>N° DFD</span>
-                  {selectedDossier.numeroDfd || 'N/A'}
+                  {selectedDossier.numeroDfd || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>État</span>
@@ -887,41 +678,41 @@ const AgentDashboard = () => {
                 </div>
                 <div className="details-item">
                   <span>Expéditeur</span>
-                  {selectedDossier.expediteur || 'N/A'}
+                  {selectedDossier.expediteur || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>Adresse Expéditeur</span>
-                  {selectedDossier.adresseExpediteur || 'N/A'}
+                  {selectedDossier.adresseExpediteur || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>Catégorie</span>
-                  {selectedDossier.categorie || 'N/A'}
+                  {selectedDossier.categorie || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>Bureau Douanier</span>
-                  {selectedDossier.bureauDouanier || 'N/A'}
+                  {selectedDossier.bureauDouanier || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>Devise</span>
-                  {selectedDossier.devise || 'N/A'}
+                  {selectedDossier.devise || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>N° Titre de Change</span>
-                  {selectedDossier.numeroTitreDeChange || 'N/A'}
+                  {selectedDossier.numeroTitreDeChange || "N/A"}
                 </div>
                 <div className="details-item">
                   <span>Commentaire opérateur</span>
-                  {selectedDossier.commentaire || 'Aucun commentaire'}
+                  {selectedDossier.commentaire || "Aucun commentaire"}
                 </div>
                 <div className="details-item">
                   <span>Commentaire agent</span>
-                  {selectedDossier.commentaireAgent || 'Aucune annotation'}
+                  {selectedDossier.commentaireAgent || "Aucune annotation"}
                 </div>
               </div>
             )}
 
             {/* MARCHANDISES */}
-            {activeTab === 'marchandises' && (
+            {activeTab === "marchandises" && (
               <div className="overflow-x-auto">
                 <table className="modal-table">
                   <thead>
@@ -940,14 +731,26 @@ const AgentDashboard = () => {
                     {selectedDossier.marchandises?.length > 0 ? (
                       selectedDossier.marchandises.map((m, idx) => (
                         <tr key={idx}>
-                          <td className="font-mono">{m.nomenclatureDouniere || '-'}</td>
-                          <td>{m.designationCommerciale || '-'}</td>
-                          <td>{m.poidsNet ?? '-'} {m.unitePoids || ''}</td>
-                          <td>{m.quantiteNormalisee ?? '-'} {m.uniteComplementaire || ''}</td>
-                          <td>{m.montantFob ?? '-'} {selectedDossier.devise || ''}</td>
-                          <td>{m.montantFret ?? '-'} {selectedDossier.devise || ''}</td>
-                          <td>{m.paysProvenance || '-'}</td>
-                          <td>{m.paysOrigine || '-'}</td>
+                          <td className="font-mono">
+                            {m.nomenclatureDouniere || "-"}
+                          </td>
+                          <td>{m.designationCommerciale || "-"}</td>
+                          <td>
+                            {m.poidsNet ?? "-"} {m.unitePoids || ""}
+                          </td>
+                          <td>
+                            {m.quantiteNormalisee ?? "-"}{" "}
+                            {m.uniteComplementaire || ""}
+                          </td>
+                          <td>
+                            {m.montantFob ?? "-"} {selectedDossier.devise || ""}
+                          </td>
+                          <td>
+                            {m.montantFret ?? "-"}{" "}
+                            {selectedDossier.devise || ""}
+                          </td>
+                          <td>{m.paysProvenance || "-"}</td>
+                          <td>{m.paysOrigine || "-"}</td>
                         </tr>
                       ))
                     ) : (
@@ -963,7 +766,7 @@ const AgentDashboard = () => {
             )}
 
             {/* DOCUMENTS */}
-            {activeTab === 'documents' && (
+            {activeTab === "documents" && (
               <div className="documents-section">
                 {documentError && (
                   <div className="error-banner mb-3">
@@ -992,12 +795,14 @@ const AgentDashboard = () => {
                               <span>{doc.nomFichier}</span>
                             </div>
                           </td>
-                          <td>{doc.typeDocument || 'N/A'}</td>
-                          <td>{doc.extension || '-'}</td>
+                          <td>{doc.typeDocument || "N/A"}</td>
+                          <td>{doc.extension || "-"}</td>
                           <td>
                             {doc.dateAjout
-                              ? new Date(doc.dateAjout).toLocaleDateString('fr-FR')
-                              : '-'}
+                              ? new Date(doc.dateAjout).toLocaleDateString(
+                                  "fr-FR",
+                                )
+                              : "-"}
                           </td>
                           <td className="text-center">
                             <button
@@ -1005,20 +810,25 @@ const AgentDashboard = () => {
                               onClick={() =>
                                 handleDownloadDocument(
                                   selectedDossier.numeroDfd,
-                                  doc
+                                  doc,
                                 )
                               }
                               disabled={documentLoading}
                             >
                               <Download size={14} />
-                              {documentLoading ? 'Chargement...' : 'Télécharger'}
+                              {documentLoading
+                                ? "Chargement..."
+                                : "Télécharger"}
                             </button>
                           </td>
                         </tr>
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="5" className="text-center p-4 text-gray-400">
+                        <td
+                          colSpan="5"
+                          className="text-center p-4 text-gray-400"
+                        >
                           Aucun document joint
                         </td>
                       </tr>
@@ -1029,7 +839,7 @@ const AgentDashboard = () => {
             )}
 
             {/* HISTORIQUE */}
-            {activeTab === 'historique' && (
+            {activeTab === "historique" && (
               <div className="overflow-x-auto">
                 <table className="modal-table">
                   <thead>
@@ -1046,12 +856,12 @@ const AgentDashboard = () => {
                         <tr key={idx}>
                           <td>
                             {h.dateAction
-                              ? new Date(h.dateAction).toLocaleString('fr-FR')
-                              : '-'}
+                              ? new Date(h.dateAction).toLocaleString("fr-FR")
+                              : "-"}
                           </td>
-                          <td>{h.fonction || '-'}</td>
+                          <td>{h.fonction || "-"}</td>
                           <td>{renderBadge(h.etatAtteint)}</td>
-                          <td>{h.observation || '-'}</td>
+                          <td>{h.observation || "-"}</td>
                         </tr>
                       ))
                     ) : (
@@ -1127,7 +937,7 @@ const AgentDashboard = () => {
                   className="btn-primary"
                   disabled={actionLoading}
                 >
-                  {actionLoading ? 'Enregistrement...' : 'Enregistrer'}
+                  {actionLoading ? "Enregistrement..." : "Enregistrer"}
                 </button>
               </div>
             </form>
@@ -1165,7 +975,7 @@ const AgentDashboard = () => {
                   onChange={(e) =>
                     setDecisionForm({
                       ...decisionForm,
-                      nouvelleDecision: e.target.value
+                      nouvelleDecision: e.target.value,
                     })
                   }
                 >
@@ -1186,7 +996,7 @@ const AgentDashboard = () => {
                   onChange={(e) =>
                     setDecisionForm({
                       ...decisionForm,
-                      nomDepartement: e.target.value
+                      nomDepartement: e.target.value,
                     })
                   }
                 />
@@ -1204,7 +1014,7 @@ const AgentDashboard = () => {
                   onChange={(e) =>
                     setDecisionForm({
                       ...decisionForm,
-                      numeroVisa: e.target.value
+                      numeroVisa: e.target.value,
                     })
                   }
                 />
@@ -1222,7 +1032,7 @@ const AgentDashboard = () => {
                   onChange={(e) =>
                     setDecisionForm({
                       ...decisionForm,
-                      commentaire: e.target.value
+                      commentaire: e.target.value,
                     })
                   }
                   required
@@ -1243,14 +1053,13 @@ const AgentDashboard = () => {
                   className="btn-primary"
                   disabled={actionLoading}
                 >
-                  {actionLoading ? 'Traitement...' : 'Valider la décision'}
+                  {actionLoading ? "Traitement..." : "Valider la décision"}
                 </button>
               </div>
             </form>
           </div>
         </div>
       )}
-
     </div>
   );
 };
