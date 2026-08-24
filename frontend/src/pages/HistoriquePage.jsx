@@ -12,8 +12,7 @@ import {
   AlertCircle,
   XCircle,
   Eye,
-  User,
-  Activity
+  User
 } from 'lucide-react';
 
 const HistoriquePage = ({ onBack }) => {
@@ -42,20 +41,25 @@ const HistoriquePage = ({ onBack }) => {
   const [error, setError] =
     useState('');
 
+
   // ============================================================
   // CHARGEMENT INITIAL
   // ============================================================
 
   useEffect(() => {
-    const token = sessionStorage.getItem('accessToken');
-  
-  if (!token) {
-    window.location.replace('/login');
-    return;
-  }
+
+    const token =
+      sessionStorage.getItem('accessToken');
+
+    if (!token) {
+      window.location.replace('/login');
+      return;
+    }
 
     chargerDemandes();
+
   }, []);
+
 
   // ============================================================
   // CHARGER LES DEMANDES
@@ -77,27 +81,460 @@ const HistoriquePage = ({ onBack }) => {
           : Array.isArray(response.data?.content)
             ? response.data.content
             : [];
-    
 
       setDemandes(data);
 
     } catch (err) {
 
       console.error(
-        "Erreur récupération demandes :",
+        'Erreur récupération demandes :',
         err
       );
 
       setError(
         err.response?.data?.message ||
-        "Impossible de récupérer les demandes."
+        'Impossible de récupérer les demandes.'
       );
 
     } finally {
 
       setLoading(false);
+
     }
+
   };
+
+
+  // ============================================================
+  // NORMALISER UNE VALEUR
+  // ============================================================
+
+  const normaliser = (value) => {
+
+    if (
+      value === null ||
+      value === undefined
+    ) {
+      return '';
+    }
+
+    return String(value)
+      .trim()
+      .toLowerCase()
+      .replace(/\s+/g, ' ');
+
+  };
+
+
+  // ============================================================
+  // NORMALISER UNE DATE
+  // ============================================================
+
+  const normaliserDate = (value) => {
+
+    if (!value) {
+      return '';
+    }
+
+    try {
+
+      const date =
+        new Date(value);
+
+      if (
+        Number.isNaN(
+          date.getTime()
+        )
+      ) {
+        return normaliser(value);
+      }
+
+      /*
+       * Exemple :
+       *
+       * 2026-08-23T18:41:00
+       * 2026-08-23T18:41:00.000
+       *
+       * deviennent la même valeur.
+       */
+
+      return date
+        .toISOString()
+        .substring(0, 19);
+
+    } catch {
+
+      return normaliser(value);
+
+    }
+
+  };
+
+
+  // ============================================================
+  // OBTENIR L'ETAT HISTORIQUE
+  // ============================================================
+
+  const getHistoriqueEtat = (item) => {
+
+    return (
+      item?.etatAtteint ||
+      item?.etat ||
+      ''
+    );
+
+  };
+
+
+  // ============================================================
+  // OBTENIR L'ACTION AFFICHÉE
+  // ============================================================
+
+  const getHistoriqueAction = (item) => {
+
+    const etat =
+      normaliser(
+        getHistoriqueEtat(item)
+      );
+
+    const action =
+      normaliser(
+        item?.action ||
+        item?.libelle ||
+        ''
+      );
+
+
+    // ==========================================================
+    // SOUMISSION AU MCE
+    // ==========================================================
+
+    if (
+      etat === 'soumise_mce' ||
+      etat === 'soumise'
+    ) {
+
+      return 'Soumission de la demande au MCE';
+
+    }
+
+
+    // ==========================================================
+    // REJET
+    // ==========================================================
+
+    if (
+      etat === 'rejetee' ||
+      etat === 'refusee'
+    ) {
+
+      return 'Rejet de la demande';
+
+    }
+
+
+    // ==========================================================
+    // NOUVEAU
+    // ==========================================================
+
+    if (
+      etat === 'nouveau'
+    ) {
+
+      return 'Création de la demande';
+
+    }
+
+
+    // ==========================================================
+    // AFFECTATION
+    // ==========================================================
+
+    if (
+      etat === 'affectee_agent'
+    ) {
+
+      return 'Affectation de la demande à un agent';
+
+    }
+
+
+    // ==========================================================
+    // EN COURS
+    // ==========================================================
+
+    if (
+      etat === 'en_cours'
+    ) {
+
+      return 'Traitement de la demande';
+
+    }
+
+
+    // ==========================================================
+    // COMPLEMENT
+    // ==========================================================
+
+    if (
+      etat === 'complement_demande'
+    ) {
+
+      return 'Demande de complément';
+
+    }
+
+
+    // ==========================================================
+    // VALIDATION
+    // ==========================================================
+
+    if (
+      etat === 'validee' ||
+      etat === 'valide'
+    ) {
+
+      return 'Validation de la demande';
+
+    }
+
+
+    // ==========================================================
+    // APPROBATION
+    // ==========================================================
+
+    if (
+      etat === 'approuvee'
+    ) {
+
+      return 'Approbation de la demande';
+
+    }
+
+
+    // ==========================================================
+    // ACTION FOURNIE PAR LE BACKEND
+    // ==========================================================
+
+    if (
+      item?.action ||
+      item?.libelle
+    ) {
+
+      return (
+        item.action ||
+        item.libelle
+      );
+
+    }
+
+
+    return 'Observation / Action';
+
+  };
+
+
+  // ============================================================
+  // OBTENIR L'OBSERVATION
+  // ============================================================
+
+  const getHistoriqueObservation = (item) => {
+
+    const observation =
+      item?.observation ||
+      item?.description ||
+      '';
+
+    const action =
+      getHistoriqueAction(item);
+
+
+    const observationNormalisee =
+      normaliser(observation);
+
+    const actionNormalisee =
+      normaliser(action);
+
+
+    // ==========================================================
+    // CORRECTION DU DOUBLE TEXTE
+    // ==========================================================
+    //
+    // Exemple venant du backend :
+    //
+    // action      = "Soumission de la demande au MCE"
+    // observation = "Soumission de la demande au MCE"
+    //
+    // On n'affiche qu'une seule fois le texte.
+    //
+    // ==========================================================
+
+    if (
+      observationNormalisee &&
+      actionNormalisee &&
+      observationNormalisee === actionNormalisee
+    ) {
+
+      return '';
+
+    }
+
+
+    // ==========================================================
+    // SOUMISSION MCE SANS OBSERVATION
+    // ==========================================================
+
+    const etat =
+      normaliser(
+        getHistoriqueEtat(item)
+      );
+
+
+    if (
+      (
+        etat === 'soumise_mce' ||
+        etat === 'soumise'
+      ) &&
+      !observationNormalisee
+    ) {
+
+      return '';
+
+    }
+
+
+    // ==========================================================
+    // OBSERVATION NORMALE
+    // ==========================================================
+
+    if (
+      observationNormalisee
+    ) {
+
+      return observation;
+
+    }
+
+
+    return '';
+
+  };
+
+
+  // ============================================================
+  // CREER UNE CLE UNIQUE POUR L'HISTORIQUE
+  // ============================================================
+
+  const getHistoriqueKey = (item) => {
+
+    const date =
+      normaliserDate(
+        item?.dateAction ||
+        item?.date ||
+        item?.createdAt
+      );
+
+    const etat =
+      normaliser(
+        getHistoriqueEtat(item)
+      );
+
+    const action =
+      normaliser(
+        getHistoriqueAction(item)
+      );
+
+    const observation =
+      normaliser(
+        getHistoriqueObservation(item)
+      );
+
+    const utilisateur =
+      normaliser(
+        item?.utilisateur ||
+        item?.auteur ||
+        item?.utilisateurEmail ||
+        ''
+      );
+
+
+    /*
+     * IMPORTANT :
+     *
+     * L'id de la ligne historique n'est volontairement
+     * PAS utilisé.
+     *
+     * Exemple :
+     *
+     * id 10 → SOUMISE_MCE
+     * id 15 → SOUMISE_MCE
+     *
+     * Si le reste des informations est identique,
+     * une seule ligne sera affichée.
+     */
+
+    return [
+      date,
+      etat,
+      action,
+      observation,
+      utilisateur
+    ].join('|');
+
+  };
+
+
+  // ============================================================
+  // SUPPRIMER LES DOUBLONS HISTORIQUE
+  // ============================================================
+
+  const supprimerDoublonsHistorique = (
+    historiques
+  ) => {
+
+    if (!Array.isArray(historiques)) {
+      return [];
+    }
+
+
+    const dejaVus =
+      new Set();
+
+    const resultat =
+      [];
+
+
+    historiques.forEach((item) => {
+
+      if (!item) {
+        return;
+      }
+
+
+      const key =
+        getHistoriqueKey(item);
+
+
+      if (
+        dejaVus.has(key)
+      ) {
+
+        return;
+
+      }
+
+
+      dejaVus.add(key);
+
+      resultat.push(item);
+
+    });
+
+
+    return resultat;
+
+  };
+
 
   // ============================================================
   // CHARGER L'HISTORIQUE
@@ -108,37 +545,46 @@ const HistoriquePage = ({ onBack }) => {
     try {
 
       setLoadingHistorique(true);
+
       setError('');
 
-      // Sélectionner immédiatement le dossier
+      /*
+       * Sélection immédiate du dossier.
+       */
       setSelectedDemande(demande);
 
-      // Vider l'ancien historique
+      /*
+       * On vide l'ancien historique pendant
+       * le chargement.
+       */
       setHistorique([]);
 
-      // --------------------------------------------------------
-      // IMPORTANT :
-      // récupérer le détail complet du dossier
-      // --------------------------------------------------------
+
+      // ========================================================
+      // RECUPERATION DU DETAIL
+      // ========================================================
 
       const response =
         await demandeService.getDemandeDetail(
           demande.numeroDfd
         );
 
-      const detail = response.data;
+      const detail =
+        response.data;
+
 
       console.log(
-        "Détail du dossier :",
+        'Détail du dossier :',
         detail
       );
 
-      // Mettre à jour le dossier sélectionné
+
       setSelectedDemande(detail);
 
-      // --------------------------------------------------------
-      // Récupération des historiques
-      // --------------------------------------------------------
+
+      // ========================================================
+      // RECUPERATION HISTORIQUE
+      // ========================================================
 
       const historiques =
         Array.isArray(detail?.historiques)
@@ -147,17 +593,69 @@ const HistoriquePage = ({ onBack }) => {
             ? detail.historique
             : [];
 
+
       console.log(
-        "Historique récupéré :",
+        'Historique brut récupéré :',
         historiques
       );
 
-      setHistorique(historiques);
+
+      // ========================================================
+      // SUPPRESSION DES DOUBLONS
+      // ========================================================
+
+      const historiquesUniques =
+        supprimerDoublonsHistorique(
+          historiques
+        );
+
+
+      console.log(
+        'Historique après suppression des doublons :',
+        historiquesUniques
+      );
+
+
+      // ========================================================
+      // TRI DU PLUS RECENT AU PLUS ANCIEN
+      // ========================================================
+
+      const historiquesTries =
+        historiquesUniques
+          .slice()
+          .sort((a, b) => {
+
+            const dateA =
+              new Date(
+                a?.dateAction ||
+                a?.date ||
+                a?.createdAt ||
+                0
+              ).getTime();
+
+
+            const dateB =
+              new Date(
+                b?.dateAction ||
+                b?.date ||
+                b?.createdAt ||
+                0
+              ).getTime();
+
+
+            return dateB - dateA;
+
+          });
+
+
+      setHistorique(
+        historiquesTries
+      );
 
     } catch (err) {
 
       console.error(
-        "Erreur récupération historique :",
+        'Erreur récupération historique :',
         err
       );
 
@@ -171,22 +669,29 @@ const HistoriquePage = ({ onBack }) => {
     } finally {
 
       setLoadingHistorique(false);
+
     }
+
   };
 
+
   // ============================================================
-  // RECHERCHE
+  // RECHERCHE DES DEMANDES
   // ============================================================
 
   const demandesFiltrees =
     demandes.filter((demande) => {
 
       const recherche =
-        search.toLowerCase().trim();
+        search
+          .toLowerCase()
+          .trim();
+
 
       if (!recherche) {
         return true;
       }
+
 
       return (
 
@@ -214,7 +719,9 @@ const HistoriquePage = ({ onBack }) => {
           .includes(recherche)
 
       );
+
     });
+
 
   // ============================================================
   // FORMAT DATE
@@ -226,9 +733,25 @@ const HistoriquePage = ({ onBack }) => {
       return '-';
     }
 
+
     try {
 
-      return new Date(date).toLocaleString(
+      const parsedDate =
+        new Date(date);
+
+
+      if (
+        Number.isNaN(
+          parsedDate.getTime()
+        )
+      ) {
+
+        return date;
+
+      }
+
+
+      return parsedDate.toLocaleString(
         'fr-FR',
         {
           day: '2-digit',
@@ -242,8 +765,11 @@ const HistoriquePage = ({ onBack }) => {
     } catch {
 
       return date;
+
     }
+
   };
+
 
   // ============================================================
   // STYLE ETAT
@@ -251,7 +777,12 @@ const HistoriquePage = ({ onBack }) => {
 
   const getEtatStyle = (etat) => {
 
-    switch (etat) {
+    const etatNormalise =
+      normaliser(etat)
+        .toUpperCase();
+
+
+    switch (etatNormalise) {
 
       case 'NOUVEAU':
 
@@ -260,12 +791,16 @@ const HistoriquePage = ({ onBack }) => {
           color: '#1d4ed8'
         };
 
+
+      case 'SOUMISE':
+
       case 'SOUMISE_MCE':
 
         return {
           background: '#fff7ed',
           color: '#c2410c'
         };
+
 
       case 'AFFECTEE_AGENT':
 
@@ -274,6 +809,7 @@ const HistoriquePage = ({ onBack }) => {
           color: '#4338ca'
         };
 
+
       case 'EN_COURS':
 
         return {
@@ -281,8 +817,11 @@ const HistoriquePage = ({ onBack }) => {
           color: '#b45309'
         };
 
+
       case 'APPROUVEE':
+
       case 'VALIDEE':
+
       case 'VALIDE':
 
         return {
@@ -290,13 +829,16 @@ const HistoriquePage = ({ onBack }) => {
           color: '#047857'
         };
 
+
       case 'REJETEE':
+
       case 'REFUSEE':
 
         return {
           background: '#fef2f2',
           color: '#dc2626'
         };
+
 
       case 'COMPLEMENT_DEMANDE':
 
@@ -305,14 +847,18 @@ const HistoriquePage = ({ onBack }) => {
           color: '#ea580c'
         };
 
+
       default:
 
         return {
           background: '#f1f5f9',
           color: '#475569'
         };
+
     }
+
   };
+
 
   // ============================================================
   // ICONE ETAT
@@ -320,31 +866,54 @@ const HistoriquePage = ({ onBack }) => {
 
   const getEtatIcon = (etat) => {
 
+    const etatNormalise =
+      normaliser(etat)
+        .toUpperCase();
+
+
     if (
-      etat === 'VALIDEE' ||
-      etat === 'VALIDE' ||
-      etat === 'APPROUVEE'
+      etatNormalise === 'VALIDEE' ||
+      etatNormalise === 'VALIDE' ||
+      etatNormalise === 'APPROUVEE'
     ) {
 
       return (
         <CheckCircle size={15} />
       );
+
     }
 
+
     if (
-      etat === 'REFUSEE' ||
-      etat === 'REJETEE'
+      etatNormalise === 'REFUSEE' ||
+      etatNormalise === 'REJETEE'
     ) {
 
       return (
         <XCircle size={15} />
       );
+
     }
+
+
+    if (
+      etatNormalise === 'SOUMISE' ||
+      etatNormalise === 'SOUMISE_MCE'
+    ) {
+
+      return (
+        <CheckCircle size={15} />
+      );
+
+    }
+
 
     return (
       <AlertCircle size={15} />
     );
+
   };
+
 
   // ============================================================
   // RENDER
@@ -353,6 +922,7 @@ const HistoriquePage = ({ onBack }) => {
   return (
 
     <div style={styles.container}>
+
 
       {/* ======================================================
           HEADER
@@ -378,7 +948,9 @@ const HistoriquePage = ({ onBack }) => {
               </span>
 
             </button>
+
           )}
+
 
           <div>
 
@@ -395,16 +967,16 @@ const HistoriquePage = ({ onBack }) => {
 
             </div>
 
-            <p style={styles.subtitle}>
 
+            <p style={styles.subtitle}>
               Consultez la traçabilité des opérations
               et l'historique complet de vos dossiers.
-
             </p>
 
           </div>
 
         </div>
+
 
         <button
           type="button"
@@ -430,6 +1002,7 @@ const HistoriquePage = ({ onBack }) => {
 
       </div>
 
+
       {/* ======================================================
           ERROR
       ====================================================== */}
@@ -445,7 +1018,9 @@ const HistoriquePage = ({ onBack }) => {
           </span>
 
         </div>
+
       )}
+
 
       {/* ======================================================
           RECHERCHE
@@ -458,28 +1033,36 @@ const HistoriquePage = ({ onBack }) => {
           color="#64748b"
         />
 
+
         <input
           type="text"
           placeholder="Rechercher par N° DFD, état, catégorie..."
           value={search}
           onChange={(e) =>
-            setSearch(e.target.value)
+            setSearch(
+              e.target.value
+            )
           }
           style={styles.searchInput}
         />
+
 
         {search && (
 
           <button
             type="button"
             style={styles.clearSearch}
-            onClick={() => setSearch('')}
+            onClick={() =>
+              setSearch('')
+            }
           >
             ×
           </button>
+
         )}
 
       </div>
+
 
       {/* ======================================================
           CONTENU
@@ -487,8 +1070,9 @@ const HistoriquePage = ({ onBack }) => {
 
       <div style={styles.content}>
 
+
         {/* ====================================================
-            GAUCHE
+            LISTE DES DOSSIERS
         ==================================================== */}
 
         <div style={styles.leftCard}>
@@ -507,11 +1091,13 @@ const HistoriquePage = ({ onBack }) => {
 
             </div>
 
+
             <span style={styles.counter}>
               {demandesFiltrees.length}
             </span>
 
           </div>
+
 
           <div style={styles.demandesList}>
 
@@ -521,7 +1107,9 @@ const HistoriquePage = ({ onBack }) => {
 
                 <RefreshCw
                   size={22}
-                  style={styles.loadingIcon}
+                  style={
+                    styles.loadingIcon
+                  }
                 />
 
                 <span>
@@ -554,15 +1142,19 @@ const HistoriquePage = ({ onBack }) => {
                     selectedDemande?.numeroDfd ===
                     demande.numeroDfd;
 
+
                   const etatStyle =
                     getEtatStyle(
                       demande.etat
                     );
 
+
                   return (
 
                     <div
-                      key={demande.numeroDfd}
+                      key={
+                        demande.numeroDfd
+                      }
                       onClick={() =>
                         afficherHistorique(
                           demande
@@ -577,8 +1169,11 @@ const HistoriquePage = ({ onBack }) => {
                       }}
                     >
 
+
                       <div
-                        style={styles.demandeIcon}
+                        style={
+                          styles.demandeIcon
+                        }
                       >
 
                         <FileText
@@ -588,6 +1183,7 @@ const HistoriquePage = ({ onBack }) => {
 
                       </div>
 
+
                       <div
                         style={
                           styles.demandeInfoContainer
@@ -595,19 +1191,28 @@ const HistoriquePage = ({ onBack }) => {
                       >
 
                         <strong
-                          style={styles.numeroDfd}
+                          style={
+                            styles.numeroDfd
+                          }
                         >
                           {demande.numeroDfd}
                         </strong>
 
+
                         <div
-                          style={styles.demandeDate}
+                          style={
+                            styles.demandeDate
+                          }
                         >
+
                           Créée le{' '}
+
                           {formatDate(
                             demande.dateCreation
                           )}
+
                         </div>
+
 
                         <span
                           style={{
@@ -632,6 +1237,7 @@ const HistoriquePage = ({ onBack }) => {
 
                       </div>
 
+
                       <Eye
                         size={18}
                         color={
@@ -642,17 +1248,21 @@ const HistoriquePage = ({ onBack }) => {
                       />
 
                     </div>
+
                   );
+
                 }
               )
+
             )}
 
           </div>
 
         </div>
 
+
         {/* ====================================================
-            DROITE
+            HISTORIQUE
         ==================================================== */}
 
         <div style={styles.rightCard}>
@@ -665,9 +1275,14 @@ const HistoriquePage = ({ onBack }) => {
                 Historique du dossier
               </h2>
 
+
               {selectedDemande && (
 
-                <p style={styles.cardSubtitle}>
+                <p
+                  style={
+                    styles.cardSubtitle
+                  }
+                >
 
                   Dossier :
 
@@ -681,11 +1296,13 @@ const HistoriquePage = ({ onBack }) => {
                   </strong>
 
                 </p>
+
               )}
 
             </div>
 
           </div>
+
 
           {/* ==================================================
               AUCUN DOSSIER
@@ -693,12 +1310,17 @@ const HistoriquePage = ({ onBack }) => {
 
           {!selectedDemande ? (
 
-            <div style={styles.emptyHistorique}>
+            <div
+              style={
+                styles.emptyHistorique
+              }
+            >
 
               <Clock
                 size={55}
                 color="#cbd5e1"
               />
+
 
               <h3
                 style={
@@ -707,6 +1329,7 @@ const HistoriquePage = ({ onBack }) => {
               >
                 Aucun dossier sélectionné
               </h3>
+
 
               <p
                 style={
@@ -722,17 +1345,20 @@ const HistoriquePage = ({ onBack }) => {
 
           ) : loadingHistorique ? (
 
-            /* ==================================================
-               CHARGEMENT HISTORIQUE
-            ================================================== */
-
-            <div style={styles.emptyHistorique}>
+            <div
+              style={
+                styles.emptyHistorique
+              }
+            >
 
               <RefreshCw
                 size={45}
                 color="#00438b"
-                style={styles.loadingIcon}
+                style={
+                  styles.loadingIcon
+                }
               />
+
 
               <h3
                 style={
@@ -741,6 +1367,7 @@ const HistoriquePage = ({ onBack }) => {
               >
                 Chargement de l'historique...
               </h3>
+
 
               <p
                 style={
@@ -755,16 +1382,17 @@ const HistoriquePage = ({ onBack }) => {
 
           ) : historique.length === 0 ? (
 
-            /* ==================================================
-               AUCUN HISTORIQUE
-            ================================================== */
-
-            <div style={styles.emptyHistorique}>
+            <div
+              style={
+                styles.emptyHistorique
+              }
+            >
 
               <Clock
                 size={50}
                 color="#cbd5e1"
               />
+
 
               <h3
                 style={
@@ -773,6 +1401,7 @@ const HistoriquePage = ({ onBack }) => {
               >
                 Aucun historique
               </h3>
+
 
               <p
                 style={
@@ -793,172 +1422,207 @@ const HistoriquePage = ({ onBack }) => {
 
             <div style={styles.timeline}>
 
-              {historique
-                .slice()
-                .sort(
-                  (a, b) =>
-                    new Date(
-                      b.dateAction
-                    ) -
-                    new Date(
-                      a.dateAction
-                    )
-                )
-                .map(
-                  (item, index) => {
+              {historique.map(
+                (item, index) => {
 
-                    const etat =
-                      item.etatAtteint ||
-                      item.etat ||
-                      '';
+                  const etat =
+                    getHistoriqueEtat(
+                      item
+                    );
 
-                    const etatStyle =
-                      getEtatStyle(etat);
 
-                    return (
+                  const etatStyle =
+                    getEtatStyle(
+                      etat
+                    );
 
-                      <div
-                        key={
-                          item.id ||
-                          `${item.dateAction}-${index}`
-                        }
-                        style={
-                          styles.timelineItem
-                        }
-                      >
 
-                        {/* LIGNE */}
+                  const action =
+                    getHistoriqueAction(
+                      item
+                    );
 
-                        {index <
-                          historique.length - 1 && (
 
-                          <div
-                            style={
-                              styles.timelineLine
-                            }
-                          />
+                  const observation =
+                    getHistoriqueObservation(
+                      item
+                    );
 
-                        )}
 
-                        {/* POINT */}
+                  return (
 
-                        <div
-                          style={{
-                            ...styles.timelineDot,
+                    <div
+                      key={
+                        getHistoriqueKey(
+                          item
+                        )
+                      }
+                      style={
+                        styles.timelineItem
+                      }
+                    >
 
-                            backgroundColor:
-                              etatStyle.color
-                          }}
-                        />
 
-                        {/* CONTENU */}
+                      {/* =================================================
+                          LIGNE TIMELINE
+                      ================================================= */}
+
+                      {index <
+                        historique.length - 1 && (
 
                         <div
                           style={
-                            styles.timelineContent
+                            styles.timelineLine
+                          }
+                        />
+
+                      )}
+
+
+                      {/* =================================================
+                          POINT
+                      ================================================= */}
+
+                      <div
+                        style={{
+                          ...styles.timelineDot,
+
+                          backgroundColor:
+                            etatStyle.color
+                        }}
+                      />
+
+
+                      {/* =================================================
+                          CONTENU
+                      ================================================= */}
+
+                      <div
+                        style={
+                          styles.timelineContent
+                        }
+                      >
+
+
+                        {/* =================================================
+                            HEADER
+                        ================================================= */}
+
+                        <div
+                          style={
+                            styles.timelineHeader
                           }
                         >
 
-                          <div
+                          <span
+                            style={{
+                              ...styles.etatBadge,
+
+                              backgroundColor:
+                                etatStyle.background,
+
+                              color:
+                                etatStyle.color
+                            }}
+                          >
+
+                            {getEtatIcon(
+                              etat
+                            )}
+
+                            {etat ||
+                              'ACTION'}
+
+                          </span>
+
+
+                          <span
                             style={
-                              styles.timelineHeader
+                              styles.date
                             }
                           >
 
-                            <span
-                              style={{
-                                ...styles.etatBadge,
+                            {formatDate(
+                              item.dateAction ||
+                              item.date ||
+                              item.createdAt
+                            )}
 
-                                backgroundColor:
-                                  etatStyle.background,
+                          </span>
 
-                                color:
-                                  etatStyle.color
-                              }}
-                            >
+                        </div>
 
-                              {getEtatIcon(
-                                etat
-                              )}
 
-                              {etat ||
-                                'ACTION'}
+                        {/* =================================================
+                            ACTION + OBSERVATION
+                        ================================================= */}
 
-                            </span>
+                        <div
+                          style={
+                            styles.observation
+                          }
+                        >
 
-                            <span
-                              style={
-                                styles.date
-                              }
-                            >
-                              {formatDate(
-                                item.dateAction
-                              )}
-                            </span>
-
-                          </div>
-
-                          <div
+                          <strong
                             style={
-                              styles.observation
+                              styles.observationTitle
                             }
                           >
+                            {action}
+                          </strong>
 
-                            <strong
-                              style={
-                                styles.observationTitle
-                              }
-                            >
 
-                              {item.action ||
-                                item.libelle ||
-                                'Observation / Action'}
-
-                            </strong>
+                          {observation && (
 
                             <p
                               style={
                                 styles.observationText
                               }
                             >
-
-                              {item.observation ||
-                                item.description ||
-                                'Aucune observation renseignée.'}
-
+                              {observation}
                             </p>
 
-                          </div>
+                          )}
 
-                          <div
-                            style={
-                              styles.userInfo
-                            }
-                          >
+                        </div>
 
-                            <User size={14} />
 
-                            <span>
-                              Acteur / Utilisateur :
-                            </span>
+                        {/* =================================================
+                            UTILISATEUR
+                        ================================================= */}
 
-                            <strong>
+                        <div
+                          style={
+                            styles.userInfo
+                          }
+                        >
 
-                              {item.utilisateur ||
-                                item.auteur ||
-                                item.utilisateurEmail ||
-                                'Opérateur'}
+                          <User size={14} />
 
-                            </strong>
+                          <span>
+                            Acteur / Utilisateur :
+                          </span>
 
-                          </div>
+
+                          <strong>
+
+                            {item.utilisateur ||
+                              item.auteur ||
+                              item.utilisateurEmail ||
+                              'Opérateur'}
+
+                          </strong>
 
                         </div>
 
                       </div>
-                    );
-                  }
-                )}
+
+                    </div>
+
+                  );
+
+                }
+              )}
 
             </div>
 
@@ -968,9 +1632,39 @@ const HistoriquePage = ({ onBack }) => {
 
       </div>
 
+
+      {/* ======================================================
+          ANIMATION
+      ====================================================== */}
+
+      <style>
+        {`
+          @keyframes spin {
+            from {
+              transform: rotate(0deg);
+            }
+
+            to {
+              transform: rotate(360deg);
+            }
+          }
+
+          @media (max-width: 1000px) {
+
+            .historique-content {
+              grid-template-columns: 1fr;
+            }
+
+          }
+        `}
+      </style>
+
     </div>
+
   );
+
 };
+
 
 // ============================================================
 // STYLES
@@ -988,6 +1682,7 @@ const styles = {
     boxSizing: 'border-box'
   },
 
+
   header: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -996,11 +1691,13 @@ const styles = {
     gap: '20px'
   },
 
+
   headerLeft: {
     display: 'flex',
     alignItems: 'center',
     gap: '15px'
   },
+
 
   btnBack: {
     display: 'inline-flex',
@@ -1018,11 +1715,13 @@ const styles = {
     flexShrink: 0
   },
 
+
   titleRow: {
     display: 'flex',
     alignItems: 'center',
     gap: '12px'
   },
+
 
   title: {
     margin: 0,
@@ -1031,11 +1730,13 @@ const styles = {
     color: '#1e293b'
   },
 
+
   subtitle: {
     margin: '6px 0 0 40px',
     color: '#64748b',
     fontSize: '13px'
   },
+
 
   refreshButton: {
     display: 'flex',
@@ -1052,9 +1753,12 @@ const styles = {
     whiteSpace: 'nowrap'
   },
 
+
   spin: {
-    animation: 'spin 1s linear infinite'
+    animation:
+      'spin 1s linear infinite'
   },
+
 
   errorAlert: {
     display: 'flex',
@@ -1068,6 +1772,7 @@ const styles = {
     borderRadius: '8px',
     fontSize: '14px'
   },
+
 
   searchBox: {
     display: 'flex',
@@ -1083,6 +1788,7 @@ const styles = {
     position: 'relative'
   },
 
+
   searchInput: {
     width: '100%',
     border: 'none',
@@ -1092,6 +1798,7 @@ const styles = {
     backgroundColor: 'transparent'
   },
 
+
   clearSearch: {
     background: 'none',
     border: 'none',
@@ -1099,6 +1806,7 @@ const styles = {
     color: '#94a3b8',
     cursor: 'pointer'
   },
+
 
   content: {
     display: 'grid',
@@ -1108,6 +1816,7 @@ const styles = {
     alignItems: 'start'
   },
 
+
   leftCard: {
     backgroundColor: '#ffffff',
     border: '1px solid #e2e8f0',
@@ -1116,6 +1825,7 @@ const styles = {
     boxShadow:
       '0 2px 6px rgba(15, 23, 42, 0.04)'
   },
+
 
   rightCard: {
     backgroundColor: '#ffffff',
@@ -1127,6 +1837,7 @@ const styles = {
       '0 2px 6px rgba(15, 23, 42, 0.04)'
   },
 
+
   cardHeader: {
     padding: '18px 20px',
     borderBottom: '1px solid #e2e8f0',
@@ -1135,6 +1846,7 @@ const styles = {
     alignItems: 'center'
   },
 
+
   cardTitle: {
     margin: 0,
     fontSize: '18px',
@@ -1142,11 +1854,13 @@ const styles = {
     color: '#1e293b'
   },
 
+
   cardSubtitle: {
     margin: '5px 0 0',
     color: '#64748b',
     fontSize: '12px'
   },
+
 
   counter: {
     display: 'flex',
@@ -1162,10 +1876,12 @@ const styles = {
     fontWeight: '700'
   },
 
+
   demandesList: {
     maxHeight: '650px',
     overflowY: 'auto'
   },
+
 
   demandeItem: {
     display: 'flex',
@@ -1180,11 +1896,13 @@ const styles = {
     transition: 'all 0.2s'
   },
 
+
   demandeItemSelected: {
     backgroundColor: '#eff6ff',
     borderLeft: '4px solid #00438b',
     paddingLeft: '14px'
   },
+
 
   demandeIcon: {
     width: '38px',
@@ -1197,10 +1915,12 @@ const styles = {
     flexShrink: 0
   },
 
+
   demandeInfoContainer: {
     flex: 1,
     minWidth: 0
   },
+
 
   numeroDfd: {
     display: 'block',
@@ -1209,11 +1929,13 @@ const styles = {
     marginBottom: '5px'
   },
 
+
   demandeDate: {
     color: '#64748b',
     fontSize: '11px',
     marginBottom: '7px'
   },
+
 
   etatBadge: {
     display: 'inline-flex',
@@ -1224,6 +1946,7 @@ const styles = {
     fontSize: '10px',
     fontWeight: '700'
   },
+
 
   loading: {
     minHeight: '250px',
@@ -1236,9 +1959,12 @@ const styles = {
     fontSize: '14px'
   },
 
+
   loadingIcon: {
-    animation: 'spin 1s linear infinite'
+    animation:
+      'spin 1s linear infinite'
   },
+
 
   empty: {
     minHeight: '250px',
@@ -1250,6 +1976,7 @@ const styles = {
     color: '#94a3b8',
     fontSize: '14px'
   },
+
 
   emptyHistorique: {
     minHeight: '470px',
@@ -1263,11 +1990,13 @@ const styles = {
     padding: '30px'
   },
 
+
   emptyHistoriqueTitle: {
     margin: '10px 0 0',
     color: '#475569',
     fontSize: '17px'
   },
+
 
   emptyHistoriqueText: {
     margin: 0,
@@ -1275,9 +2004,11 @@ const styles = {
     maxWidth: '350px'
   },
 
+
   timeline: {
     padding: '25px 28px'
   },
+
 
   timelineItem: {
     display: 'flex',
@@ -1285,6 +2016,7 @@ const styles = {
     gap: '15px',
     paddingBottom: '25px'
   },
+
 
   timelineLine: {
     position: 'absolute',
@@ -1294,6 +2026,7 @@ const styles = {
     width: '2px',
     backgroundColor: '#e2e8f0'
   },
+
 
   timelineDot: {
     width: '14px',
@@ -1307,6 +2040,7 @@ const styles = {
     zIndex: 2
   },
 
+
   timelineContent: {
     flex: 1,
     backgroundColor: '#f8fafc',
@@ -1314,6 +2048,7 @@ const styles = {
     borderRadius: '10px',
     padding: '15px 17px'
   },
+
 
   timelineHeader: {
     display: 'flex',
@@ -1323,16 +2058,19 @@ const styles = {
     marginBottom: '14px'
   },
 
+
   date: {
     color: '#64748b',
     fontSize: '11px',
     whiteSpace: 'nowrap'
   },
 
+
   observation: {
     borderTop: '1px solid #e2e8f0',
     paddingTop: '11px'
   },
+
 
   observationTitle: {
     fontSize: '12px',
@@ -1340,12 +2078,14 @@ const styles = {
     display: 'block'
   },
 
+
   observationText: {
     margin: '5px 0 0',
     fontSize: '13px',
     lineHeight: '1.5',
     color: '#334155'
   },
+
 
   userInfo: {
     display: 'flex',
@@ -1357,6 +2097,8 @@ const styles = {
     color: '#64748b',
     fontSize: '11px'
   }
+
 };
+
 
 export default HistoriquePage;

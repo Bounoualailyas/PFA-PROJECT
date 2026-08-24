@@ -12,14 +12,7 @@ import java.util.List;
 @FeignClient(name = "ms-user")
 public interface UserRestClient {
 
-    // =========================
-    // OPERATEUR
-    // =========================
 
-    @GetMapping("/api/Operateur/{id}")
-    OperateurDTO getUserById(
-            @PathVariable("id") String id
-    );
 
     @GetMapping("/api/Operateur/Profil/{email}")
     OperateurDTO getOperateurProfileByEmail(

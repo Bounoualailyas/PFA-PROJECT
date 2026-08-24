@@ -21,7 +21,8 @@ import java.util.stream.Collectors;
 
 @Service
 @Transactional
-public class SuperviseurDossierServiceImpl implements SuperviseurDossierService {
+public class SuperviseurDossierServiceImpl
+        implements SuperviseurDossierService {
 
     private final DemandeFranchiseRepository demandeRepository;
     private final HistoriqueDemandeRepository historiqueRepository;
@@ -31,12 +32,13 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
     public SuperviseurDossierServiceImpl(
             DemandeFranchiseRepository demandeRepository,
             HistoriqueDemandeRepository historiqueRepository,
-            UserRestClient userRestClient, Email_service_implement emailService) {
+            UserRestClient userRestClient,
+            Email_service_implement emailService) {
 
         this.demandeRepository = demandeRepository;
         this.historiqueRepository = historiqueRepository;
         this.userRestClient = userRestClient;
-        this.emailService= emailService;
+        this.emailService = emailService;
     }
 
     // =========================================================
@@ -74,57 +76,44 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
     @Transactional(readOnly = true)
     public List<DemandeFranchiseDTO> getToutesLesDemandes() {
 
-        List<DemandeFranchise> demandes =
-                demandeRepository.findAll();
-
-        return demandes
+        return demandeRepository.findAll()
                 .stream()
                 .map(this::toDtoListe)
                 .toList();
     }
 
     // =========================================================
-    // DEMANDES EN ATTENTE D'AFFECTATION
-    //
-    // IMPORTANT :
-    // uniquement SOUMISE_MCE
+    // DEMANDES EN ATTENTE
     // =========================================================
 
     @Override
     @Transactional(readOnly = true)
     public List<DemandeFranchiseDTO> getDemandesEnAttenteAffectation() {
 
-        List<DemandeFranchise> demandes =
-                demandeRepository.findByEtat(
-                        EtatDemande.SOUMISE_MCE
-                );
-
-        return demandes
+        return demandeRepository
+                .findByEtat(EtatDemande.SOUMISE_MCE)
                 .stream()
                 .map(this::toDtoListe)
                 .toList();
     }
 
     // =========================================================
-    // DEMANDES DEJA AFFECTEES
+    // DEMANDES AFFECTEES
     // =========================================================
-
 
     @Override
     @Transactional(readOnly = true)
     public List<DemandeFranchiseDTO> getDemandesAffectees() {
 
-        // Utilisation de la nouvelle méthode du Repository
-        List<DemandeFranchise> demandes =
-                demandeRepository.findByAgentEmailIsNotNull();
-
-        return demandes
+        return demandeRepository
+                .findByAgentEmailIsNotNull()
                 .stream()
                 .map(this::toDtoListe)
                 .toList();
     }
+
     // =========================================================
-    // DETAILS D'UNE DEMANDE
+    // DETAIL
     // =========================================================
 
     @Override
@@ -141,23 +130,15 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                                 )
                         );
 
-        Hibernate.initialize(
-                demande.getMarchandises()
-        );
-
-        Hibernate.initialize(
-                demande.getDocuments()
-        );
-
-        Hibernate.initialize(
-                demande.getHistoriques()
-        );
+        Hibernate.initialize(demande.getMarchandises());
+        Hibernate.initialize(demande.getDocuments());
+        Hibernate.initialize(demande.getHistoriques());
 
         return toDtoDetail(demande);
     }
 
     // =========================================================
-    // AFFECTER UN AGENT
+    // AFFECTER
     // =========================================================
 
     @Override
@@ -166,26 +147,27 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             String agentEmail,
             String superviseurEmail) {
 
-        // -----------------------------------------------------
-        // 1. Vérifier le superviseur via MS-USER
-        // -----------------------------------------------------
+        if (agentEmail == null || agentEmail.isBlank()) {
+            throw new RuntimeException(
+                    "L'email de l'agent est obligatoire."
+            );
+        }
 
+        if (superviseurEmail == null || superviseurEmail.isBlank()) {
+            throw new RuntimeException(
+                    "L'email du superviseur est obligatoire."
+            );
+        }
+
+        // Vérifier superviseur
         SuperviseurDTO superviseur =
-                verifierSuperviseurExiste(
-                        superviseurEmail
-                );
+                verifierSuperviseurExiste(superviseurEmail);
 
-        // -----------------------------------------------------
-        // 2. Vérifier l'agent via MS-USER
-        // -----------------------------------------------------
-
+        // Vérifier agent
         AgentDTO agent =
                 verifierAgentExiste(agentEmail);
 
-        // -----------------------------------------------------
-        // 3. Récupérer la demande
-        // -----------------------------------------------------
-
+        // Récupérer dossier
         DemandeFranchise demande =
                 demandeRepository.findById(numeroDfd)
                         .orElseThrow(() ->
@@ -195,12 +177,8 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                                 )
                         );
 
-        // -----------------------------------------------------
-        // 4. Vérifier qu'elle est bien en attente
-        // -----------------------------------------------------
-
-        if (demande.getEtat()
-                != EtatDemande.SOUMISE_MCE) {
+        // Vérification état
+        if (demande.getEtat() != EtatDemande.SOUMISE_MCE) {
 
             throw new RuntimeException(
                     "Cette demande ne peut pas être affectée. "
@@ -209,10 +187,7 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             );
         }
 
-        // -----------------------------------------------------
-        // 5. Affectation
-        // -----------------------------------------------------
-
+        // Email réel retourné par ms-user
         String emailAgentFinal =
                 agent.getEmail() != null
                         ? agent.getEmail()
@@ -223,25 +198,15 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         ? superviseur.getEmail()
                         : superviseurEmail;
 
-        demande.setAgentEmail(
-                emailAgentFinal
-        );
-
-        demande.setSuperviseurEmail(
-                emailSuperviseurFinal
-        );
-
-        demande.setEtat(
-                EtatDemande.AFFECTEE_AGENT
-        );
+        // Affectation
+        demande.setAgentEmail(emailAgentFinal);
+        demande.setSuperviseurEmail(emailSuperviseurFinal);
+        demande.setEtat(EtatDemande.AFFECTEE_AGENT);
 
         DemandeFranchise saved =
                 demandeRepository.save(demande);
 
-        // -----------------------------------------------------
-        // 6. Historique
-        // -----------------------------------------------------
-
+        // Historique
         addHistorique(
                 saved,
                 "Demande affectée à l'agent "
@@ -250,15 +215,18 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         + emailSuperviseurFinal,
                 EtatDemande.AFFECTEE_AGENT.name()
         );
-        String objet="Affectation du Dossier : "+numeroDfd;
-        String contenue="Vous avez un nouveau dossier sous le numero :"+numeroDfd;
-        emailService.sendOtpEmail(agentEmail, objet, contenue);
+
+        // Email agent
+        envoyerEmailAffectation(
+                emailAgentFinal,
+                numeroDfd
+        );
 
         return toDtoDetail(saved);
     }
 
     // =========================================================
-    // REAFFECTER
+    // REAFFECTATION
     // =========================================================
 
     @Override
@@ -267,15 +235,27 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             String nouvelAgentEmail,
             String superviseurEmail) {
 
+        if (nouvelAgentEmail == null
+                || nouvelAgentEmail.isBlank()) {
+
+            throw new RuntimeException(
+                    "L'email du nouvel agent est obligatoire."
+            );
+        }
+
+        if (superviseurEmail == null
+                || superviseurEmail.isBlank()) {
+
+            throw new RuntimeException(
+                    "L'email du superviseur est obligatoire."
+            );
+        }
+
         SuperviseurDTO superviseur =
-                verifierSuperviseurExiste(
-                        superviseurEmail
-                );
+                verifierSuperviseurExiste(superviseurEmail);
 
         AgentDTO agent =
-                verifierAgentExiste(
-                        nouvelAgentEmail
-                );
+                verifierAgentExiste(nouvelAgentEmail);
 
         DemandeFranchise demande =
                 demandeRepository.findById(numeroDfd)
@@ -294,12 +274,14 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         ? agent.getEmail()
                         : nouvelAgentEmail;
 
-        demande.setAgentEmail(nouvelAgent);
-
-        demande.setSuperviseurEmail(
+        String emailSuperviseurFinal =
                 superviseur.getEmail() != null
                         ? superviseur.getEmail()
-                        : superviseurEmail
+                        : superviseurEmail;
+
+        demande.setAgentEmail(nouvelAgent);
+        demande.setSuperviseurEmail(
+                emailSuperviseurFinal
         );
 
         demande.setEtat(
@@ -316,18 +298,20 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                         + " vers "
                         + nouvelAgent
                         + " par le superviseur "
-                        + superviseurEmail,
+                        + emailSuperviseurFinal,
                 EtatDemande.AFFECTEE_AGENT.name()
         );
-        String objet="Affectation du Dossier : "+numeroDfd;
-        String contenue="Vous avez un nouveau dossier sous le numero :"+numeroDfd;
-        emailService.sendOtpEmail(nouvelAgentEmail, objet, contenue);
+
+        envoyerEmailAffectation(
+                nouvelAgent,
+                numeroDfd
+        );
 
         return toDtoDetail(saved);
     }
 
     // =========================================================
-    // REJETER
+    // REJET
     // =========================================================
 
     @Override
@@ -335,6 +319,21 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             String numeroDfd,
             String motif,
             String superviseurEmail) {
+
+        if (motif == null || motif.isBlank()) {
+
+            throw new RuntimeException(
+                    "Le motif du rejet est obligatoire."
+            );
+        }
+
+        if (superviseurEmail == null
+                || superviseurEmail.isBlank()) {
+
+            throw new RuntimeException(
+                    "L'email du superviseur est obligatoire."
+            );
+        }
 
         SuperviseurDTO superviseur =
                 verifierSuperviseurExiste(
@@ -350,14 +349,29 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                                 )
                         );
 
+        // Le rejet superviseur concerne ici
+        // les demandes encore en attente
+        if (demande.getEtat()
+                != EtatDemande.SOUMISE_MCE) {
+
+            throw new RuntimeException(
+                    "Cette demande ne peut pas être rejetée "
+                            + "depuis l'état actuel : "
+                            + demande.getEtat()
+            );
+        }
+
+        String emailSuperviseurFinal =
+                superviseur.getEmail() != null
+                        ? superviseur.getEmail()
+                        : superviseurEmail;
+
         demande.setEtat(
                 EtatDemande.REFUSEE
         );
 
         demande.setSuperviseurEmail(
-                superviseur.getEmail() != null
-                        ? superviseur.getEmail()
-                        : superviseurEmail
+                emailSuperviseurFinal
         );
 
         DemandeFranchise saved =
@@ -366,7 +380,7 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
         addHistorique(
                 saved,
                 "Demande rejetée par le superviseur "
-                        + superviseurEmail
+                        + emailSuperviseurFinal
                         + ". Motif : "
                         + motif,
                 EtatDemande.REFUSEE.name()
@@ -376,7 +390,53 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
     }
 
     // =========================================================
-    // VERIFICATION SUPERVISEUR
+    // EMAIL
+    // =========================================================
+
+    private void envoyerEmailAffectation(
+            String agentEmail,
+            String numeroDfd) {
+
+        try {
+
+            String objet =
+                    "Affectation du dossier : " + numeroDfd;
+
+            String contenu =
+                    "Bonjour,\n\n"
+                            + "Vous avez reçu un nouveau dossier "
+                            + "à traiter.\n\n"
+                            + "Numéro du dossier : "
+                            + numeroDfd
+                            + "\n\n"
+                            + "Veuillez vous connecter à votre "
+                            + "espace agent pour consulter le dossier."
+                            + "\n\n"
+                            + "Cordialement.";
+
+            emailService.sendOtpEmail(
+                    agentEmail,
+                    objet,
+                    contenu
+            );
+
+        } catch (Exception e) {
+
+            // Important :
+            // une erreur d'email ne doit pas annuler
+            // l'affectation du dossier.
+            System.err.println(
+                    "⚠️ Impossible d'envoyer "
+                            + "l'email d'affectation à "
+                            + agentEmail
+                            + " : "
+                            + e.getMessage()
+            );
+        }
+    }
+
+    // =========================================================
+    // VERIFIER SUPERVISEUR
     // =========================================================
 
     private SuperviseurDTO verifierSuperviseurExiste(
@@ -386,7 +446,9 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
 
             SuperviseurDTO superviseur =
                     userRestClient
-                            .getSuperviseurProfileByEmail(email);
+                            .getSuperviseurProfileByEmail(
+                                    email
+                            );
 
             if (superviseur == null) {
 
@@ -410,13 +472,14 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             throw new RuntimeException(
                     "Erreur ms-user ("
                             + e.status()
-                            + ") lors de la vérification du superviseur"
+                            + ") lors de la vérification du superviseur",
+                    e
             );
         }
     }
 
     // =========================================================
-    // VERIFICATION AGENT
+    // VERIFIER AGENT
     // =========================================================
 
     private AgentDTO verifierAgentExiste(
@@ -450,7 +513,8 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
             throw new RuntimeException(
                     "Erreur ms-user ("
                             + e.status()
-                            + ") lors de la vérification de l'agent"
+                            + ") lors de la vérification de l'agent",
+                    e
             );
         }
     }
@@ -471,25 +535,17 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                 UUID.randomUUID().toString()
         );
 
-        h.setFonction(
-                "SUPERVISEUR"
-        );
+        h.setFonction("SUPERVISEUR");
 
-        h.setEtatAtteint(
-                etat
-        );
+        h.setEtatAtteint(etat);
 
         h.setDateAction(
                 LocalDateTime.now()
         );
 
-        h.setObservation(
-                observation
-        );
+        h.setObservation(observation);
 
-        h.setDemandeFranchise(
-                demande
-        );
+        h.setDemandeFranchise(demande);
 
         historiqueRepository.save(h);
     }
@@ -504,45 +560,18 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
         DemandeFranchiseDTO dto =
                 new DemandeFranchiseDTO();
 
-        dto.setNumeroDfd(
-                d.getNumeroDfd()
-        );
-
-        dto.setCategorie(
-                d.getCategorie()
-        );
-
-        dto.setEtat(
-                d.getEtat()
-        );
-
-        dto.setDateCreation(
-                d.getDateCreation()
-        );
-
-        dto.setBureauDouanier(
-                d.getBureauDouanier()
-        );
-
-        dto.setExpediteur(
-                d.getExpediteur()
-        );
-
-        dto.setAdresseExpediteur(
-                d.getAdresseExpediteur()
-        );
-
-        dto.setDevise(
-                d.getDevise()
-        );
-
+        dto.setNumeroDfd(d.getNumeroDfd());
+        dto.setCategorie(d.getCategorie());
+        dto.setEtat(d.getEtat());
+        dto.setDateCreation(d.getDateCreation());
+        dto.setBureauDouanier(d.getBureauDouanier());
+        dto.setExpediteur(d.getExpediteur());
+        dto.setAdresseExpediteur(d.getAdresseExpediteur());
+        dto.setDevise(d.getDevise());
         dto.setNumeroTitreDeChange(
                 d.getNumeroTitreDeChange()
         );
-
-        dto.setCommentaire(
-                d.getCommentaire()
-        );
+        dto.setCommentaire(d.getCommentaire());
 
         dto.setOperateurId(
                 d.getOperateurEmail()
@@ -622,13 +651,9 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                 m.getDesignationCommerciale()
         );
 
-        dto.setPoidsNet(
-                m.getPoidsNet()
-        );
+        dto.setPoidsNet(m.getPoidsNet());
 
-        dto.setUnitePoids(
-                m.getUnitePoids()
-        );
+        dto.setUnitePoids(m.getUnitePoids());
 
         dto.setQuantiteNormalisee(
                 m.getQuantiteNormalisee()
@@ -638,13 +663,9 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
                 m.getUniteComplementaire()
         );
 
-        dto.setMontantFob(
-                m.getMontantFob()
-        );
+        dto.setMontantFob(m.getMontantFob());
 
-        dto.setMontantFret(
-                m.getMontantFret()
-        );
+        dto.setMontantFret(m.getMontantFret());
 
         dto.setPaysProvenance(
                 m.getPaysProvenance()
@@ -740,50 +761,450 @@ public class SuperviseurDossierServiceImpl implements SuperviseurDossierService 
 
         return dto;
     }
+
     // =========================================================
-    // STATISTIQUES GLOBALES
+    // STATISTIQUES
     // =========================================================
 
-    @Override
-    @Transactional(readOnly = true)
-    public DashboardStatsDTO getStatistiquesGlobales() {
-        List<DemandeFranchise> toutes = demandeRepository.findAll();
 
-        long total = toutes.size();
-        long enAttente = toutes.stream().filter(d -> d.getEtat() == EtatDemande.SOUMISE_MCE).count();
-        long affectees = toutes.stream().filter(d -> d.getEtat() == EtatDemande.AFFECTEE_AGENT).count();
-        long validees = toutes.stream().filter(d -> d.getEtat() == EtatDemande.VALIDEE).count();
-        long refusees = toutes.stream().filter(d -> d.getEtat() == EtatDemande.REFUSEE).count();
-
-        Map<String, Long> parEtat = toutes.stream()
-                .collect(Collectors.groupingBy(d -> d.getEtat().name(), Collectors.counting()));
-
-        return new DashboardStatsDTO(total, enAttente, affectees, validees, refusees, parEtat);
-    }
 
     // =========================================================
     // EXPORT CSV
     // =========================================================
 
-    @Transactional(readOnly = true)
     @Override
+    @Transactional(readOnly = true)
     public byte[] exporterDemandesCsv() {
-        List<DemandeFranchise> demandes = demandeRepository.findAll();
-        StringBuilder csvContent = new StringBuilder();
 
-        // En-tête du fichier CSV
-        csvContent.append("Numero DFD;Categorie;Etat;Bureau Douanier;Operateur;Agent;Date Creation\n");
+        List<DemandeFranchise> demandes =
+                demandeRepository.findAll();
+
+        StringBuilder csv =
+                new StringBuilder();
+
+        csv.append('\uFEFF');
+
+        csv.append("Numero DFD;")
+                .append("Categorie;")
+                .append("Etat;")
+                .append("Bureau Douanier;")
+                .append("Expediteur;")
+                .append("Adresse Expediteur;")
+                .append("Devise;")
+                .append("Numero Titre De Change;")
+                .append("Commentaire;")
+                .append("Operateur;")
+                .append("Agent;")
+                .append("Superviseur;")
+                .append("Date Creation")
+                .append("\n");
 
         for (DemandeFranchise d : demandes) {
-            csvContent.append(d.getNumeroDfd() != null ? d.getNumeroDfd() : "").append(";")
-                    .append(d.getCategorie() != null ? d.getCategorie() : "").append(";")
-                    .append(d.getEtat() != null ? d.getEtat().name() : "").append(";")
-                    .append(d.getBureauDouanier() != null ? d.getBureauDouanier() : "").append(";")
-                    .append(d.getOperateurEmail() != null ? d.getOperateurEmail() : "").append(";")
-                    .append(d.getAgentEmail() != null ? d.getAgentEmail() : "").append(";")
-                    .append(d.getDateCreation() != null ? d.getDateCreation().toString() : "").append("\n");
+
+            csv.append(csvValue(d.getNumeroDfd()))
+                    .append(";")
+
+                    .append(csvValue(d.getCategorie()))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getEtat() != null
+                                    ? d.getEtat().name()
+                                    : null
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getBureauDouanier()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getExpediteur()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getAdresseExpediteur()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getDevise()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getNumeroTitreDeChange()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getCommentaire()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getOperateurEmail()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getAgentEmail()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getSuperviseurEmail()
+                    ))
+                    .append(";")
+
+                    .append(csvValue(
+                            d.getDateCreation() != null
+                                    ? d.getDateCreation().toString()
+                                    : null
+                    ))
+                    .append("\n");
         }
 
-        return csvContent.toString().getBytes(StandardCharsets.UTF_8);
+        return csv.toString()
+                .getBytes(StandardCharsets.UTF_8);
     }
+
+    private String csvValue(Object value) {
+
+        if (value == null) {
+            return "";
+        }
+
+        String text =
+                String.valueOf(value);
+
+        text = text.replace(
+                "\"",
+                "\"\""
+        );
+
+        if (text.contains(";")
+                || text.contains("\"")
+                || text.contains("\n")
+                || text.contains("\r")) {
+
+            return "\"" + text + "\"";
+        }
+
+        return text;
+    }
+
+    // =========================================================
+    // CHARGE AGENTS
+    // =========================================================
+
+    // =========================================================
+// CHARGE DES AGENTS
+// =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<AgentChargeDTO> getChargeAgents() {
+
+        List<DemandeFranchise> demandes =
+                demandeRepository.findAll();
+
+        System.out.println("========== CHARGE AGENTS ==========");
+        System.out.println("Nombre total de dossiers : " + demandes.size());
+
+        // Tous les dossiers ayant un agent affecté
+        Map<String, List<DemandeFranchise>> demandesParAgent =
+                demandes.stream()
+                        .filter(d ->
+                                d.getAgentEmail() != null
+                                        && !d.getAgentEmail().trim().isEmpty()
+                        )
+                        .collect(
+                                Collectors.groupingBy(
+                                        d -> d.getAgentEmail().trim().toLowerCase()
+                                )
+                        );
+
+        System.out.println(
+                "Nombre d'agents ayant des dossiers : "
+                        + demandesParAgent.size()
+        );
+
+        // Nombre maximum de dossiers affectés à un agent
+        long maxDossiers =
+                demandesParAgent.values()
+                        .stream()
+                        .mapToLong(List::size)
+                        .max()
+                        .orElse(0);
+
+        List<AgentChargeDTO> resultat =
+                demandesParAgent.entrySet()
+                        .stream()
+                        .map(entry -> {
+
+                            String agentEmail =
+                                    entry.getKey();
+
+                            List<DemandeFranchise> dossiers =
+                                    entry.getValue();
+
+                            // -----------------------------------------
+                            // TOTAL
+                            // -----------------------------------------
+
+                            long total =
+                                    dossiers.size();
+
+                            // -----------------------------------------
+                            // EN COURS
+                            // -----------------------------------------
+                            // Un dossier affecté à un agent et qui
+                            // n'est pas encore terminé.
+                            //
+                            // Avec ton enum actuel, AFFECTEE_AGENT
+                            // représente l'état de traitement agent.
+                            // -----------------------------------------
+
+                            long enCours =
+                                    dossiers.stream()
+                                            .filter(d ->
+                                                    d.getEtat()
+                                                            == EtatDemande.AFFECTEE_AGENT
+                                            )
+                                            .count();
+
+                            // -----------------------------------------
+                            // VALIDES
+                            // -----------------------------------------
+
+                            long valides =
+                                    dossiers.stream()
+                                            .filter(d ->
+                                                    d.getEtat()
+                                                            == EtatDemande.VALIDEE
+                                                            || d.getEtat()
+                                                            == EtatDemande.APPROUVEE
+                                            )
+                                            .count();
+
+                            // -----------------------------------------
+                            // REFUSES
+                            // -----------------------------------------
+                            // On prend REFUSEE ET REJETEE.
+                            // C'est important car selon le workflow,
+                            // un dossier refusé peut avoir l'un ou l'autre.
+                            // -----------------------------------------
+
+                            long refuses =
+                                    dossiers.stream()
+                                            .filter(d ->
+                                                    d.getEtat()
+                                                            == EtatDemande.REFUSEE
+                                                            || d.getEtat()
+                                                            == EtatDemande.REJETEE
+                                            )
+                                            .count();
+
+                            // -----------------------------------------
+                            // POURCENTAGE DE CHARGE
+                            // -----------------------------------------
+
+                            double pourcentageCharge =
+                                    maxDossiers > 0
+                                            ? ((double) total
+                                            / (double) maxDossiers) * 100.0
+                                            : 0.0;
+
+                            pourcentageCharge =
+                                    Math.round(
+                                            pourcentageCharge * 100.0
+                                    ) / 100.0;
+
+                            System.out.println(
+                                    "Agent : " + agentEmail
+                                            + " | Total : " + total
+                                            + " | En cours : " + enCours
+                                            + " | Valides : " + valides
+                                            + " | Refuses : " + refuses
+                                            + " | Charge : "
+                                            + pourcentageCharge + "%"
+                            );
+
+                            return new AgentChargeDTO(
+                                    agentEmail,
+                                    total,
+                                    enCours,
+                                    valides,
+                                    refuses,
+                                    pourcentageCharge
+                            );
+                        })
+                        .sorted(
+                                (a, b) ->
+                                        Long.compare(
+                                                b.getTotalDossiers(),
+                                                a.getTotalDossiers()
+                                        )
+                        )
+                        .toList();
+
+        System.out.println("===================================");
+
+        return resultat;
+    }
+    // =========================================================
+// STATISTIQUES GLOBALES
+// =========================================================
+
+    @Override
+    @Transactional(readOnly = true)
+    public DashboardStatsDTO getStatistiquesGlobales() {
+
+        List<DemandeFranchise> toutes =
+                demandeRepository.findAll();
+
+        // =========================================================
+        // TOTAL
+        // =========================================================
+
+        long total =
+                toutes.size();
+
+        // =========================================================
+        // EN ATTENTE D'AFFECTATION
+        // =========================================================
+
+        long enAttente =
+                toutes.stream()
+                        .filter(d ->
+                                d.getEtat()
+                                        == EtatDemande.SOUMISE_MCE
+                        )
+                        .count();
+
+        // =========================================================
+        // AFFECTEES
+        // =========================================================
+        //
+        // AFFECTEE_AGENT = dossier actuellement affecté à un agent
+        //
+        // On peut également considérer certains états terminaux
+        // comme ayant été affectés si agentEmail est présent.
+        //
+        // Ici on compte les dossiers avec agentEmail non vide
+        // pour que la statistique "Affectés" corresponde réellement
+        // aux dossiers affectés aux agents.
+        // =========================================================
+
+        long affectees =
+                toutes.stream()
+                        .filter(d ->
+                                d.getAgentEmail() != null
+                                        && !d.getAgentEmail()
+                                        .trim()
+                                        .isEmpty()
+                        )
+                        .count();
+
+        // =========================================================
+        // VALIDES
+        // =========================================================
+
+        long validees =
+                toutes.stream()
+                        .filter(d ->
+                                d.getEtat()
+                                        == EtatDemande.VALIDEE
+                                        || d.getEtat()
+                                        == EtatDemande.APPROUVEE
+                        )
+                        .count();
+
+        // =========================================================
+        // REFUSES
+        // =========================================================
+        //
+        // On accepte REFUSEE et REJETEE.
+        // =========================================================
+
+        long refusees =
+                toutes.stream()
+                        .filter(d ->
+                                d.getEtat()
+                                        == EtatDemande.REFUSEE
+                                        || d.getEtat()
+                                        == EtatDemande.REJETEE
+                        )
+                        .count();
+
+        // =========================================================
+        // REPARTITION PAR ETAT
+        // =========================================================
+
+        Map<String, Long> parEtat =
+                toutes.stream()
+                        .filter(d ->
+                                d.getEtat() != null
+                        )
+                        .collect(
+                                Collectors.groupingBy(
+                                        d ->
+                                                d.getEtat().name(),
+                                        Collectors.counting()
+                                )
+                        );
+
+        // =========================================================
+        // LOGS
+        // =========================================================
+
+        System.out.println(
+                "========== STATISTIQUES SUPERVISEUR =========="
+        );
+
+        System.out.println(
+                "Total dossiers       : " + total
+        );
+
+        System.out.println(
+                "En attente           : " + enAttente
+        );
+
+        System.out.println(
+                "Affectés             : " + affectees
+        );
+
+        System.out.println(
+                "Validés              : " + validees
+        );
+
+        System.out.println(
+                "Refusés              : " + refusees
+        );
+
+        System.out.println(
+                "Répartition par état: " + parEtat
+        );
+
+        System.out.println(
+                "==============================================="
+        );
+
+        // =========================================================
+        // DTO
+        // =========================================================
+
+        return new DashboardStatsDTO(
+                total,
+                enAttente,
+                affectees,
+                validees,
+                refusees,
+                parEtat
+        );
+    }
+
 }

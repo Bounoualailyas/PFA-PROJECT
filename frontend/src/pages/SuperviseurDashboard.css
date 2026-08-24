@@ -1,17 +1,29 @@
 /* =====================================================
-   GLOBAL CONTAINER & LAYOUT
+   GLOBAL
 ===================================================== */
+
 .superviseur-container {
     padding: 28px 32px;
     background-color: #f8fafc;
     min-height: 100vh;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    font-family:
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        Roboto,
+        Oxygen,
+        Ubuntu,
+        Cantarell,
+        sans-serif;
     color: #1e293b;
+    box-sizing: border-box;
 }
 
+
 /* =====================================================
-   HEADER SECTION
+   HEADER
 ===================================================== */
+
 .superviseur-header {
     display: flex;
     justify-content: space-between;
@@ -29,7 +41,7 @@
 .superviseur-header p {
     font-size: 14px;
     color: #64748b;
-    margin: 4px 0 0 0;
+    margin: 4px 0 0;
 }
 
 .header-actions {
@@ -38,19 +50,24 @@
     gap: 12px;
 }
 
+
+/* =====================================================
+   EXPORT
+===================================================== */
+
 .btn-export {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 10px 18px;
     background-color: #10b981;
-    color: #ffffff;
+    color: #fff;
     border: none;
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: background-color 0.2s;
+    transition: 0.2s;
 }
 
 .btn-export:hover:not(:disabled) {
@@ -62,35 +79,46 @@
     cursor: not-allowed;
 }
 
+
+/* =====================================================
+   REFRESH
+===================================================== */
+
 .btn-refresh {
     display: flex;
     align-items: center;
     gap: 8px;
     padding: 10px 18px;
-    background-color: #ffffff;
+    background-color: #fff;
     color: #334155;
     border: 1px solid #cbd5e1;
     border-radius: 8px;
     font-size: 14px;
     font-weight: 600;
     cursor: pointer;
-    transition: all 0.2s;
 }
 
-.btn-refresh:hover {
+.btn-refresh:hover:not(:disabled) {
     background-color: #f1f5f9;
-    border-color: #94a3b8;
 }
+
+.btn-refresh:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
 
 /* =====================================================
-   DASHBOARD TABS
+   TABS
 ===================================================== */
+
 .dashboard-tabs {
     display: flex;
     gap: 12px;
     margin-bottom: 24px;
     border-bottom: 2px solid #e2e8f0;
     padding-bottom: 12px;
+    overflow-x: auto;
 }
 
 .tab {
@@ -106,6 +134,7 @@
     color: #64748b;
     cursor: pointer;
     transition: all 0.2s ease;
+    white-space: nowrap;
 }
 
 .tab:hover {
@@ -115,22 +144,25 @@
 
 .tab.active {
     background-color: #00438b;
-    color: #ffffff;
+    color: #fff;
 }
 
+
 /* =====================================================
-   TOOLBAR (SEARCH & FILTERS)
+   TOOLBAR DOSSIERS
 ===================================================== */
+
 .toolbar-card {
     display: flex;
     justify-content: space-between;
     align-items: center;
     gap: 16px;
-    background: #ffffff;
+    background: #fff;
     padding: 16px 20px;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.04);
     margin-bottom: 20px;
 }
 
@@ -179,27 +211,28 @@
     cursor: pointer;
 }
 
+
 /* =====================================================
-   TABLE & DATA PRESENTATION
+   TABLE DOSSIERS
 ===================================================== */
+
 .table-container {
-    background: #ffffff;
+    background: #fff;
     border-radius: 12px;
     border: 1px solid #e2e8f0;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.04);
     overflow-x: auto;
 }
 
-/* Prise en charge des deux noms de classe pour le tableau */
-.data-table,
 .dossiers-table {
     width: 100%;
+    min-width: 1000px;
     border-collapse: collapse;
     text-align: left;
     font-size: 14px;
 }
 
-.data-table th,
 .dossiers-table th {
     background-color: #f8fafc;
     color: #475569;
@@ -208,7 +241,6 @@
     border-bottom: 1px solid #e2e8f0;
 }
 
-.data-table td,
 .dossiers-table td {
     padding: 16px 20px;
     border-bottom: 1px solid #f1f5f9;
@@ -216,22 +248,20 @@
     vertical-align: middle;
 }
 
-.data-table tbody tr:hover,
 .dossiers-table tbody tr:hover {
     background-color: #f8fafc;
 }
 
-.font-bold {
-    font-weight: 600;
-    color: #0f172a;
-}
 
-/* Badge de l'agent assigné */
-.agent-tag,
+/* =====================================================
+   AGENT BADGE
+===================================================== */
+
 .agent-badge {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
+    gap: 6px;
+    padding: 5px 10px;
     background-color: #eff6ff;
     color: #1d4ed8;
     border-radius: 6px;
@@ -239,17 +269,19 @@
     font-weight: 600;
 }
 
+
 /* =====================================================
-   STATUS BADGES
+   STATUS
 ===================================================== */
+
 .badge {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px;
+    gap: 5px;
+    padding: 5px 10px;
     border-radius: 20px;
     font-size: 12px;
     font-weight: 600;
-    text-transform: capitalize;
 }
 
 .badge-soumise_mce,
@@ -265,7 +297,9 @@
     color: #2563eb;
 }
 
-.badge-validee {
+.badge-validee,
+.badge-valide,
+.badge-approuvee {
     background-color: #d1fae5;
     color: #059669;
 }
@@ -276,23 +310,23 @@
     color: #dc2626;
 }
 
-/* =====================================================
-   ACTIONS & BUTTONS
-===================================================== */
-.actions-header {
-    text-align: right;
-}
 
-.actions-cell,
-.action-buttons {
+/* =====================================================
+   ACTIONS
+===================================================== */
+
+.actions-cell {
     display: flex;
-    justify-content: flex-end;
+    justify-content: flex-start;
+    align-items: center;
     gap: 8px;
+    flex-wrap: wrap;
 }
 
 .btn-action {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     gap: 6px;
     padding: 7px 12px;
     border-radius: 6px;
@@ -301,37 +335,466 @@
     cursor: pointer;
     transition: all 0.2s;
     border: 1px solid transparent;
+    white-space: nowrap;
 }
 
-.btn-assign,
-.btn-action.assign {
+.btn-view {
+    background: #f8fafc;
+    color: #475569;
+    border-color: #cbd5e1;
+}
+
+.btn-view:hover {
+    background: #475569;
+    color: #fff;
+}
+
+.btn-assign {
     background-color: #eff6ff;
     color: #2563eb;
     border-color: #bfdbfe;
 }
 
-.btn-assign:hover,
-.btn-action.assign:hover {
+.btn-assign:hover {
     background-color: #2563eb;
-    color: #ffffff;
+    color: #fff;
 }
 
-.btn-reject,
-.btn-action.reject {
+.btn-reject {
     background-color: #fef2f2;
     color: #ef4444;
     border-color: #fecaca;
 }
 
-.btn-reject:hover,
-.btn-action.reject:hover {
+.btn-reject:hover {
     background-color: #ef4444;
-    color: #ffffff;
+    color: #fff;
 }
 
+
 /* =====================================================
-   STATES (LOADING, EMPTY, ERROR)
+   STATISTIQUES
 ===================================================== */
+
+.statistics-container {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns:
+        repeat(5, minmax(0, 1fr));
+    gap: 16px;
+}
+
+.stat-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.stat-card-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: #2563eb;
+    flex-shrink: 0;
+}
+
+.stat-card span {
+    display: block;
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 5px;
+}
+
+.stat-card strong {
+    display: block;
+    font-size: 25px;
+    color: #0f172a;
+}
+
+
+/* =====================================================
+   CHARGE DES AGENTS
+===================================================== */
+
+.charge-agents-card {
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow:
+        0 1px 3px rgba(15, 23, 42, 0.04);
+}
+
+.charge-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.charge-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.charge-title svg {
+    color: #2563eb;
+}
+
+.charge-title h2 {
+    margin: 0;
+    color: #0f172a;
+    font-size: 20px;
+}
+
+.charge-header p {
+    margin: 6px 0 0 32px;
+    color: #64748b;
+    font-size: 13px;
+}
+
+
+/* =====================================================
+   BOUTON ACTUALISER CHARGE
+===================================================== */
+
+.btn-refresh-charge {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 15px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #334155;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.btn-refresh-charge:hover:not(:disabled) {
+    background: #f8fafc;
+}
+
+.btn-refresh-charge:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+
+/* =====================================================
+   RECHERCHE CHARGE DES AGENTS
+===================================================== */
+
+.charge-search-container {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding: 14px 16px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+}
+
+.charge-search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: 1;
+    max-width: 650px;
+    background: #fff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    padding: 10px 42px 10px 14px;
+    transition: all 0.2s ease;
+}
+
+.charge-search-box:focus-within {
+    border-color: #2563eb;
+    box-shadow:
+        0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+.charge-search-icon {
+    flex-shrink: 0;
+    color: #94a3b8;
+}
+
+.charge-search-box input {
+    width: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: #1e293b;
+    font-size: 14px;
+}
+
+.charge-search-box input::placeholder {
+    color: #94a3b8;
+}
+
+.charge-search-clear {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+
+    width: 27px;
+    height: 27px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    border: none;
+    border-radius: 50%;
+
+    background: #e2e8f0;
+    color: #475569;
+
+    font-size: 19px;
+    line-height: 1;
+
+    cursor: pointer;
+
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+}
+
+.charge-search-clear:hover {
+    background: #cbd5e1;
+    color: #0f172a;
+}
+
+.charge-search-result {
+    min-width: 100px;
+    text-align: right;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+
+/* =====================================================
+   TABLE CHARGE
+===================================================== */
+
+.charge-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.charge-agents-table {
+    width: 100%;
+    min-width: 850px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+.charge-agents-table th {
+    background: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    text-align: left;
+    padding: 14px 16px;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.charge-agents-table td {
+    padding: 16px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+
+.charge-agents-table tbody tr:hover {
+    background: #f8fafc;
+}
+
+
+/* =====================================================
+   AGENT CELL
+===================================================== */
+
+.agent-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.agent-avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #eff6ff;
+    color: #2563eb;
+    flex-shrink: 0;
+}
+
+.agent-cell strong {
+    display: block;
+    color: #0f172a;
+    font-size: 13px;
+}
+
+.agent-email {
+    display: block;
+    margin-top: 3px;
+    color: #64748b;
+    font-size: 11px;
+}
+
+
+/* =====================================================
+   CHARGE BADGES
+===================================================== */
+
+.charge-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.charge-progress-badge {
+    background: #dbeafe;
+    color: #2563eb;
+}
+
+.charge-valid-badge {
+    background: #d1fae5;
+    color: #059669;
+}
+
+.charge-refused-badge {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+
+/* =====================================================
+   PROGRESSION CHARGE
+===================================================== */
+
+.charge-progress-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 190px;
+}
+
+.charge-progress-bar {
+    width: 120px;
+    height: 8px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.charge-progress-fill {
+    height: 100%;
+    border-radius: 10px;
+    background: #2563eb;
+    transition: width 0.4s ease;
+}
+
+.charge-progress-container strong {
+    min-width: 55px;
+    font-size: 12px;
+    color: #475569;
+}
+
+
+/* =====================================================
+   CHARGE LOADING
+===================================================== */
+
+.charge-loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: #64748b;
+}
+
+.charge-loading p {
+    margin-top: 12px;
+}
+
+
+/* =====================================================
+   CHARGE EMPTY
+===================================================== */
+
+.charge-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 60px 20px;
+    color: #64748b;
+    text-align: center;
+}
+
+.charge-empty svg {
+    color: #94a3b8;
+    margin-bottom: 10px;
+}
+
+.charge-empty h3 {
+    margin: 5px 0;
+    color: #334155;
+}
+
+.charge-empty p {
+    margin: 0 0 15px;
+    font-size: 14px;
+}
+
+
+/* =====================================================
+   CHARGE ERROR
+===================================================== */
+
+.charge-error {
+    padding: 14px 16px;
+    background: #fef2f2;
+    color: #dc2626;
+    border: 1px solid #fecaca;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+
+
+/* =====================================================
+   LOADING / EMPTY / ERROR GLOBAL
+===================================================== */
+
 .loading-state,
 .empty-state,
 .error-state {
@@ -344,15 +807,6 @@
     gap: 12px;
 }
 
-.spin {
-    animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-    from { transform: rotate(0deg); }
-    to { transform: rotate(360deg); }
-}
-
 .error-state {
     color: #dc2626;
     background-color: #fef2f2;
@@ -360,37 +814,100 @@
     border-radius: 8px;
 }
 
+
 /* =====================================================
-   MODAL DIALOGS
+   SPINNER
 ===================================================== */
+
+.spin {
+    animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
+
+}
+
+
+/* =====================================================
+   MODALES
+===================================================== */
+
 .modal-overlay {
     position: fixed;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background-color: rgba(15, 23, 42, 0.5);
+    inset: 0;
+    background-color:
+        rgba(15, 23, 42, 0.55);
+
     display: flex;
     align-items: center;
     justify-content: center;
+
     z-index: 1000;
-    backdrop-filter: blur(2px);
+
+    backdrop-filter: blur(3px);
+
+    padding: 20px;
+
+    overflow-y: auto;
 }
 
 .modal-content {
-    background: #ffffff;
-    border-radius: 12px;
-    padding: 24px 28px;
+    background: #fff;
+    border-radius: 14px;
+    padding: 26px 28px;
     width: 100%;
     max-width: 480px;
-    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+
+    box-shadow:
+        0 20px 25px -5px
+        rgba(0, 0, 0, 0.1),
+        0 10px 10px -5px
+        rgba(0, 0, 0, 0.04);
+
+    animation:
+        modalAppear 0.2s ease;
+}
+
+@keyframes modalAppear {
+
+    from {
+        opacity: 0;
+        transform:
+            translateY(-10px)
+            scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            translateY(0)
+            scale(1);
+    }
+
 }
 
 .modal-content h3 {
-    margin: 0 0 18px 0;
-    font-size: 18px;
+    margin: 0 0 18px;
+    font-size: 19px;
     color: #0f172a;
 }
+
+.modal-content p {
+    color: #64748b;
+}
+
+
+/* =====================================================
+   FORM
+===================================================== */
 
 .form-group {
     display: flex;
@@ -406,20 +923,24 @@
 }
 
 .form-group select,
-.form-group textarea,
-textarea.form-control {
+.form-group textarea {
     width: 100%;
     padding: 10px 12px;
+
     border: 1px solid #cbd5e1;
     border-radius: 8px;
+
     font-size: 14px;
+
     outline: none;
+
     background-color: #f8fafc;
     color: #1e293b;
+
     box-sizing: border-box;
 }
 
-textarea.form-control {
+.form-group textarea {
     resize: vertical;
     min-height: 90px;
     font-family: inherit;
@@ -428,8 +949,17 @@ textarea.form-control {
 .form-group select:focus,
 .form-group textarea:focus {
     border-color: #2563eb;
-    background-color: #ffffff;
+    background-color: #fff;
+
+    box-shadow:
+        0 0 0 3px
+        rgba(37, 99, 235, 0.08);
 }
+
+
+/* =====================================================
+   MODAL BUTTONS
+===================================================== */
 
 .modal-actions {
     display: flex;
@@ -437,45 +967,59 @@ textarea.form-control {
     gap: 12px;
 }
 
-.btn-cancel,
 .btn-secondary {
     padding: 9px 16px;
-    background-color: #ffffff;
+
+    background-color: #fff;
+
     border: 1px solid #cbd5e1;
+
     color: #475569;
+
     border-radius: 8px;
+
     font-weight: 600;
+
     cursor: pointer;
 }
 
-.btn-cancel:hover,
-.btn-secondary:hover {
+.btn-secondary:hover:not(:disabled) {
     background-color: #f1f5f9;
 }
 
-.btn-submit,
 .btn-primary {
     padding: 9px 16px;
+
     background-color: #2563eb;
+
     border: none;
-    color: #ffffff;
+
+    color: #fff;
+
     border-radius: 8px;
+
     font-weight: 600;
+
     cursor: pointer;
 }
 
-.btn-submit:hover:not(:disabled),
 .btn-primary:hover:not(:disabled) {
     background-color: #1d4ed8;
 }
 
 .btn-danger {
     padding: 9px 16px;
+
     background-color: #ef4444;
+
     border: none;
-    color: #ffffff;
+
+    color: #fff;
+
     border-radius: 8px;
+
     font-weight: 600;
+
     cursor: pointer;
 }
 
@@ -483,20 +1027,34 @@ textarea.form-control {
     background-color: #dc2626;
 }
 
-.btn-submit:disabled,
 .btn-primary:disabled,
-.btn-danger:disabled {
+.btn-danger:disabled,
+.btn-secondary:disabled {
     opacity: 0.6;
     cursor: not-allowed;
 }
 
+
 /* =====================================================
-   RESPONSIVE DESIGN
+   RESPONSIVE
 ===================================================== */
+
+@media (max-width: 1200px) {
+
+    .stats-grid {
+        grid-template-columns:
+            repeat(3, minmax(0, 1fr));
+    }
+
+}
+
+
 @media (max-width: 768px) {
+
     .superviseur-container {
         padding: 16px;
     }
+
 
     .superviseur-header {
         flex-direction: column;
@@ -504,21 +1062,130 @@ textarea.form-control {
         gap: 16px;
     }
 
+
+    .header-actions {
+        width: 100%;
+    }
+
+
+    .btn-export,
+    .btn-refresh {
+        flex: 1;
+        justify-content: center;
+    }
+
+
     .toolbar-card {
         flex-direction: column;
     }
 
-    .search-box, .filter-box {
+
+    .search-box,
+    .filter-box {
         width: 100%;
+        box-sizing: border-box;
     }
+
 
     .dashboard-tabs {
         overflow-x: auto;
         white-space: nowrap;
     }
+
+
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+
+    /* =============================================
+       RECHERCHE CHARGE MOBILE
+    ============================================= */
+
+    .charge-search-container {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .charge-search-box {
+        width: 100%;
+        max-width: none;
+        box-sizing: border-box;
+    }
+
+    .charge-search-result {
+        text-align: left;
+    }
+
+
+    .charge-header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 15px;
+    }
+
+
+    .charge-header p {
+        margin-left: 0;
+    }
+
+
+    .btn-refresh-charge {
+        width: 100%;
+        justify-content: center;
+    }
+
+
+    .actions-cell {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+
+    .btn-action {
+        justify-content: center;
+    }
+
+
+    .modal-content {
+        padding: 20px;
+    }
+
 }
-.stats-container {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
+
+
+@media (max-width: 480px) {
+
+    .superviseur-header h1 {
+        font-size: 22px;
+    }
+
+    .header-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .btn-export,
+    .btn-refresh {
+        width: 100%;
+    }
+
+    .charge-agents-card {
+        padding: 16px;
+    }
+
+    .charge-title h2 {
+        font-size: 18px;
+    }
+
+    .modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .btn-primary,
+    .btn-danger,
+    .btn-secondary {
+        width: 100%;
+    }
+
 }

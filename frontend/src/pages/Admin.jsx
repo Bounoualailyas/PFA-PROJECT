@@ -2,7 +2,6 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { adminService } from "../services/adminService";
 import MonImageFond from "../assets/bg-auth.jpg";
-
 function AdminDashboard() {
   useEffect(() => {
     document.body.style.margin = "0";
@@ -87,11 +86,21 @@ function AdminDashboard() {
     setIsLoading(true);
 
     try {
+      // Nettoyage des données pour n'envoyer que ce qui est utile au backend
+      let dataToSend = { ...formData };
+
       if (formType === "AGENT") {
-        await adminService.saveAgent(formData);
+        delete dataToSend.departement;
+      } else if (formType === "SUPERVISEUR") {
+        delete dataToSend.matricule;
+        delete dataToSend.bureauRattachement;
+      }
+
+      if (formType === "AGENT") {
+        await adminService.saveAgent(dataToSend);
         setMessage("✅ Compte Agent créé avec succès !");
       } else if (formType === "SUPERVISEUR") {
-        await adminService.saveSuperviseur(formData);
+        await adminService.saveSuperviseur(dataToSend);
         setMessage("✅ Compte Superviseur créé avec succès !");
       }
 
@@ -101,19 +110,23 @@ function AdminDashboard() {
       }, 2500);
     } catch (err) {
       console.error("Erreur création compte:", err);
-    
-    // Extraction du message renvoyé par le backend
-    const backendMessage = err.response?.data?.message || err.response?.data;
 
-    if (backendMessage && typeof backendMessage === "string" && backendMessage.includes("déjà utilisé")) {
-      setError("⚠️ Cet email est déjà utilisé. Veuillez en saisir un autre.");
-    } else {
-      setError(
-        typeof backendMessage === "string" 
-          ? backendMessage 
-          : "⚠️ Impossible de créer le compte. L'adresse email est peut-être déjà utilisée."
-      );
-    }
+      // Extraction du message renvoyé par le backend
+      const backendMessage = err.response?.data?.message || err.response?.data;
+
+      if (
+        backendMessage &&
+        typeof backendMessage === "string" &&
+        backendMessage.includes("déjà utilisé")
+      ) {
+        setError("⚠️ Cet email est déjà utilisé. Veuillez en saisir un autre.");
+      } else {
+        setError(
+          typeof backendMessage === "string"
+            ? backendMessage
+            : "⚠️ Impossible de créer le compte. L'adresse email est peut-être déjà utilisée."
+        );
+      }
     } finally {
       setIsLoading(false);
     }
@@ -175,7 +188,9 @@ function AdminDashboard() {
                   <div style={{ fontWeight: "bold", fontSize: "16px" }}>
                     Créer un compte Agent
                   </div>
-                  <div style={{ fontSize: "12px", opacity: 0.8, marginTop: "4px" }}>
+                  <div
+                    style={{ fontSize: "12px", opacity: 0.8, marginTop: "4px" }}
+                  >
                     Agent douanier chargé du traitement des DFD
                   </div>
                 </button>
@@ -189,7 +204,9 @@ function AdminDashboard() {
                   <div style={{ fontWeight: "bold", fontSize: "16px" }}>
                     Créer un compte Superviseur
                   </div>
-                  <div style={{ fontSize: "12px", opacity: 0.8, marginTop: "4px" }}>
+                  <div
+                    style={{ fontSize: "12px", opacity: 0.8, marginTop: "4px" }}
+                  >
                     Supervision et affectation des dossiers
                   </div>
                 </button>
@@ -348,12 +365,12 @@ function AdminDashboard() {
                   style={styles.input}
                   placeholder="••••••••"
                 />
-                {formData.password &&
-                  !passwordRegex.test(formData.password) && (
-                    <span style={styles.fieldError}>
-                      10 à 20 caractères avec lettres, chiffres et caractère spécial.
-                    </span>
-                  )}
+                {formData.password && !passwordRegex.test(formData.password) && (
+                  <span style={styles.fieldError}>
+                    10 à 20 caractères avec lettres, chiffres et caractère
+                    spécial.
+                  </span>
+                )}
               </div>
 
               <div style={styles.inputGroup}>
@@ -366,12 +383,11 @@ function AdminDashboard() {
                   required
                   style={styles.input}
                 />
-                {confirmPassword &&
-                  formData.password !== confirmPassword && (
-                    <span style={styles.fieldError}>
-                      Les mots de passe ne correspondent pas.
-                    </span>
-                  )}
+                {confirmPassword && formData.password !== confirmPassword && (
+                  <span style={styles.fieldError}>
+                    Les mots de passe ne correspondent pas.
+                  </span>
+                )}
               </div>
 
               {/* BOUTONS D'ACTION */}
@@ -411,7 +427,7 @@ function AdminDashboard() {
   );
 }
 
-// 🟢 STYLES INLINE HARMONISÉS AVEC LE RESTE DE L'APPLICATION
+// 🟢 STYLES INLINE HARMONISÉS
 const styles = {
   container: {
     display: "flex",

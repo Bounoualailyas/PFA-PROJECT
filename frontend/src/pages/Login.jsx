@@ -1,7 +1,7 @@
 {
   /*ce fichier est pour login via deux etapes :
   1- saisir l'email et le mot de passe.
-  2- sasir le code de verification 
+  2- sasir le code de verification
   aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */
 }
 
@@ -51,11 +51,11 @@ function Login() {
       setStep(2);
     } catch (err) {
       console.error("Erreur startLogin :", err.response?.data);
-    
+
     // Récupère le message d'erreur précis renvoyé par le backend
     const backendMessage = err.response?.data?.message || err.response?.data;
     setError(typeof backendMessage === "string" ? backendMessage : "Email ou mot de passe incorrect.");
-      
+
     } finally {
       // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
@@ -70,7 +70,7 @@ function Login() {
 
   try {
     const res = await authService.confirmLogin(otpData);
-    
+
     // 🟢 Extraire 'data' si authService retourne la réponse Axios brute
     const data = res.data || res;
 
@@ -85,7 +85,7 @@ function Login() {
 
     setMessage("Connexion réussie ! Redirection...");
     setTimeout(() => {
-      navigate("/profile"); 
+      navigate("/profile");
     }, 1500);
   } catch (err) {
     if (err.response?.status === 500) {

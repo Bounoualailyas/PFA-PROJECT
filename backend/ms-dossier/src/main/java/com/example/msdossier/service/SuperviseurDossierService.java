@@ -1,5 +1,6 @@
 package com.example.msdossier.service;
 
+import com.example.msdossier.dto.AgentChargeDTO;
 import com.example.msdossier.dto.AgentDTO;
 import com.example.msdossier.dto.DashboardStatsDTO;
 import com.example.msdossier.dto.DemandeFranchiseDTO;
@@ -40,4 +41,7 @@ public interface SuperviseurDossierService {
 
     @Transactional(readOnly = true)
     byte[] exporterDemandesCsv();
+
+    @Transactional(readOnly = true)
+    List<AgentChargeDTO> getChargeAgents();
 }

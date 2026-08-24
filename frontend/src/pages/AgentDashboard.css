@@ -1026,4 +1026,645 @@
   .form-group select {
     font-size: 12px;
   }
-}
+}/* ============================================================
+    MODALES ACTION : ANNOTER + STATUER
+    ============================================================ */
+
+ .action-modal {
+   width: 100%;
+   padding: 0;
+   overflow: hidden;
+ }
+
+ .annotation-modal {
+   max-width: 650px;
+ }
+
+ .decision-modal {
+   max-width: 720px;
+ }
+
+ /* ============================================================
+    HEADER
+    ============================================================ */
+
+ .action-modal-header {
+   display: flex;
+   align-items: center;
+   justify-content: space-between;
+   gap: 15px;
+   padding: 20px 22px;
+   background: #ffffff;
+   border-bottom: 1px solid #e5e7eb;
+ }
+
+ .action-modal-title {
+   display: flex;
+   align-items: center;
+   gap: 13px;
+ }
+
+ .action-modal-title h3 {
+   margin: 0 0 4px;
+   color: #111827;
+   font-size: 17px;
+   font-weight: 750;
+ }
+
+ .action-modal-title p {
+   margin: 0;
+   color: #6b7280;
+   font-size: 11px;
+ }
+
+ .action-modal-title p strong {
+   color: #374151;
+   font-family:
+     "SFMono-Regular",
+     Consolas,
+     monospace;
+ }
+
+ .action-modal-icon {
+   width: 43px;
+   height: 43px;
+   min-width: 43px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 11px;
+ }
+
+ .annotation-icon {
+   background: #f3e8ff;
+   color: #7c3aed;
+ }
+
+ .decision-icon {
+   background: #dcfce7;
+   color: #059669;
+ }
+
+ .action-modal-close {
+   width: 34px;
+   height: 34px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border: 0;
+   border-radius: 8px;
+   background: transparent;
+   color: #94a3b8;
+   cursor: pointer;
+   transition: all 0.2s ease;
+ }
+
+ .action-modal-close:hover {
+   background: #f1f5f9;
+   color: #374151;
+ }
+
+ .action-modal-close:disabled {
+   opacity: 0.5;
+   cursor: not-allowed;
+ }
+
+ /* ============================================================
+    BODY
+    ============================================================ */
+
+ .action-modal-body {
+   padding: 21px 22px 22px;
+   background: #ffffff;
+ }
+
+ /* ============================================================
+    INFO BOX
+    ============================================================ */
+
+ .action-info-box {
+   display: flex;
+   align-items: flex-start;
+   gap: 11px;
+   padding: 13px 14px;
+   margin-bottom: 20px;
+   border: 1px solid;
+   border-radius: 9px;
+ }
+
+ .action-info-box svg {
+   flex-shrink: 0;
+   margin-top: 1px;
+ }
+
+ .action-info-box div {
+   display: flex;
+   flex-direction: column;
+   gap: 3px;
+ }
+
+ .action-info-box strong {
+   font-size: 11px;
+   font-weight: 750;
+ }
+
+ .action-info-box span {
+   font-size: 10px;
+   line-height: 1.5;
+ }
+
+ .annotation-info {
+   background: #faf5ff;
+   border-color: #e9d5ff;
+   color: #6b21a8;
+ }
+
+ .annotation-info span {
+   color: #7e22ce;
+ }
+
+ .decision-info {
+   background: #f0fdf4;
+   border-color: #bbf7d0;
+   color: #166534;
+ }
+
+ .decision-info span {
+   color: #15803d;
+ }
+
+ /* ============================================================
+    FORM
+    ============================================================ */
+
+ .modern-form-group {
+   margin-bottom: 18px;
+ }
+
+ .modern-form-group > label {
+   display: block;
+   margin-bottom: 7px;
+   color: #374151;
+   font-size: 11px;
+   font-weight: 750;
+ }
+
+ .required-star {
+   margin-left: 3px;
+   color: #dc2626;
+ }
+
+ .modern-form-group small {
+   display: block;
+   margin-top: 5px;
+   color: #9ca3af;
+   font-size: 10px;
+ }
+
+ /* ============================================================
+    INPUT
+    ============================================================ */
+
+ .modern-input {
+   width: 100%;
+   height: 42px;
+   padding: 0 12px;
+   border: 1px solid #d1d5db;
+   border-radius: 8px;
+   outline: none;
+   background: #ffffff;
+   color: #111827;
+   font-family: inherit;
+   font-size: 12px;
+   transition:
+     border-color 0.2s ease,
+     box-shadow 0.2s ease;
+ }
+
+ .modern-input:hover {
+   border-color: #c4cbd5;
+ }
+
+ .modern-input:focus {
+   border-color: #3b82f6;
+   box-shadow:
+     0 0 0 3px rgba(59, 130, 246, 0.1);
+ }
+
+ .modern-input:disabled {
+   background: #f8fafc;
+   color: #64748b;
+ }
+
+ /* ============================================================
+    INPUT AVEC ICONE
+    ============================================================ */
+
+ .input-with-icon {
+   position: relative;
+   display: flex;
+   align-items: center;
+ }
+
+ .input-with-icon > svg {
+   position: absolute;
+   left: 12px;
+   color: #94a3b8;
+   pointer-events: none;
+ }
+
+ .input-with-icon .modern-input {
+   padding-left: 36px;
+ }
+
+ /* ============================================================
+    TEXTAREA
+    ============================================================ */
+
+ .modern-textarea {
+   display: block;
+   width: 100%;
+   min-height: 120px;
+   padding: 12px 13px;
+   border: 1px solid #d1d5db;
+   border-radius: 9px;
+   outline: none;
+   background: #ffffff;
+   color: #111827;
+   font-family: inherit;
+   font-size: 12px;
+   line-height: 1.6;
+   resize: vertical;
+   transition:
+     border-color 0.2s ease,
+     box-shadow 0.2s ease;
+ }
+
+ .modern-textarea:hover {
+   border-color: #c4cbd5;
+ }
+
+ .modern-textarea:focus {
+   border-color: #3b82f6;
+   box-shadow:
+     0 0 0 3px rgba(59, 130, 246, 0.1);
+ }
+
+ .modern-textarea::placeholder {
+   color: #9ca3af;
+ }
+
+ .modern-textarea:disabled {
+   background: #f8fafc;
+   cursor: not-allowed;
+ }
+
+ /* ============================================================
+    COMPTEUR TEXTAREA
+    ============================================================ */
+
+ .textarea-footer {
+   display: flex;
+   justify-content: space-between;
+   gap: 10px;
+   margin-top: 6px;
+   color: #9ca3af;
+   font-size: 9px;
+ }
+
+ .textarea-footer span:first-child {
+   font-weight: 600;
+ }
+
+ /* ============================================================
+    DEUX COLONNES
+    ============================================================ */
+
+ .form-row {
+   display: grid;
+   grid-template-columns: 1fr 1fr;
+   gap: 14px;
+ }
+
+ /* ============================================================
+    OPTIONS DECISION
+    ============================================================ */
+
+ .decision-options {
+   display: flex;
+   flex-direction: column;
+   gap: 8px;
+ }
+
+ .decision-option {
+   position: relative;
+   width: 100%;
+   min-height: 64px;
+   display: flex;
+   align-items: center;
+   gap: 12px;
+   padding: 11px 13px;
+   border: 1px solid #e5e7eb;
+   border-radius: 9px;
+   background: #ffffff;
+   text-align: left;
+   cursor: pointer;
+   transition:
+     border-color 0.18s ease,
+     background 0.18s ease,
+     box-shadow 0.18s ease,
+     transform 0.18s ease;
+ }
+
+ .decision-option:hover {
+   border-color: #cbd5e1;
+   background: #f8fafc;
+   transform: translateY(-1px);
+ }
+
+ .decision-option:disabled {
+   opacity: 0.55;
+   cursor: not-allowed;
+   transform: none;
+ }
+
+ /* ============================================================
+    ICONES
+    ============================================================ */
+
+ .decision-option-icon {
+   width: 37px;
+   height: 37px;
+   min-width: 37px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border-radius: 9px;
+ }
+
+ .decision-approved
+   .decision-option-icon {
+   background: #dcfce7;
+   color: #16a34a;
+ }
+
+ .decision-rejected
+   .decision-option-icon {
+   background: #fee2e2;
+   color: #dc2626;
+ }
+
+ .decision-complement
+   .decision-option-icon {
+   background: #fef3c7;
+   color: #d97706;
+ }
+
+ /* ============================================================
+    TEXTE OPTIONS
+    ============================================================ */
+
+ .decision-option-content {
+   display: flex;
+   flex: 1;
+   flex-direction: column;
+   gap: 3px;
+ }
+
+ .decision-option-content strong {
+   color: #1f2937;
+   font-size: 12px;
+   font-weight: 750;
+ }
+
+ .decision-option-content span {
+   color: #64748b;
+   font-size: 10px;
+   line-height: 1.4;
+ }
+
+ /* ============================================================
+    RADIO
+    ============================================================ */
+
+ .decision-radio {
+   width: 18px;
+   height: 18px;
+   min-width: 18px;
+   display: flex;
+   align-items: center;
+   justify-content: center;
+   border: 2px solid #cbd5e1;
+   border-radius: 50%;
+ }
+
+ .decision-radio span {
+   width: 8px;
+   height: 8px;
+   display: block;
+   border-radius: 50%;
+ }
+
+ /* ============================================================
+    SELECTED APPROUVEE
+    ============================================================ */
+
+ .decision-approved.selected {
+   border-color: #86efac;
+   background: #f0fdf4;
+   box-shadow:
+     0 0 0 2px rgba(34, 197, 94, 0.08);
+ }
+
+ .decision-approved.selected
+   .decision-radio {
+   border-color: #16a34a;
+ }
+
+ .decision-approved.selected
+   .decision-radio span {
+   background: #16a34a;
+ }
+
+ /* ============================================================
+    SELECTED REFUSEE
+    ============================================================ */
+
+ .decision-rejected.selected {
+   border-color: #fca5a5;
+   background: #fef2f2;
+   box-shadow:
+     0 0 0 2px rgba(239, 68, 68, 0.08);
+ }
+
+ .decision-rejected.selected
+   .decision-radio {
+   border-color: #dc2626;
+ }
+
+ .decision-rejected.selected
+   .decision-radio span {
+   background: #dc2626;
+ }
+
+ /* ============================================================
+    SELECTED COMPLEMENT
+    ============================================================ */
+
+ .decision-complement.selected {
+   border-color: #fcd34d;
+   background: #fffbeb;
+   box-shadow:
+     0 0 0 2px rgba(245, 158, 11, 0.08);
+ }
+
+ .decision-complement.selected
+   .decision-radio {
+   border-color: #d97706;
+ }
+
+ .decision-complement.selected
+   .decision-radio span {
+   background: #d97706;
+ }
+
+ /* ============================================================
+    FOOTER
+    ============================================================ */
+
+ .action-modal-footer {
+   display: flex;
+   justify-content: flex-end;
+   align-items: center;
+   gap: 9px;
+   margin-top: 22px;
+   padding-top: 16px;
+   border-top: 1px solid #e5e7eb;
+ }
+
+ .modal-btn {
+   min-height: 39px;
+   display: inline-flex;
+   align-items: center;
+   justify-content: center;
+   gap: 7px;
+   padding: 8px 15px;
+   border-radius: 8px;
+   font-size: 11px;
+   font-weight: 700;
+   cursor: pointer;
+   transition:
+     background 0.18s ease,
+     border-color 0.18s ease,
+     box-shadow 0.18s ease,
+     transform 0.18s ease;
+ }
+
+ .modal-btn:disabled {
+   opacity: 0.55;
+   cursor: not-allowed;
+   transform: none;
+ }
+
+ .modal-btn-secondary {
+   border: 1px solid #d1d5db;
+   background: #ffffff;
+   color: #4b5563;
+ }
+
+ .modal-btn-secondary:hover:not(:disabled) {
+   background: #f8fafc;
+   border-color: #cbd5e1;
+ }
+
+ .annotation-submit {
+   border: 1px solid #7c3aed;
+   background: #7c3aed;
+   color: #ffffff;
+   box-shadow:
+     0 2px 5px rgba(124, 58, 237, 0.18);
+ }
+
+ .annotation-submit:hover:not(:disabled) {
+   background: #6d28d9;
+   border-color: #6d28d9;
+   box-shadow:
+     0 4px 9px rgba(124, 58, 237, 0.22);
+   transform: translateY(-1px);
+ }
+
+ .decision-submit {
+   border: 1px solid #059669;
+   background: #059669;
+   color: #ffffff;
+   box-shadow:
+     0 2px 5px rgba(5, 150, 105, 0.18);
+ }
+
+ .decision-submit:hover:not(:disabled) {
+   background: #047857;
+   border-color: #047857;
+   box-shadow:
+     0 4px 9px rgba(5, 150, 105, 0.22);
+   transform: translateY(-1px);
+ }
+
+ /* ============================================================
+    MOBILE
+    ============================================================ */
+
+ @media (max-width: 700px) {
+   .annotation-modal,
+   .decision-modal {
+     max-width: 100%;
+   }
+
+   .action-modal-header {
+     padding: 16px;
+   }
+
+   .action-modal-body {
+     padding: 17px 16px;
+   }
+
+   .action-modal-title h3 {
+     font-size: 15px;
+   }
+
+   .action-modal-icon {
+     width: 38px;
+     height: 38px;
+     min-width: 38px;
+   }
+
+   .form-row {
+     grid-template-columns: 1fr;
+     gap: 0;
+   }
+
+   .action-modal-footer {
+     flex-direction: column-reverse;
+     align-items: stretch;
+   }
+
+   .modal-btn {
+     width: 100%;
+   }
+
+   .textarea-footer {
+     flex-direction: column;
+     gap: 2px;
+   }
+
+   .decision-option {
+     padding: 10px;
+   }
+
+   .decision-option-content strong {
+     font-size: 11px;
+   }
+
+   .decision-option-content span {
+     font-size: 9px;
+   }
+ }

@@ -263,7 +263,7 @@ const DemandeOperateur = () => {
 
   useEffect(() => {
     const token = sessionStorage.getItem('accessToken');
-  
+
   if (!token) {
     window.location.replace('/login');
     return;
@@ -519,37 +519,59 @@ const DemandeOperateur = () => {
   };
 
   // ============================================================
+  // ETATS AUTORISANT LA MODIFICATION
+  // ============================================================
+
+  const peutModifierDemande = (etat) => {
+    const etatNormalise = String(etat || '')
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, '_');
+
+    return ['NOUVEAU', 'SOUMISE', 'SOUMISE_MCE', 'REJETEE', 'COMPLEMENT_DEMANDE'].includes(etatNormalise);
+  };
+
+  // ============================================================
   // EDITION
   // ============================================================
 
-  const handleEditDemande = (item) => {
+  const handleEditDemande = async (item) => {
+    if (!peutModifierDemande(item?.etat)) {
+      setMessage({ type: 'error', text: `La demande ${item?.numeroDfd || ''} ne peut pas être modifiée dans l'état « ${item?.etat || '-'} ».` });
+      return;
+    }
 
-    setEditingNumeroDfd(item.numeroDfd);
+    try {
+      setActionLoading(true);
+      const response = await demandeService.getDemandeDetail(item.numeroDfd);
+      const detail = response?.data || item;
 
-    setFormData({
-      categorie: item.categorie || '',
-      bureauDouanier:
-        item.bureauDouanier || '',
-      expediteur:
-        item.expediteur || '',
-      adresseExpediteur:
-        item.adresseExpediteur || '',
-      devise:
-        item.devise || 'MAD',
-      numeroTitreDeChange:
-        item.numeroTitreDeChange || '',
-      marchandises:
-        item.marchandises || [],
-      documents:
-        item.documents || []
-    });
-
-    setShowForm(true);
-
-    window.scrollTo({
-      top: 0,
-      behavior: 'smooth'
-    });
+      setSelectedDemande(detail);
+      setEditingNumeroDfd(detail.numeroDfd);
+      setFormData({
+        categorie: detail.categorie || '',
+        bureauDouanier: detail.bureauDouanier || '',
+        expediteur: detail.expediteur || '',
+        adresseExpediteur: detail.adresseExpediteur || '',
+        devise: detail.devise || 'MAD',
+        numeroTitreDeChange: detail.numeroTitreDeChange || '',
+        marchandises: Array.isArray(detail.marchandises) ? detail.marchandises : [],
+        documents: Array.isArray(detail.documents) ? detail.documents : []
+      });
+      setShowForm(true);
+      setMessage({
+        type: 'success',
+        text: detail.etat === 'SOUMISE' || detail.etat === 'SOUMISE_MCE'
+          ? 'La demande soumise est maintenant ouverte en modification. Après enregistrement, elle repassera à l’état NOUVEAU et devra être soumise à nouveau.'
+          : 'La demande est ouverte en modification.'
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } catch (err) {
+      console.error('Erreur lors du chargement de la demande pour modification :', err);
+      setMessage({ type: 'error', text: err.response?.data?.message || 'Impossible de charger la demande pour modification.' });
+    } finally {
+      setActionLoading(false);
+    }
   };
 
   // ============================================================
@@ -1030,49 +1052,18 @@ const DemandeOperateur = () => {
                 Catégorie
               </label>
 
-              <select
-                value={
-                  searchParams.categorie
-                }
+              <input
+                type="text"
+                placeholder="Rechercher par catégorie..."
+                value={searchParams.categorie}
                 onChange={(e) =>
                   setSearchParams({
                     ...searchParams,
-                    categorie:
-                      e.target.value
+                    categorie: e.target.value
                   })
                 }
-                style={styles.select}
-              >
-
-                <option value="">
-                  Toutes les catégories
-                </option>
-
-                <option value="CONTIGENT">
-                  CONTIGENT
-                </option>
-
-                <option value="Maroc-Sénégal">
-                  Maroc-Sénégal
-                </option>
-
-                <option value="Maroc-Algérie">
-                  Maroc-Algérie
-                </option>
-
-                <option value="MAROC-LIGUE ARABE">
-                  MAROC-LIGUE ARABE
-                </option>
-
-                <option value="MAROC-IRAQUE">
-                  MAROC-IRAQUE
-                </option>
-
-                <option value="Industrielle">
-                  Industrielle
-                </option>
-
-              </select>
+                style={styles.input}
+              />
 
             </div>
 
@@ -1345,19 +1336,27 @@ const DemandeOperateur = () => {
                 Devise
               </label>
 
-              <input
-                type="text"
-                placeholder="MAD, EUR, USD..."
+              <select
                 value={formData.devise}
                 onChange={(e) =>
                   setFormData({
                     ...formData,
-                    devise:
-                      e.target.value
+                    devise: e.target.value
                   })
                 }
-                style={styles.input}
-              />
+                style={styles.select}
+              >
+                <option value="MAD">MAD - Dirham marocain</option>
+                <option value="EUR">EUR - Euro</option>
+                <option value="USD">USD - Dollar américain</option>
+                <option value="GBP">GBP - Livre sterling</option>
+                <option value="CHF">CHF - Franc suisse</option>
+                <option value="JPY">JPY - Yen japonais</option>
+                <option value="CNY">CNY - Yuan chinois</option>
+                <option value="AED">AED - Dirham des Émirats arabes unis</option>
+                <option value="SAR">SAR - Riyal saoudien</option>
+                <option value="CAD">CAD - Dollar canadien</option>
+              </select>
 
             </div>
 
@@ -2042,14 +2041,22 @@ const DemandeOperateur = () => {
 
                       </button>
 
-                      {['NOUVEAU', 'REJETEE', 'COMPLEMENT_DEMANDE'].includes(item.etat) && (
+                      {peutModifierDemande(item.etat) && (
 
                         <>
 
                           {/* EDIT */}
 
                           <button
-                            title={item.etat === 'REJETEE' ? 'Modifier la demande rejetée' : item.etat === 'COMPLEMENT_DEMANDE' ? 'Modifier la demande pour complément' : 'Modifier le brouillon'}
+                            title={
+                              item.etat === 'SOUMISE' || item.etat === 'SOUMISE_MCE'
+                                ? 'Modifier la demande soumise'
+                                : item.etat === 'REJETEE'
+                                  ? 'Modifier la demande rejetée'
+                                  : item.etat === 'COMPLEMENT_DEMANDE'
+                                    ? 'Modifier la demande pour complément'
+                                    : 'Modifier le brouillon'
+                            }
                             style={{
                               ...styles.actionBtn,
                               color: '#D97706'
@@ -2490,6 +2497,9 @@ const formatEtat = (etat) => {
     case 'NOUVEAU':
       return 'Nouveau';
 
+    case 'SOUMISE':
+      return 'Soumise';
+
     case 'SOUMISE_MCE':
       return 'Soumise pour visa MCE';
 
@@ -2535,6 +2545,7 @@ const getBadgeStyle = (etat) => {
         borderColor: '#FDE68A'
       };
 
+    case 'SOUMISE':
     case 'SOUMISE_MCE':
 
       return {
