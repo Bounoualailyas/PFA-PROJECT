@@ -613,6 +613,7 @@ public class SuperviseurDossierServiceImpl
 // CHARGE DES AGENTS
 // =========================================================
 
+
     @Override
     @Transactional(readOnly = true)
     public List<AgentChargeDTO> getChargeAgents() {
@@ -620,19 +621,37 @@ public class SuperviseurDossierServiceImpl
         List<DemandeFranchise> demandes =
                 demandeRepository.findAll();
 
-        System.out.println("========== CHARGE AGENTS ==========");
-        System.out.println("Nombre total de dossiers : " + demandes.size());
+        System.out.println(
+                "========== CHARGE AGENTS =========="
+        );
 
-        // Tous les dossiers ayant un agent affecté
-        Map<String, List<DemandeFranchise>> demandesParAgent =
+        System.out.println(
+                "Nombre total de dossiers : "
+                        + demandes.size()
+        );
+
+        // =====================================================
+        // DOSSIERS REGROUPES PAR AGENT
+        // =====================================================
+
+        Map<String, List<DemandeFranchise>>
+                demandesParAgent =
+
                 demandes.stream()
+
                         .filter(d ->
                                 d.getAgentEmail() != null
-                                        && !d.getAgentEmail().trim().isEmpty()
+                                        && !d.getAgentEmail()
+                                        .trim()
+                                        .isEmpty()
                         )
+
                         .collect(
                                 Collectors.groupingBy(
-                                        d -> d.getAgentEmail().trim().toLowerCase()
+                                        d ->
+                                                d.getAgentEmail()
+                                                        .trim()
+                                                        .toLowerCase()
                                 )
                         );
 
@@ -641,7 +660,10 @@ public class SuperviseurDossierServiceImpl
                         + demandesParAgent.size()
         );
 
-        // Nombre maximum de dossiers affectés à un agent
+        // =====================================================
+        // MAXIMUM DE DOSSIERS
+        // =====================================================
+
         long maxDossiers =
                 demandesParAgent.values()
                         .stream()
@@ -649,9 +671,15 @@ public class SuperviseurDossierServiceImpl
                         .max()
                         .orElse(0);
 
+        // =====================================================
+        // CALCUL POUR CHAQUE AGENT
+        // =====================================================
+
         List<AgentChargeDTO> resultat =
+
                 demandesParAgent.entrySet()
                         .stream()
+
                         .map(entry -> {
 
                             String agentEmail =
@@ -660,22 +688,16 @@ public class SuperviseurDossierServiceImpl
                             List<DemandeFranchise> dossiers =
                                     entry.getValue();
 
-                            // -----------------------------------------
+                            // =================================
                             // TOTAL
-                            // -----------------------------------------
+                            // =================================
 
                             long total =
                                     dossiers.size();
 
-                            // -----------------------------------------
+                            // =================================
                             // EN COURS
-                            // -----------------------------------------
-                            // Un dossier affecté à un agent et qui
-                            // n'est pas encore terminé.
-                            //
-                            // Avec ton enum actuel, AFFECTEE_AGENT
-                            // représente l'état de traitement agent.
-                            // -----------------------------------------
+                            // =================================
 
                             long enCours =
                                     dossiers.stream()
@@ -685,62 +707,103 @@ public class SuperviseurDossierServiceImpl
                                             )
                                             .count();
 
-                            // -----------------------------------------
+                            // =================================
                             // VALIDES
-                            // -----------------------------------------
+                            // =================================
 
                             long valides =
                                     dossiers.stream()
                                             .filter(d ->
                                                     d.getEtat()
                                                             == EtatDemande.VALIDEE
-                                                            || d.getEtat()
-                                                            == EtatDemande.APPROUVEE
+
+                                                            ||
+
+                                                            d.getEtat()
+                                                                    == EtatDemande.APPROUVEE
                                             )
                                             .count();
 
-                            // -----------------------------------------
-                            // REFUSES
-                            // -----------------------------------------
-                            // On prend REFUSEE ET REJETEE.
-                            // C'est important car selon le workflow,
-                            // un dossier refusé peut avoir l'un ou l'autre.
-                            // -----------------------------------------
+                            // =================================
+                            // REFUSES / REJETES
+                            // =================================
 
                             long refuses =
                                     dossiers.stream()
                                             .filter(d ->
                                                     d.getEtat()
                                                             == EtatDemande.REFUSEE
-                                                            || d.getEtat()
-                                                            == EtatDemande.REJETEE
+
+                                                            ||
+
+                                                            d.getEtat()
+                                                                    == EtatDemande.REJETEE
                                             )
                                             .count();
 
-                            // -----------------------------------------
+                            // =================================
+                            // COMPLEMENT DEMANDE
+                            // =================================
+
+                            long complementDemande =
+                                    dossiers.stream()
+                                            .filter(d ->
+                                                    d.getEtat()
+                                                            == EtatDemande.COMPLEMENT_DEMANDE
+                                            )
+                                            .count();
+
+                            // =================================
                             // POURCENTAGE DE CHARGE
-                            // -----------------------------------------
+                            // =================================
 
                             double pourcentageCharge =
                                     maxDossiers > 0
-                                            ? ((double) total
-                                            / (double) maxDossiers) * 100.0
+
+                                            ? (
+                                            (double) total
+                                                    / (double) maxDossiers
+                                    ) * 100.0
+
                                             : 0.0;
 
                             pourcentageCharge =
                                     Math.round(
-                                            pourcentageCharge * 100.0
+                                            pourcentageCharge
+                                                    * 100.0
                                     ) / 100.0;
 
+                            // =================================
+                            // LOG
+                            // =================================
+
                             System.out.println(
-                                    "Agent : " + agentEmail
-                                            + " | Total : " + total
-                                            + " | En cours : " + enCours
-                                            + " | Valides : " + valides
-                                            + " | Refuses : " + refuses
+                                    "Agent : "
+                                            + agentEmail
+
+                                            + " | Total : "
+                                            + total
+
+                                            + " | En cours : "
+                                            + enCours
+
+                                            + " | Valides : "
+                                            + valides
+
+                                            + " | Refuses : "
+                                            + refuses
+
+                                            + " | Complément demandé : "
+                                            + complementDemande
+
                                             + " | Charge : "
-                                            + pourcentageCharge + "%"
+                                            + pourcentageCharge
+                                            + "%"
                             );
+
+                            // =================================
+                            // DTO
+                            // =================================
 
                             return new AgentChargeDTO(
                                     agentEmail,
@@ -748,9 +811,15 @@ public class SuperviseurDossierServiceImpl
                                     enCours,
                                     valides,
                                     refuses,
+                                    complementDemande,
                                     pourcentageCharge
                             );
                         })
+
+                        // =====================================
+                        // TRI
+                        // =====================================
+
                         .sorted(
                                 (a, b) ->
                                         Long.compare(
@@ -758,9 +827,12 @@ public class SuperviseurDossierServiceImpl
                                                 a.getTotalDossiers()
                                         )
                         )
+
                         .toList();
 
-        System.out.println("===================================");
+        System.out.println(
+                "==================================="
+        );
 
         return resultat;
     }

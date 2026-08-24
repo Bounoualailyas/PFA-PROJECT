@@ -1,6 +1,7 @@
 import React, {
   useEffect,
-  useState
+  useMemo,
+  useState,
 } from "react";
 
 import {
@@ -17,6 +18,8 @@ import {
   Users,
   CheckCircle,
   Activity,
+  Eye,
+  X,
 } from "lucide-react";
 
 import superviseurService from "../services/superviseurService";
@@ -41,16 +44,21 @@ const SuperviseurDashboard = () => {
   const [agents, setAgents] = useState([]);
   const [stats, setStats] = useState(null);
   const [chargeAgents, setChargeAgents] = useState([]);
+  const [statsDemandes, setStatsDemandes] = useState([]);
 
 
   // =========================================================
-  // ETATS
+  // LOADING / ERREUR
   // =========================================================
 
   const [loading, setLoading] = useState(true);
   const [loadingStats, setLoadingStats] = useState(false);
   const [loadingCharge, setLoadingCharge] = useState(false);
+  const [loadingStatsDemandes, setLoadingStatsDemandes] =
+    useState(false);
+
   const [exporting, setExporting] = useState(false);
+
   const [error, setError] = useState("");
 
 
@@ -61,6 +69,17 @@ const SuperviseurDashboard = () => {
   const [searchTerm, setSearchTerm] = useState("");
 
   const [selectedAgentFilter, setSelectedAgentFilter] =
+    useState("");
+
+
+  // =========================================================
+  // FILTRE STATISTIQUES
+  // =========================================================
+
+  const [statsFilter, setStatsFilter] =
+    useState("TOTAL");
+
+  const [statsSearch, setStatsSearch] =
     useState("");
 
 
@@ -104,7 +123,18 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // AUTH + CHARGEMENT
+  // MODALE DETAIL
+  // =========================================================
+
+  const [showDetailModal, setShowDetailModal] =
+    useState(false);
+
+  const [detailDossier, setDetailDossier] =
+    useState(null);
+
+
+  // =========================================================
+  // INITIALISATION
   // =========================================================
 
   useEffect(() => {
@@ -114,33 +144,23 @@ const SuperviseurDashboard = () => {
       sessionStorage.getItem("token");
 
     if (!token) {
-
-      window.location.replace(
-        "/login-superviseur"
-      );
-
+      window.location.replace("/login-superviseur");
       return;
     }
 
     if (activeTab === "stats") {
-
       chargerStatistiques();
-
     } else if (activeTab === "charge") {
-
       chargerChargeAgents();
-
     } else {
-
       chargerDonnees();
-
     }
 
   }, [activeTab]);
 
 
   // =========================================================
-  // CHARGER DEMANDES
+  // CHARGER DOSSIERS
   // =========================================================
 
   const chargerDonnees = async () => {
@@ -204,18 +224,69 @@ const SuperviseurDashboard = () => {
     try {
 
       setLoadingStats(true);
+      setLoadingStatsDemandes(true);
       setError("");
 
-      const data =
-        await superviseurService.getStats();
+      const [
+        statsData,
+        attenteData,
+        affecteesData,
+      ] = await Promise.all([
 
-      console.log(
-        "✅ Statistiques backend :",
-        data
-      );
+        superviseurService.getStats(),
+
+        superviseurService.getDemandesEnAttente(),
+
+        superviseurService.getDemandesAffectees(),
+
+      ]);
 
       setStats(
-        data || null
+        statsData || null
+      );
+
+      const attente =
+        Array.isArray(attenteData)
+          ? attenteData
+          : [];
+
+      const affectees =
+        Array.isArray(affecteesData)
+          ? affecteesData
+          : [];
+
+      const toutesDemandes = [
+        ...attente,
+        ...affectees,
+      ];
+
+      const demandesUniques =
+        toutesDemandes.filter(
+          (dossier, index, array) => {
+
+            const numero =
+              dossier.numeroDemande ||
+              dossier.numeroDfd ||
+              dossier.id ||
+              `index-${index}`;
+
+            return (
+              index ===
+              array.findIndex(
+                (d) =>
+                  (
+                    d.numeroDemande ||
+                    d.numeroDfd ||
+                    d.id
+                  ) === numero
+              )
+            );
+
+          }
+        );
+
+      setStatsDemandes(
+        demandesUniques
       );
 
     } catch (err) {
@@ -229,9 +300,12 @@ const SuperviseurDashboard = () => {
         "Impossible de charger les statistiques."
       );
 
+      setStatsDemandes([]);
+
     } finally {
 
       setLoadingStats(false);
+      setLoadingStatsDemandes(false);
 
     }
 
@@ -239,7 +313,7 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // CHARGER CHARGE DES AGENTS
+  // CHARGER CHARGE AGENTS
   // =========================================================
 
   const chargerChargeAgents = async () => {
@@ -249,37 +323,35 @@ const SuperviseurDashboard = () => {
       setLoadingCharge(true);
       setError("");
 
-      console.log(
-        "➡️ Chargement de la charge des agents..."
-      );
-
       const data =
         await superviseurService.getChargeAgents();
 
       console.log(
-        "✅ Charge agents reçue du backend :",
-        data
+        "======================================"
       );
 
-      if (Array.isArray(data)) {
+      console.log(
+        "CHARGE AGENTS RECUE DU BACKEND :"
+      );
 
-        setChargeAgents(data);
+      console.log(
+        JSON.stringify(data, null, 2)
+      );
 
-      } else {
+      console.log(
+        "======================================"
+      );
 
-        console.warn(
-          "⚠️ Le backend n'a pas retourné un tableau :",
-          data
-        );
-
-        setChargeAgents([]);
-
-      }
+      setChargeAgents(
+        Array.isArray(data)
+          ? data
+          : []
+      );
 
     } catch (err) {
 
       console.error(
-        "❌ Erreur charge agents :",
+        "Erreur charge agents :",
         err
       );
 
@@ -294,6 +366,163 @@ const SuperviseurDashboard = () => {
       setLoadingCharge(false);
 
     }
+
+  };
+
+
+  // =========================================================
+  // NORMALISATION CHARGE AGENT
+  // =========================================================
+  //
+  // Cette fonction permet de gérer plusieurs noms
+  // possibles envoyés par le backend.
+  //
+  // Exemple :
+  //
+  // dossiersEnCours
+  // enCours
+  // nombreEnCours
+  //
+  // seront tous reconnus.
+  //
+  // =========================================================
+
+  const normaliserChargeAgent = (agent) => {
+
+    const total =
+      Number(
+        agent.totalDossiers ??
+        agent.total ??
+        agent.nombreDossiers ??
+        agent.totalDemandes ??
+        0
+      );
+
+
+    const enCours =
+      Number(
+        agent.dossiersEnCours ??
+        agent.enCours ??
+        agent.nombreEnCours ??
+        agent.dossiersEnCoursCount ??
+        agent.dossiersEnCoursNombre ??
+        agent.totalEnCours ??
+        0
+      );
+
+
+    const complement =
+      Number(
+        agent.dossiersComplement ??
+        agent.dossiersComplementDemande ??
+        agent.complementDemande ??
+        agent.complementsDemandes ??
+        agent.nombreComplement ??
+        agent.nombreComplements ??
+        agent.totalComplement ??
+        0
+      );
+
+
+    const valides =
+      Number(
+        agent.dossiersValides ??
+        agent.dossiersValidees ??
+        agent.valides ??
+        agent.validees ??
+        agent.nombreValides ??
+        agent.nombreValidees ??
+        agent.totalValides ??
+        0
+      );
+
+
+    const refuses =
+      Number(
+        agent.dossiersRefuses ??
+        agent.dossiersRefusees ??
+        agent.refuses ??
+        agent.refusees ??
+        agent.nombreRefuses ??
+        agent.nombreRefusees ??
+        agent.totalRefuses ??
+        0
+      );
+
+
+    const email =
+      agent.agentEmail ||
+      agent.email ||
+      agent.username ||
+      agent.userEmail ||
+      "";
+
+
+    const nom =
+      agent.nom ||
+      agent.lastName ||
+      agent.nomAgent ||
+      "";
+
+
+    const prenom =
+      agent.prenom ||
+      agent.firstName ||
+      agent.prenomAgent ||
+      "";
+
+
+    /*
+     * Charge :
+     *
+     * Si l'agent possède au moins un dossier,
+     * sa charge est considérée comme 100%.
+     *
+     * Si aucun dossier :
+     * 0%.
+     *
+     * Le backend peut aussi envoyer directement
+     * une valeur de charge.
+     */
+
+    const chargeBackend =
+      agent.charge ??
+      agent.chargePourcentage ??
+      agent.pourcentageCharge;
+
+
+    const charge =
+      chargeBackend !== undefined &&
+      chargeBackend !== null
+        ? Number(chargeBackend)
+        : total > 0
+          ? 100
+          : 0;
+
+
+    return {
+
+      ...agent,
+
+      email,
+
+      nom,
+
+      prenom,
+
+      total,
+
+      enCours,
+
+      complement,
+
+      valides,
+
+      refuses,
+
+      charge,
+
+    };
 
   };
 
@@ -318,7 +547,7 @@ const SuperviseurDashboard = () => {
       );
 
       alert(
-        "Erreur lors de l'exportation du fichier CSV."
+        "Erreur lors de l'exportation du CSV."
       );
 
     } finally {
@@ -354,7 +583,29 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // MODALE AFFECTATION
+  // DETAIL
+  // =========================================================
+
+  const handleOpenDetail = (dossier) => {
+
+    setDetailDossier(dossier);
+
+    setShowDetailModal(true);
+
+  };
+
+
+  const handleCloseDetail = () => {
+
+    setShowDetailModal(false);
+
+    setDetailDossier(null);
+
+  };
+
+
+  // =========================================================
+  // OUVRIR AFFECTATION
   // =========================================================
 
   const handleOpenAssignModal = (dossier) => {
@@ -362,8 +613,8 @@ const SuperviseurDashboard = () => {
     setSelectedDossier(dossier);
 
     setSelectedAgentEmail(
-      dossier.agentId ||
       dossier.agentEmail ||
+      dossier.agentId ||
       ""
     );
 
@@ -373,7 +624,7 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // AFFECTER
+  // AFFECTER / REAFFECTER
   // =========================================================
 
   const handleAssignSubmit = async (e) => {
@@ -381,7 +632,13 @@ const SuperviseurDashboard = () => {
     e.preventDefault();
 
     if (!selectedAgentEmail) {
+
+      alert(
+        "Veuillez sélectionner un agent."
+      );
+
       return;
+
     }
 
     const numeroDfd =
@@ -447,7 +704,7 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // MODALE REJET
+  // OUVRIR REJET
   // =========================================================
 
   const handleOpenRejectModal = (dossier) => {
@@ -462,7 +719,7 @@ const SuperviseurDashboard = () => {
 
 
   // =========================================================
-  // REJET
+  // REJETER
   // =========================================================
 
   const handleRejectSubmit = async (e) => {
@@ -470,7 +727,13 @@ const SuperviseurDashboard = () => {
     e.preventDefault();
 
     if (!rejectReason.trim()) {
+
+      alert(
+        "Veuillez saisir le motif du rejet."
+      );
+
       return;
+
     }
 
     const numeroDfd =
@@ -528,42 +791,48 @@ const SuperviseurDashboard = () => {
   // FILTRE DOSSIERS
   // =========================================================
 
-  const dossiersFiltres =
-    dossiers.filter((d) => {
+  const dossiersFiltres = useMemo(() => {
 
-      const num = String(
-        d.numeroDemande ||
-        d.numeroDfd ||
-        ""
-      );
+    const recherche =
+      searchTerm
+        .toLowerCase()
+        .trim();
 
-      const nom = String(
-        d.demandeurNom ||
-        d.nomDemandeur ||
-        ""
-      );
+    return dossiers.filter((d) => {
 
-      const entreprise = String(
-        d.entreprise ||
-        d.raisonSociale ||
-        ""
-      );
+      const numero =
+        String(
+          d.numeroDemande ||
+          d.numeroDfd ||
+          ""
+        ).toLowerCase();
 
-      const agentEmail = String(
-        d.agentId ||
-        d.agentEmail ||
-        ""
-      );
+      const nom =
+        String(
+          d.demandeurNom ||
+          d.nomDemandeur ||
+          ""
+        ).toLowerCase();
 
-      const recherche =
-        searchTerm
-          .toLowerCase()
-          .trim();
+      const entreprise =
+        String(
+          d.entreprise ||
+          d.raisonSociale ||
+          ""
+        ).toLowerCase();
+
+      const agentEmail =
+        String(
+          d.agentEmail ||
+          d.agentId ||
+          ""
+        );
 
       const matchSearch =
-        num.toLowerCase().includes(recherche) ||
-        nom.toLowerCase().includes(recherche) ||
-        entreprise.toLowerCase().includes(recherche);
+        !recherche ||
+        numero.includes(recherche) ||
+        nom.includes(recherche) ||
+        entreprise.includes(recherche);
 
       const matchAgent =
         selectedAgentFilter
@@ -577,49 +846,276 @@ const SuperviseurDashboard = () => {
 
     });
 
+  }, [
+    dossiers,
+    searchTerm,
+    selectedAgentFilter,
+  ]);
+
 
   // =========================================================
-  // FILTRE CHARGE DES AGENTS
+  // FILTRE CHARGE AGENTS
   // =========================================================
+
+  const chargeAgentsNormalises = useMemo(() => {
+
+    return chargeAgents.map(
+      normaliserChargeAgent
+    );
+
+  }, [chargeAgents]);
+
 
   const chargeAgentsFiltres =
-    chargeAgents.filter((agent) => {
+    useMemo(() => {
 
       const recherche =
         searchAgentCharge
           .toLowerCase()
           .trim();
 
-      if (!recherche) {
-        return true;
-      }
+      return chargeAgentsNormalises.filter(
+        (agent) => {
 
-      const email =
-        String(
-          agent.agentEmail || ""
-        ).toLowerCase();
+          if (!recherche) {
+            return true;
+          }
 
-      const nom =
-        String(
-          agent.nom || ""
-        ).toLowerCase();
+          const email =
+            agent.email.toLowerCase();
 
-      const prenom =
-        String(
-          agent.prenom || ""
-        ).toLowerCase();
+          const nom =
+            agent.nom.toLowerCase();
 
-      const nomComplet =
-        `${nom} ${prenom}`.trim();
+          const prenom =
+            agent.prenom.toLowerCase();
 
-      return (
-        email.includes(recherche) ||
-        nom.includes(recherche) ||
-        prenom.includes(recherche) ||
-        nomComplet.includes(recherche)
+          const nomComplet =
+            `${nom} ${prenom}`.trim();
+
+          return (
+            email.includes(recherche) ||
+            nom.includes(recherche) ||
+            prenom.includes(recherche) ||
+            nomComplet.includes(recherche)
+          );
+
+        }
       );
 
-    });
+    }, [
+      chargeAgentsNormalises,
+      searchAgentCharge,
+    ]);
+
+
+  // =========================================================
+  // FILTRE STATISTIQUES
+  // =========================================================
+
+  const statsDemandesFiltrees =
+    useMemo(() => {
+
+      const recherche =
+        statsSearch
+          .toLowerCase()
+          .trim();
+
+      return statsDemandes.filter(
+        (dossier) => {
+
+          const etat =
+            String(
+              dossier.etat ||
+              ""
+            ).toUpperCase();
+
+          const numero =
+            String(
+              dossier.numeroDemande ||
+              dossier.numeroDfd ||
+              ""
+            ).toLowerCase();
+
+          const entreprise =
+            String(
+              dossier.entreprise ||
+              dossier.raisonSociale ||
+              ""
+            ).toLowerCase();
+
+          const nom =
+            String(
+              dossier.demandeurNom ||
+              dossier.nomDemandeur ||
+              ""
+            ).toLowerCase();
+
+          const matchSearch =
+            !recherche ||
+            numero.includes(recherche) ||
+            entreprise.includes(recherche) ||
+            nom.includes(recherche);
+
+          let matchEtat = true;
+
+          if (
+            statsFilter === "ATTENTE"
+          ) {
+
+            matchEtat =
+              etat === "SOUMISE_MCE" ||
+              etat === "EN_ATTENTE";
+
+          } else if (
+            statsFilter === "AFFECTE"
+          ) {
+
+            matchEtat =
+              etat === "AFFECTEE_AGENT" ||
+              etat === "EN_COURS" ||
+              etat === "COMPLEMENT_DEMANDE" ||
+              etat === "VALIDEE" ||
+              etat === "VALIDE" ||
+              etat === "APPROUVEE";
+
+          } else if (
+            statsFilter === "COMPLEMENT"
+          ) {
+
+            matchEtat =
+              etat ===
+              "COMPLEMENT_DEMANDE";
+
+          } else if (
+            statsFilter === "VALIDE"
+          ) {
+
+            matchEtat =
+              etat === "VALIDEE" ||
+              etat === "VALIDE" ||
+              etat === "APPROUVEE";
+
+          } else if (
+            statsFilter === "REFUSE"
+          ) {
+
+            matchEtat =
+              etat === "REFUSEE" ||
+              etat === "REJETEE";
+
+          }
+
+          return (
+            matchSearch &&
+            matchEtat
+          );
+
+        }
+      );
+
+    }, [
+      statsDemandes,
+      statsFilter,
+      statsSearch,
+    ]);
+
+
+  // =========================================================
+  // NOMBRE COMPLEMENT
+  // =========================================================
+
+  const nombreComplementDemandes =
+    useMemo(() => {
+
+      return statsDemandes.filter(
+        (dossier) =>
+          String(
+            dossier.etat ||
+            ""
+          ).toUpperCase() ===
+          "COMPLEMENT_DEMANDE"
+      ).length;
+
+    }, [
+      statsDemandes,
+    ]);
+
+
+  // =========================================================
+  // LABEL STATISTIQUE
+  // =========================================================
+
+  const getStatsFilterLabel = () => {
+
+    switch (statsFilter) {
+
+      case "ATTENTE":
+        return "Demandes en attente";
+
+      case "AFFECTE":
+        return "Demandes affectées";
+
+      case "COMPLEMENT":
+        return "Demandes avec complément demandé";
+
+      case "VALIDE":
+        return "Demandes validées";
+
+      case "REFUSE":
+        return "Demandes refusées";
+
+      default:
+        return "Toutes les demandes";
+
+    }
+
+  };
+
+
+  // =========================================================
+  // LABEL ETAT
+  // =========================================================
+
+  const getEtatLabel = (etat) => {
+
+    switch (
+      String(etat || "").toUpperCase()
+    ) {
+
+      case "COMPLEMENT_DEMANDE":
+        return "Complément demandé";
+
+      case "SOUMISE_MCE":
+        return "En attente";
+
+      case "AFFECTEE_AGENT":
+        return "Affectée";
+
+      case "EN_COURS":
+        return "En cours";
+
+      case "VALIDEE":
+        return "Validée";
+
+      case "VALIDE":
+        return "Validée";
+
+      case "APPROUVEE":
+        return "Approuvée";
+
+      case "REFUSEE":
+        return "Refusée";
+
+      case "REJETEE":
+        return "Rejetée";
+
+      default:
+        return etat || "Inconnu";
+
+    }
+
+  };
 
 
   // =========================================================
@@ -671,7 +1167,8 @@ const SuperviseurDashboard = () => {
             disabled={
               loading ||
               loadingStats ||
-              loadingCharge
+              loadingCharge ||
+              loadingStatsDemandes
             }
           >
 
@@ -680,7 +1177,8 @@ const SuperviseurDashboard = () => {
               className={
                 loading ||
                 loadingStats ||
-                loadingCharge
+                loadingCharge ||
+                loadingStatsDemandes
                   ? "spin"
                   : ""
               }
@@ -718,6 +1216,7 @@ const SuperviseurDashboard = () => {
 
         </button>
 
+
         <button
           className={
             activeTab === "affectees"
@@ -735,6 +1234,7 @@ const SuperviseurDashboard = () => {
 
         </button>
 
+
         <button
           className={
             activeTab === "charge"
@@ -751,6 +1251,7 @@ const SuperviseurDashboard = () => {
           Charge des agents
 
         </button>
+
 
         <button
           className={
@@ -795,121 +1296,475 @@ const SuperviseurDashboard = () => {
 
             </div>
 
-          ) : error ? (
-
-            <div className="error-state">
-              {error}
-            </div>
-
           ) : (
 
-            <div className="stats-grid">
+            <>
 
-              <div className="stat-card">
+              <div className="stats-grid">
 
-                <div className="stat-card-icon">
-                  <FileText size={24} />
-                </div>
+                {/* TOTAL */}
 
-                <div>
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "TOTAL"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("TOTAL")
+                  }
+                >
 
-                  <span>
-                    Total dossiers
-                  </span>
+                  <div className="stat-card-icon">
+                    <FileText size={24} />
+                  </div>
 
-                  <strong>
-                    {Number(stats?.total ?? 0)}
-                  </strong>
+                  <div>
 
-                </div>
+                    <span>
+                      Total dossiers
+                    </span>
+
+                    <strong>
+                      {Number(
+                        stats?.total ?? 0
+                      )}
+                    </strong>
+
+                  </div>
+
+                </button>
+
+
+                {/* ATTENTE */}
+
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "ATTENTE"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("ATTENTE")
+                  }
+                >
+
+                  <div className="stat-card-icon">
+                    <Clock size={24} />
+                  </div>
+
+                  <div>
+
+                    <span>
+                      En attente
+                    </span>
+
+                    <strong>
+                      {Number(
+                        stats?.enAttente ?? 0
+                      )}
+                    </strong>
+
+                  </div>
+
+                </button>
+
+
+                {/* AFFECTES */}
+
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "AFFECTE"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("AFFECTE")
+                  }
+                >
+
+                  <div className="stat-card-icon">
+                    <UserCheck size={24} />
+                  </div>
+
+                  <div>
+
+                    <span>
+                      Affectés
+                    </span>
+
+                    <strong>
+                      {Number(
+                        stats?.affectees ?? 0
+                      )}
+                    </strong>
+
+                  </div>
+
+                </button>
+
+
+                {/* COMPLEMENT */}
+
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "COMPLEMENT"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("COMPLEMENT")
+                  }
+                >
+
+                  <div className="stat-card-icon">
+                    <FileText size={24} />
+                  </div>
+
+                  <div>
+
+                    <span>
+                      Complément demandé
+                    </span>
+
+                    <strong>
+                      {
+                        stats?.complementDemande ??
+                        stats?.complementsDemandes ??
+                        nombreComplementDemandes
+                      }
+                    </strong>
+
+                  </div>
+
+                </button>
+
+
+                {/* VALIDES */}
+
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "VALIDE"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("VALIDE")
+                  }
+                >
+
+                  <div className="stat-card-icon">
+                    <CheckCircle size={24} />
+                  </div>
+
+                  <div>
+
+                    <span>
+                      Validés
+                    </span>
+
+                    <strong>
+                      {Number(
+                        stats?.validees ?? 0
+                      )}
+                    </strong>
+
+                  </div>
+
+                </button>
+
+
+                {/* REFUSES */}
+
+                <button
+                  type="button"
+                  className={
+                    `stat-card stat-card-clickable ${
+                      statsFilter === "REFUSE"
+                        ? "selected"
+                        : ""
+                    }`
+                  }
+                  onClick={() =>
+                    setStatsFilter("REFUSE")
+                  }
+                >
+
+                  <div className="stat-card-icon">
+                    <XCircle size={24} />
+                  </div>
+
+                  <div>
+
+                    <span>
+                      Refusés
+                    </span>
+
+                    <strong>
+                      {Number(
+                        stats?.refusees ?? 0
+                      )}
+                    </strong>
+
+                  </div>
+
+                </button>
 
               </div>
 
 
-              <div className="stat-card">
+              <div className="stats-demandes-card">
 
-                <div className="stat-card-icon">
-                  <Clock size={24} />
+                <div className="stats-demandes-header">
+
+                  <div>
+
+                    <div className="stats-demandes-title">
+
+                      <FileText size={21} />
+
+                      <h2>
+                        {getStatsFilterLabel()}
+                      </h2>
+
+                    </div>
+
+                    <p>
+                      {statsDemandesFiltrees.length}
+                      {" "}
+                      demande
+                      {statsDemandesFiltrees.length > 1
+                        ? "s"
+                        : ""}
+                    </p>
+
+                  </div>
+
+
+                  <div className="stats-demandes-search">
+
+                    <Search size={18} />
+
+                    <input
+                      type="text"
+                      placeholder="Rechercher un dossier, une entreprise..."
+                      value={statsSearch}
+                      onChange={(e) =>
+                        setStatsSearch(
+                          e.target.value
+                        )
+                      }
+                    />
+
+                    {statsSearch && (
+
+                      <button
+                        type="button"
+                        className="stats-search-clear"
+                        onClick={() =>
+                          setStatsSearch("")
+                        }
+                      >
+
+                        <X size={15} />
+
+                      </button>
+
+                    )}
+
+                  </div>
+
                 </div>
 
-                <div>
 
-                  <span>
-                    En attente
-                  </span>
+                {loadingStatsDemandes ? (
 
-                  <strong>
-                    {Number(stats?.enAttente ?? 0)}
-                  </strong>
+                  <div className="loading-state">
 
-                </div>
+                    <RefreshCw
+                      size={30}
+                      className="spin"
+                    />
+
+                    <p>
+                      Chargement des demandes...
+                    </p>
+
+                  </div>
+
+                ) : statsDemandesFiltrees.length === 0 ? (
+
+                  <div className="empty-state">
+
+                    <FileText size={48} />
+
+                    <h3>
+                      Aucune demande trouvée
+                    </h3>
+
+                    <p>
+                      Aucune demande ne correspond
+                      à ce filtre.
+                    </p>
+
+                  </div>
+
+                ) : (
+
+                  <div className="stats-demandes-table-wrapper">
+
+                    <table className="stats-demandes-table">
+
+                      <thead>
+
+                        <tr>
+
+                          <th>N° Dossier</th>
+                          <th>Entreprise</th>
+                          <th>Demandeur</th>
+                          <th>Date</th>
+                          <th>État</th>
+                          <th>Agent</th>
+                          <th>Actions</th>
+
+                        </tr>
+
+                      </thead>
+
+                      <tbody>
+
+                        {statsDemandesFiltrees.map(
+                          (dossier, index) => {
+
+                            const numero =
+                              dossier.numeroDemande ||
+                              dossier.numeroDfd ||
+                              `DOSSIER-${index}`;
+
+                            const etat =
+                              dossier.etat ||
+                              "INCONNU";
+
+                            return (
+
+                              <tr
+                                key={
+                                  numero ||
+                                  dossier.id ||
+                                  index
+                                }
+                              >
+
+                                <td>
+                                  <strong>
+                                    {numero}
+                                  </strong>
+                                </td>
+
+                                <td>
+                                  {
+                                    dossier.entreprise ||
+                                    dossier.raisonSociale ||
+                                    "-"
+                                  }
+                                </td>
+
+                                <td>
+                                  {
+                                    dossier.demandeurNom ||
+                                    dossier.nomDemandeur ||
+                                    "-"
+                                  }
+                                </td>
+
+                                <td>
+                                  {dossier.dateCreation
+                                    ? new Date(
+                                        dossier.dateCreation
+                                      ).toLocaleDateString(
+                                        "fr-FR"
+                                      )
+                                    : "-"
+                                  }
+                                </td>
+
+                                <td>
+
+                                  <span
+                                    className={
+                                      `badge badge-${String(
+                                        etat
+                                      ).toLowerCase()}`
+                                    }
+                                  >
+
+                                    {getEtatLabel(etat)}
+
+                                  </span>
+
+                                </td>
+
+                                <td>
+                                  {
+                                    dossier.agentEmail ||
+                                    dossier.agentId ||
+                                    "Non assigné"
+                                  }
+                                </td>
+
+                                <td>
+
+                                  <button
+                                    type="button"
+                                    className="btn-action btn-view"
+                                    onClick={() =>
+                                      handleOpenDetail(
+                                        dossier
+                                      )
+                                    }
+                                  >
+
+                                    <Eye size={16} />
+
+                                    Voir
+
+                                  </button>
+
+                                </td>
+
+                              </tr>
+
+                            );
+
+                          }
+                        )}
+
+                      </tbody>
+
+                    </table>
+
+                  </div>
+
+                )}
 
               </div>
 
-
-              <div className="stat-card">
-
-                <div className="stat-card-icon">
-                  <UserCheck size={24} />
-                </div>
-
-                <div>
-
-                  <span>
-                    Affectés
-                  </span>
-
-                  <strong>
-                    {Number(stats?.affectees ?? 0)}
-                  </strong>
-
-                </div>
-
-              </div>
-
-
-              <div className="stat-card">
-
-                <div className="stat-card-icon">
-                  <CheckCircle size={24} />
-                </div>
-
-                <div>
-
-                  <span>
-                    Validés
-                  </span>
-
-                  <strong>
-                    {Number(stats?.validees ?? 0)}
-                  </strong>
-
-                </div>
-
-              </div>
-
-
-              <div className="stat-card">
-
-                <div className="stat-card-icon">
-                  <XCircle size={24} />
-                </div>
-
-                <div>
-
-                  <span>
-                    Refusés
-                  </span>
-
-                  <strong>
-                    {Number(stats?.refusees ?? 0)}
-                  </strong>
-
-                </div>
-
-              </div>
-
-            </div>
+            </>
 
           )}
 
@@ -925,8 +1780,6 @@ const SuperviseurDashboard = () => {
       {activeTab === "charge" && (
 
         <div className="charge-agents-card">
-
-          {/* HEADER */}
 
           <div className="charge-header">
 
@@ -948,6 +1801,7 @@ const SuperviseurDashboard = () => {
               </p>
 
             </div>
+
 
             <button
               className="btn-refresh-charge"
@@ -973,9 +1827,7 @@ const SuperviseurDashboard = () => {
           </div>
 
 
-          {/* =================================================
-              BARRE DE RECHERCHE AGENTS
-          ================================================= */}
+          {/* RECHERCHE AGENT */}
 
           <div className="charge-search-container">
 
@@ -1005,21 +1857,25 @@ const SuperviseurDashboard = () => {
                   onClick={() =>
                     setSearchAgentCharge("")
                   }
-                  aria-label="Effacer la recherche"
                 >
-                  ×
+
+                  <X size={16} />
+
                 </button>
 
               )}
 
             </div>
 
+
             <div className="charge-search-result">
 
               {chargeAgents.length > 0 && (
 
                 <>
-                  {chargeAgentsFiltres.length} agent
+                  {chargeAgentsFiltres.length}
+                  {" "}
+                  agent
                   {chargeAgentsFiltres.length > 1
                     ? "s"
                     : ""}
@@ -1037,7 +1893,11 @@ const SuperviseurDashboard = () => {
           {error && (
 
             <div className="charge-error">
+
+              <XCircle size={17} />
+
               {error}
+
             </div>
 
           )}
@@ -1100,7 +1960,9 @@ const SuperviseurDashboard = () => {
                   setSearchAgentCharge("")
                 }
               >
+
                 Effacer la recherche
+
               </button>
 
             </div>
@@ -1128,6 +1990,10 @@ const SuperviseurDashboard = () => {
                     </th>
 
                     <th>
+                      Complément demandé
+                    </th>
+
+                    <th>
                       Validés
                     </th>
 
@@ -1135,71 +2001,27 @@ const SuperviseurDashboard = () => {
                       Refusés
                     </th>
 
-                    <th>
-                      Charge
-                    </th>
 
                   </tr>
 
                 </thead>
+
 
                 <tbody>
 
                   {chargeAgentsFiltres.map(
                     (agent, index) => {
 
-                      const total =
-                        Number(
-                          agent.totalDossiers ?? 0
-                        );
-
-                      const enCours =
-                        Number(
-                          agent.dossiersEnCours ?? 0
-                        );
-
-                      const valides =
-                        Number(
-                          agent.dossiersValides ?? 0
-                        );
-
-                      const refuses =
-                        Number(
-                          agent.dossiersRefuses ?? 0
-                        );
-
-                      const pourcentage =
-                        Number(
-                          agent.pourcentageCharge ?? 0
-                        );
-
-                      const pourcentageSafe =
-                        Math.min(
-                          Math.max(
-                            pourcentage,
-                            0
-                          ),
-                          100
-                        );
-
-                      console.log(
-                        "📊 Agent charge :",
-                        {
-                          email: agent.agentEmail,
-                          total,
-                          enCours,
-                          valides,
-                          refuses,
-                          pourcentage
-                        }
-                      );
+                      const nomComplet =
+                        `${agent.nom} ${agent.prenom}`
+                          .trim();
 
                       return (
 
                         <tr
                           key={
-                            agent.agentEmail ||
-                            index
+                            agent.email ||
+                            `agent-${index}`
                           }
                         >
 
@@ -1215,23 +2037,26 @@ const SuperviseurDashboard = () => {
 
                               </div>
 
+
                               <div>
 
                                 <strong>
-                                  {
-                                    agent.nom
-                                      ? `${agent.nom} ${
-                                          agent.prenom || ""
-                                        }`
-                                      : agent.agentEmail ||
-                                        "Agent"
-                                  }
+
+                                  {nomComplet ||
+                                    agent.email ||
+                                    "Agent"}
+
                                 </strong>
 
-                                {agent.nom && agent.agentEmail && (
+
+                                {agent.email && (
 
                                   <small className="agent-email">
-                                    {agent.agentEmail}
+
+                                    {
+                                      agent.email
+                                    }
+
                                   </small>
 
                                 )}
@@ -1247,8 +2072,10 @@ const SuperviseurDashboard = () => {
 
                           <td>
 
-                            <strong>
-                              {total}
+                            <strong className="total-dossiers">
+
+                              {agent.total}
+
                             </strong>
 
                           </td>
@@ -1267,7 +2094,27 @@ const SuperviseurDashboard = () => {
 
                               <Activity size={14} />
 
-                              {enCours}
+                              {agent.enCours}
+
+                            </span>
+
+                          </td>
+
+
+                          {/* COMPLEMENT */}
+
+                          <td>
+
+                            <span
+                              className={
+                                "charge-badge " +
+                                "charge-complement-badge"
+                              }
+                            >
+
+                              <FileText size={14} />
+
+                              {agent.complement}
 
                             </span>
 
@@ -1285,9 +2132,11 @@ const SuperviseurDashboard = () => {
                               }
                             >
 
-                              <CheckCircle size={14} />
+                              <CheckCircle
+                                size={14}
+                              />
 
-                              {valides}
+                              {agent.valides}
 
                             </span>
 
@@ -1307,7 +2156,7 @@ const SuperviseurDashboard = () => {
 
                               <XCircle size={14} />
 
-                              {refuses}
+                              {agent.refuses}
 
                             </span>
 
@@ -1316,29 +2165,7 @@ const SuperviseurDashboard = () => {
 
                           {/* CHARGE */}
 
-                          <td>
 
-                            <div className="charge-progress-container">
-
-                              <div className="charge-progress-bar">
-
-                                <div
-                                  className="charge-progress-fill"
-                                  style={{
-                                    width:
-                                      `${pourcentageSafe}%`
-                                  }}
-                                />
-
-                              </div>
-
-                              <strong>
-                                {pourcentage.toFixed(2)}%
-                              </strong>
-
-                            </div>
-
-                          </td>
 
                         </tr>
 
@@ -1361,7 +2188,7 @@ const SuperviseurDashboard = () => {
 
 
       {/* =====================================================
-          ONGLET DOSSIERS
+          ATTENTE / AFFECTEES
       ===================================================== */}
 
       {(activeTab === "attente" ||
@@ -1389,7 +2216,24 @@ const SuperviseurDashboard = () => {
                 }
               />
 
+              {searchTerm && (
+
+                <button
+                  type="button"
+                  className="search-clear"
+                  onClick={() =>
+                    setSearchTerm("")
+                  }
+                >
+
+                  <X size={16} />
+
+                </button>
+
+              )}
+
             </div>
+
 
             {activeTab === "affectees" && (
 
@@ -1410,17 +2254,20 @@ const SuperviseurDashboard = () => {
                     Tous les agents
                   </option>
 
+
                   {agents.map(
                     (agent, index) => {
 
                       const email =
                         agent.email ||
+                        agent.agentEmail ||
                         agent;
 
                       const label =
                         agent.nom
                           ? `${agent.nom} ${
-                              agent.prenom || ""
+                              agent.prenom ||
+                              ""
                             }`
                           : email;
 
@@ -1434,7 +2281,9 @@ const SuperviseurDashboard = () => {
                           }
                           value={email}
                         >
+
                           {label}
+
                         </option>
 
                       );
@@ -1463,7 +2312,7 @@ const SuperviseurDashboard = () => {
                 />
 
                 <p>
-                  Chargement des dossierssssss...
+                  Chargement des dossiers...
                 </p>
 
               </div>
@@ -1510,6 +2359,7 @@ const SuperviseurDashboard = () => {
                       État
                     </th>
 
+
                     {activeTab === "affectees" && (
 
                       <th>
@@ -1518,6 +2368,7 @@ const SuperviseurDashboard = () => {
 
                     )}
 
+
                     <th>
                       Actions
                     </th>
@@ -1525,6 +2376,7 @@ const SuperviseurDashboard = () => {
                   </tr>
 
                 </thead>
+
 
                 <tbody>
 
@@ -1536,18 +2388,24 @@ const SuperviseurDashboard = () => {
                         dossier.numeroDfd ||
                         `DOSSIER-${index}`;
 
-                      const agentInfo =
-                        dossier.agentId ||
-                        dossier.agentEmail ||
-                        "Non assigné";
-
                       const etat =
                         dossier.etat ||
                         "INCONNU";
 
+                      const agentInfo =
+                        dossier.agentEmail ||
+                        dossier.agentId ||
+                        "Non assigné";
+
                       return (
 
-                        <tr key={numero}>
+                        <tr
+                          key={
+                            numero ||
+                            dossier.id ||
+                            index
+                          }
+                        >
 
                           <td>
 
@@ -1556,6 +2414,7 @@ const SuperviseurDashboard = () => {
                             </strong>
 
                           </td>
+
 
                           <td>
 
@@ -1568,19 +2427,20 @@ const SuperviseurDashboard = () => {
 
                           </td>
 
+
                           <td>
 
-                            {
-                              dossier.dateCreation
-                                ? new Date(
-                                    dossier.dateCreation
-                                  ).toLocaleDateString(
-                                    "fr-FR"
-                                  )
-                                : "-"
+                            {dossier.dateCreation
+                              ? new Date(
+                                  dossier.dateCreation
+                                ).toLocaleDateString(
+                                  "fr-FR"
+                                )
+                              : "-"
                             }
 
                           </td>
+
 
                           <td>
 
@@ -1592,25 +2452,23 @@ const SuperviseurDashboard = () => {
                               }
                             >
 
-                              {etat === "REFUSEE" && (
-
-                                <XCircle size={14} />
-
-                              )}
-
-                              {etat}
+                              {getEtatLabel(etat)}
 
                             </span>
 
                           </td>
 
-                          {activeTab === "affectees" && (
+
+                          {activeTab ===
+                            "affectees" && (
 
                             <td>
 
                               <span className="agent-badge">
 
-                                <UserCheck size={14} />
+                                <UserCheck
+                                  size={14}
+                                />
 
                                 {agentInfo}
 
@@ -1620,11 +2478,13 @@ const SuperviseurDashboard = () => {
 
                           )}
 
+
                           <td>
 
                             <div className="actions-cell">
 
-                              {activeTab === "attente" ? (
+                              {activeTab ===
+                                "attente" ? (
 
                                 <>
 
@@ -1637,11 +2497,14 @@ const SuperviseurDashboard = () => {
                                     }
                                   >
 
-                                    <UserPlus size={16} />
+                                    <UserPlus
+                                      size={16}
+                                    />
 
                                     Affecter
 
                                   </button>
+
 
                                   <button
                                     className="btn-action btn-reject"
@@ -1652,7 +2515,9 @@ const SuperviseurDashboard = () => {
                                     }
                                   >
 
-                                    <XCircle size={16} />
+                                    <XCircle
+                                      size={16}
+                                    />
 
                                     Rejeter
 
@@ -1671,7 +2536,9 @@ const SuperviseurDashboard = () => {
                                   }
                                 >
 
-                                  <UserPlus size={16} />
+                                  <UserPlus
+                                    size={16}
+                                  />
 
                                   Réaffecter
 
@@ -1704,6 +2571,219 @@ const SuperviseurDashboard = () => {
 
 
       {/* =====================================================
+          MODALE DETAIL
+      ===================================================== */}
+
+      {showDetailModal &&
+        detailDossier && (
+
+        <div
+          className="modal-overlay"
+          onClick={
+            handleCloseDetail
+          }
+        >
+
+          <div
+            className="modal-content stats-detail-modal"
+            onClick={(e) =>
+              e.stopPropagation()
+            }
+          >
+
+            <div className="modal-detail-header">
+
+              <div>
+
+                <h3>
+                  Détail de la demande
+                </h3>
+
+                <p>
+                  Informations du dossier
+                </p>
+
+              </div>
+
+
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={
+                  handleCloseDetail
+                }
+              >
+
+                <X size={20} />
+
+              </button>
+
+            </div>
+
+
+            <div className="detail-grid">
+
+              <div className="detail-item">
+
+                <span>
+                  N° Dossier
+                </span>
+
+                <strong>
+
+                  {
+                    detailDossier.numeroDemande ||
+                    detailDossier.numeroDfd ||
+                    "-"
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item">
+
+                <span>
+                  État
+                </span>
+
+                <strong>
+
+                  {
+                    getEtatLabel(
+                      detailDossier.etat
+                    )
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item">
+
+                <span>
+                  Entreprise
+                </span>
+
+                <strong>
+
+                  {
+                    detailDossier.entreprise ||
+                    detailDossier.raisonSociale ||
+                    "-"
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item">
+
+                <span>
+                  Demandeur
+                </span>
+
+                <strong>
+
+                  {
+                    detailDossier.demandeurNom ||
+                    detailDossier.nomDemandeur ||
+                    "-"
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item">
+
+                <span>
+                  Agent
+                </span>
+
+                <strong>
+
+                  {
+                    detailDossier.agentEmail ||
+                    detailDossier.agentId ||
+                    "Non assigné"
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item">
+
+                <span>
+                  Date
+                </span>
+
+                <strong>
+
+                  {detailDossier.dateCreation
+                    ? new Date(
+                        detailDossier.dateCreation
+                      ).toLocaleDateString(
+                        "fr-FR"
+                      )
+                    : "-"
+                  }
+
+                </strong>
+
+              </div>
+
+
+              <div className="detail-item detail-item-full">
+
+                <span>
+                  Description
+                </span>
+
+                <strong>
+
+                  {
+                    detailDossier.description ||
+                    "Aucune description"
+                  }
+
+                </strong>
+
+              </div>
+
+            </div>
+
+
+            <div className="modal-actions">
+
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={
+                  handleCloseDetail
+                }
+              >
+
+                Fermer
+
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      )}
+
+
+      {/* =====================================================
           MODALE AFFECTATION
       ===================================================== */}
 
@@ -1711,9 +2791,12 @@ const SuperviseurDashboard = () => {
 
         <div
           className="modal-overlay"
-          onClick={() =>
-            setShowAssignModal(false)
-          }
+          onClick={() => {
+
+            setShowAssignModal(false);
+            setSelectedDossier(null);
+
+          }}
         >
 
           <div
@@ -1723,32 +2806,60 @@ const SuperviseurDashboard = () => {
             }
           >
 
-            <h3>
+            <div className="modal-header">
 
-              {activeTab === "attente"
-                ? "Affecter un agent"
-                : "Réaffecter un agent"}
+              <div>
 
-            </h3>
+                <h3>
 
-            <p>
+                  {activeTab === "attente"
+                    ? "Affecter un agent"
+                    : "Réaffecter un agent"}
 
-              Dossier :
+                </h3>
 
-              <strong>
+                <p>
 
-                {" "}
-                {
-                  selectedDossier?.numeroDemande ||
-                  selectedDossier?.numeroDfd
-                }
+                  Dossier :
 
-              </strong>
+                  <strong>
 
-            </p>
+                    {" "}
+
+                    {
+                      selectedDossier?.numeroDemande ||
+                      selectedDossier?.numeroDfd
+                    }
+
+                  </strong>
+
+                </p>
+
+              </div>
+
+
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => {
+
+                  setShowAssignModal(false);
+                  setSelectedDossier(null);
+
+                }}
+              >
+
+                <X size={20} />
+
+              </button>
+
+            </div>
+
 
             <form
-              onSubmit={handleAssignSubmit}
+              onSubmit={
+                handleAssignSubmit
+              }
             >
 
               <div className="form-group">
@@ -1757,8 +2868,11 @@ const SuperviseurDashboard = () => {
                   Sélectionner un agent :
                 </label>
 
+
                 <select
-                  value={selectedAgentEmail}
+                  value={
+                    selectedAgentEmail
+                  }
                   onChange={(e) =>
                     setSelectedAgentEmail(
                       e.target.value
@@ -1771,17 +2885,20 @@ const SuperviseurDashboard = () => {
                     -- Choisir un agent --
                   </option>
 
+
                   {agents.map(
                     (agent, index) => {
 
                       const email =
                         agent.email ||
+                        agent.agentEmail ||
                         agent;
 
                       const label =
                         agent.nom
                           ? `${agent.nom} ${
-                              agent.prenom || ""
+                              agent.prenom ||
+                              ""
                             }`
                           : email;
 
@@ -1795,7 +2912,9 @@ const SuperviseurDashboard = () => {
                           }
                           value={email}
                         >
+
                           {label}
+
                         </option>
 
                       );
@@ -1807,6 +2926,7 @@ const SuperviseurDashboard = () => {
 
               </div>
 
+
               <div className="modal-actions">
 
                 <button
@@ -1814,9 +2934,13 @@ const SuperviseurDashboard = () => {
                   className="btn-secondary"
                   onClick={() => {
 
-                    setShowAssignModal(false);
+                    setShowAssignModal(
+                      false
+                    );
 
-                    setSelectedDossier(null);
+                    setSelectedDossier(
+                      null
+                    );
 
                   }}
                 >
@@ -1824,6 +2948,7 @@ const SuperviseurDashboard = () => {
                   Annuler
 
                 </button>
+
 
                 <button
                   type="submit"
@@ -1856,9 +2981,12 @@ const SuperviseurDashboard = () => {
 
         <div
           className="modal-overlay"
-          onClick={() =>
-            setShowRejectModal(false)
-          }
+          onClick={() => {
+
+            setShowRejectModal(false);
+            setSelectedDossier(null);
+
+          }}
         >
 
           <div
@@ -1868,28 +2996,56 @@ const SuperviseurDashboard = () => {
             }
           >
 
-            <h3>
-              Rejeter la demande
-            </h3>
+            <div className="modal-header">
 
-            <p>
+              <div>
 
-              Dossier :
+                <h3>
+                  Rejeter la demande
+                </h3>
 
-              <strong>
+                <p>
 
-                {" "}
-                {
-                  selectedDossier?.numeroDemande ||
-                  selectedDossier?.numeroDfd
-                }
+                  Dossier :
 
-              </strong>
+                  <strong>
 
-            </p>
+                    {" "}
+
+                    {
+                      selectedDossier?.numeroDemande ||
+                      selectedDossier?.numeroDfd
+                    }
+
+                  </strong>
+
+                </p>
+
+              </div>
+
+
+              <button
+                type="button"
+                className="modal-close-btn"
+                onClick={() => {
+
+                  setShowRejectModal(false);
+                  setSelectedDossier(null);
+
+                }}
+              >
+
+                <X size={20} />
+
+              </button>
+
+            </div>
+
 
             <form
-              onSubmit={handleRejectSubmit}
+              onSubmit={
+                handleRejectSubmit
+              }
             >
 
               <div className="form-group">
@@ -1898,8 +3054,9 @@ const SuperviseurDashboard = () => {
                   Motif du rejet :
                 </label>
 
+
                 <textarea
-                  rows="4"
+                  rows="5"
                   value={rejectReason}
                   onChange={(e) =>
                     setRejectReason(
@@ -1912,6 +3069,7 @@ const SuperviseurDashboard = () => {
 
               </div>
 
+
               <div className="modal-actions">
 
                 <button
@@ -1919,9 +3077,13 @@ const SuperviseurDashboard = () => {
                   className="btn-secondary"
                   onClick={() => {
 
-                    setShowRejectModal(false);
+                    setShowRejectModal(
+                      false
+                    );
 
-                    setSelectedDossier(null);
+                    setSelectedDossier(
+                      null
+                    );
 
                   }}
                 >
@@ -1929,6 +3091,7 @@ const SuperviseurDashboard = () => {
                   Annuler
 
                 </button>
+
 
                 <button
                   type="submit"

@@ -719,8 +719,13 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
         if (!demande.getOperateurEmail().equals(operateurEmail)) {
             throw new RuntimeException("Accès non autorisé.");
         }
-        if (demande.getEtat() != EtatDemande.NOUVEAU) {
-            throw new RuntimeException("Impossible d'ajouter un document à une demande déjà soumise.");
+        if (demande.getEtat() != EtatDemande.NOUVEAU &&
+                demande.getEtat() != EtatDemande.SOUMISE_MCE) {
+
+            throw new RuntimeException(
+                    "Impossible d'ajouter un document dans l'état actuel : "
+                            + demande.getEtat()
+            );
         }
 
         try {
