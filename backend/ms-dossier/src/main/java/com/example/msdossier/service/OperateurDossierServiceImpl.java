@@ -136,10 +136,10 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
     @Override
     public DemandeFranchiseDTO creeDemandeBrouillon(DemandeFranchiseDTO dto, String operateurEmail) {
-        OperateurDTO operateur = userRestClient.getOperateurProfileByEmail(operateurEmail);
+        /*OperateurDTO operateur = userRestClient.getOperateurProfileByEmail(operateurEmail);
         if (operateur == null) {
             throw new RuntimeException("Opérateur non trouvé avec l'email : " + operateurEmail);
-        }
+        }*/
 
         DemandeFranchise demande = new DemandeFranchise();
         String numeroDfd = (dto.getNumeroDfd() != null && !dto.getNumeroDfd().isBlank())

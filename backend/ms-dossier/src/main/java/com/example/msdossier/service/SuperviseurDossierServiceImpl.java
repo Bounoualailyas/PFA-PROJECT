@@ -41,94 +41,51 @@ public class SuperviseurDossierServiceImpl
         this.emailService = emailService;
     }
 
-    // =========================================================
-    // AGENTS
-    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
     public List<AgentDTO> getTousLesAgents() {
 
         try {
+            List<AgentDTO> agents = userRestClient.getTousLesAgents();
 
-            List<AgentDTO> agents =
-                    userRestClient.getTousLesAgents();
-
-            return agents != null
-                    ? agents
-                    : Collections.emptyList();
+            return agents != null? agents : Collections.emptyList();
 
         } catch (FeignException e) {
-
-            throw new RuntimeException(
-                    "Erreur lors de la récupération des agents depuis ms-user : "
-                            + e.status(),
-                    e
-            );
+            throw new RuntimeException("Erreur lors de la récupération des agents depuis ms-user : " + e.status(), e);
         }
     }
 
-    // =========================================================
-    // TOUTES LES DEMANDES
-    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
-    public List<DemandeFranchiseDTO> getToutesLesDemandes() {
-
-        return demandeRepository.findAll()
-                .stream()
-                .map(this::toDtoListe)
-                .toList();
+    public List<DemandeFranchiseDTO> getToutesLesDemandes()
+    {
+        return demandeRepository.findAll().stream().map(this::toDtoListe).toList();
     }
 
-    // =========================================================
-    // DEMANDES EN ATTENTE
-    // =========================================================
-
     @Override
     @Transactional(readOnly = true)
-    public List<DemandeFranchiseDTO> getDemandesEnAttenteAffectation() {
-
-        return demandeRepository
-                .findByEtat(EtatDemande.SOUMISE_MCE)
-                .stream()
-                .map(this::toDtoListe)
-                .toList();
+    public List<DemandeFranchiseDTO> getDemandesEnAttenteAffectation()
+    {
+        return demandeRepository.findByEtat(EtatDemande.SOUMISE_MCE).stream().map(this::toDtoListe).toList();
     }
 
-    // =========================================================
-    // DEMANDES AFFECTEES
-    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
-    public List<DemandeFranchiseDTO> getDemandesAffectees() {
-
-        return demandeRepository
-                .findByAgentEmailIsNotNull()
-                .stream()
-                .map(this::toDtoListe)
-                .toList();
+    public List<DemandeFranchiseDTO> getDemandesAffectees()
+    {
+        return demandeRepository.findByAgentEmailIsNotNull().stream().map(this::toDtoListe).toList();
     }
 
-    // =========================================================
-    // DETAIL
-    // =========================================================
 
     @Override
     @Transactional(readOnly = true)
-    public DemandeFranchiseDTO getDemandeByNumero(
-            String numeroDfd) {
-
-        DemandeFranchise demande =
-                demandeRepository.findById(numeroDfd)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Demande introuvable : "
-                                                + numeroDfd
-                                )
-                        );
+    public DemandeFranchiseDTO getDemandeByNumero(String numeroDfd)
+    {
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd).orElseThrow(() ->
+                                new RuntimeException("Demande introuvable : " + numeroDfd));
 
         Hibernate.initialize(demande.getMarchandises());
         Hibernate.initialize(demande.getDocuments());
@@ -137,276 +94,116 @@ public class SuperviseurDossierServiceImpl
         return toDtoDetail(demande);
     }
 
-    // =========================================================
-    // AFFECTER
-    // =========================================================
-
     @Override
-    public DemandeFranchiseDTO affecterAgent(
-            String numeroDfd,
-            String agentEmail,
-            String superviseurEmail) {
+    public DemandeFranchiseDTO affecterAgent(String numeroDfd, String agentEmail, String superviseurEmail)
+    {
 
         if (agentEmail == null || agentEmail.isBlank()) {
             throw new RuntimeException(
                     "L'email de l'agent est obligatoire."
             );
         }
-
         if (superviseurEmail == null || superviseurEmail.isBlank()) {
-            throw new RuntimeException(
-                    "L'email du superviseur est obligatoire."
-            );
+            throw new RuntimeException("L'email du superviseur est obligatoire.");
         }
 
-        // Vérifier superviseur
-        SuperviseurDTO superviseur =
-                verifierSuperviseurExiste(superviseurEmail);
+        verifierSuperviseurExiste(superviseurEmail);
+        verifierAgentExiste(agentEmail);
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd).orElseThrow(() ->
+                                new RuntimeException("Demande introuvable : " + numeroDfd));
 
-        // Vérifier agent
-        AgentDTO agent =
-                verifierAgentExiste(agentEmail);
-
-        // Récupérer dossier
-        DemandeFranchise demande =
-                demandeRepository.findById(numeroDfd)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Demande introuvable : "
-                                                + numeroDfd
-                                )
-                        );
-
-        // Vérification état
         if (demande.getEtat() != EtatDemande.SOUMISE_MCE) {
-
-            throw new RuntimeException(
-                    "Cette demande ne peut pas être affectée. "
-                            + "État actuel : "
-                            + demande.getEtat()
-            );
+            throw new RuntimeException("Cette demande ne peut pas être affectée. " + "État actuel : " + demande.getEtat());
         }
 
-        // Email réel retourné par ms-user
-        String emailAgentFinal =
-                agent.getEmail() != null
-                        ? agent.getEmail()
-                        : agentEmail;
-
-        String emailSuperviseurFinal =
-                superviseur.getEmail() != null
-                        ? superviseur.getEmail()
-                        : superviseurEmail;
-
-        // Affectation
-        demande.setAgentEmail(emailAgentFinal);
-        demande.setSuperviseurEmail(emailSuperviseurFinal);
+        demande.setAgentEmail(agentEmail);
+        demande.setSuperviseurEmail(superviseurEmail);
         demande.setEtat(EtatDemande.AFFECTEE_AGENT);
 
-        DemandeFranchise saved =
-                demandeRepository.save(demande);
+        DemandeFranchise saved = demandeRepository.save(demande);
 
-        // Historique
-        addHistorique(
-                saved,
-                "Demande affectée à l'agent "
-                        + emailAgentFinal
-                        + " par le superviseur "
-                        + emailSuperviseurFinal,
-                EtatDemande.AFFECTEE_AGENT.name()
-        );
+        addHistorique(saved, "Demande affectée à l'agent " + agentEmail + " par le superviseur " + superviseurEmail , EtatDemande.AFFECTEE_AGENT.name());
 
-        // Email agent
-        envoyerEmailAffectation(
-                emailAgentFinal,
-                numeroDfd
-        );
+        envoyerEmailAffectation(agentEmail, numeroDfd);
 
         return toDtoDetail(saved);
     }
-
-    // =========================================================
-    // REAFFECTATION
-    // =========================================================
 
     @Override
-    public DemandeFranchiseDTO reaffecterAgent(
-            String numeroDfd,
-            String nouvelAgentEmail,
-            String superviseurEmail) {
-
-        if (nouvelAgentEmail == null
-                || nouvelAgentEmail.isBlank()) {
-
-            throw new RuntimeException(
-                    "L'email du nouvel agent est obligatoire."
-            );
+    public DemandeFranchiseDTO reaffecterAgent(String numeroDfd, String nouvelAgentEmail, String superviseurEmail)
+    {
+        if (nouvelAgentEmail == null || nouvelAgentEmail.isBlank()) {
+            throw new RuntimeException("L'email du nouvel agent est obligatoire.");
         }
 
-        if (superviseurEmail == null
-                || superviseurEmail.isBlank()) {
-
-            throw new RuntimeException(
-                    "L'email du superviseur est obligatoire."
-            );
+        if (superviseurEmail == null || superviseurEmail.isBlank()) {
+            throw new RuntimeException("L'email du superviseur est obligatoire.");
         }
 
-        SuperviseurDTO superviseur =
-                verifierSuperviseurExiste(superviseurEmail);
+        verifierSuperviseurExiste(superviseurEmail);
 
-        AgentDTO agent =
-                verifierAgentExiste(nouvelAgentEmail);
+        verifierAgentExiste(nouvelAgentEmail);
 
-        DemandeFranchise demande =
-                demandeRepository.findById(numeroDfd)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Demande introuvable : "
-                                                + numeroDfd
-                                )
-                        );
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd).orElseThrow(() ->
+                                new RuntimeException("Demande introuvable : " + numeroDfd));
 
-        String ancienAgent =
-                demande.getAgentEmail();
+        String ancienAgent = demande.getAgentEmail();
 
-        String nouvelAgent =
-                agent.getEmail() != null
-                        ? agent.getEmail()
-                        : nouvelAgentEmail;
 
-        String emailSuperviseurFinal =
-                superviseur.getEmail() != null
-                        ? superviseur.getEmail()
-                        : superviseurEmail;
+        demande.setAgentEmail(nouvelAgentEmail);
+        demande.setSuperviseurEmail(superviseurEmail);
 
-        demande.setAgentEmail(nouvelAgent);
-        demande.setSuperviseurEmail(
-                emailSuperviseurFinal
-        );
+        demande.setEtat(EtatDemande.AFFECTEE_AGENT);
 
-        demande.setEtat(
-                EtatDemande.AFFECTEE_AGENT
-        );
+        DemandeFranchise saved = demandeRepository.save(demande);
 
-        DemandeFranchise saved =
-                demandeRepository.save(demande);
+        addHistorique(saved, "Réaffectation de l'agent " + ancienAgent + " vers " + nouvelAgentEmail + " par le superviseur " + superviseurEmail, EtatDemande.AFFECTEE_AGENT.name());
 
-        addHistorique(
-                saved,
-                "Réaffectation de l'agent "
-                        + ancienAgent
-                        + " vers "
-                        + nouvelAgent
-                        + " par le superviseur "
-                        + emailSuperviseurFinal,
-                EtatDemande.AFFECTEE_AGENT.name()
-        );
-
-        envoyerEmailAffectation(
-                nouvelAgent,
-                numeroDfd
-        );
+        envoyerEmailAffectation(nouvelAgentEmail, numeroDfd);
 
         return toDtoDetail(saved);
     }
 
-    // =========================================================
-    // REJET
-    // =========================================================
 
     @Override
-    public DemandeFranchiseDTO rejeterDemande(
-            String numeroDfd,
-            String motif,
-            String superviseurEmail) {
-
-        if (motif == null || motif.isBlank()) {
-
-            throw new RuntimeException(
-                    "Le motif du rejet est obligatoire."
-            );
+    public DemandeFranchiseDTO rejeterDemande(String numeroDfd, String motif, String superviseurEmail)
+    {
+        if (motif == null || motif.isBlank())
+        {
+            throw new RuntimeException("Le motif du rejet est obligatoire.");
+        }
+        if (superviseurEmail == null || superviseurEmail.isBlank())
+        {
+            throw new RuntimeException("L'email du superviseur est obligatoire.");
         }
 
-        if (superviseurEmail == null
-                || superviseurEmail.isBlank()) {
+        verifierSuperviseurExiste(superviseurEmail);
 
-            throw new RuntimeException(
-                    "L'email du superviseur est obligatoire."
-            );
+        DemandeFranchise demande = demandeRepository.findById(numeroDfd).orElseThrow(() ->
+                        new RuntimeException("Demande introuvable : " + numeroDfd));
+
+        if (demande.getEtat() != EtatDemande.SOUMISE_MCE)
+        {
+            throw new RuntimeException("Cette demande ne peut pas être rejetée " + "depuis l'état actuel : " + demande.getEtat());
         }
 
-        SuperviseurDTO superviseur =
-                verifierSuperviseurExiste(
-                        superviseurEmail
-                );
+        demande.setEtat(EtatDemande.REFUSEE);
 
-        DemandeFranchise demande =
-                demandeRepository.findById(numeroDfd)
-                        .orElseThrow(() ->
-                                new RuntimeException(
-                                        "Demande introuvable : "
-                                                + numeroDfd
-                                )
-                        );
+        demande.setSuperviseurEmail(superviseurEmail);
 
-        // Le rejet superviseur concerne ici
-        // les demandes encore en attente
-        if (demande.getEtat()
-                != EtatDemande.SOUMISE_MCE) {
+        DemandeFranchise saved = demandeRepository.save(demande);
 
-            throw new RuntimeException(
-                    "Cette demande ne peut pas être rejetée "
-                            + "depuis l'état actuel : "
-                            + demande.getEtat()
-            );
-        }
-
-        String emailSuperviseurFinal =
-                superviseur.getEmail() != null
-                        ? superviseur.getEmail()
-                        : superviseurEmail;
-
-        demande.setEtat(
-                EtatDemande.REFUSEE
-        );
-
-        demande.setSuperviseurEmail(
-                emailSuperviseurFinal
-        );
-
-        DemandeFranchise saved =
-                demandeRepository.save(demande);
-
-        addHistorique(
-                saved,
-                "Demande rejetée par le superviseur "
-                        + emailSuperviseurFinal
-                        + ". Motif : "
-                        + motif,
-                EtatDemande.REFUSEE.name()
-        );
+        addHistorique(saved, "Demande rejetée par le superviseur " + superviseurEmail + ". Motif : " + motif, EtatDemande.REFUSEE.name());
 
         return toDtoDetail(saved);
     }
 
-    // =========================================================
-    // EMAIL
-    // =========================================================
 
-    private void envoyerEmailAffectation(
-            String agentEmail,
-            String numeroDfd) {
-
+    private void envoyerEmailAffectation(String agentEmail, String numeroDfd) {
         try {
+            String objet = "Affectation du dossier : " + numeroDfd;
 
-            String objet =
-                    "Affectation du dossier : " + numeroDfd;
-
-            String contenu =
-                    "Bonjour,\n\n"
-                            + "Vous avez reçu un nouveau dossier "
-                            + "à traiter.\n\n"
-                            + "Numéro du dossier : "
+            String contenu = "Bonjour,\n\n" + "Vous avez reçu un nouveau dossier " + "à traiter.\n\n" + "Numéro du dossier : "
                             + numeroDfd
                             + "\n\n"
                             + "Veuillez vous connecter à votre "
@@ -422,9 +219,6 @@ public class SuperviseurDossierServiceImpl
 
         } catch (Exception e) {
 
-            // Important :
-            // une erreur d'email ne doit pas annuler
-            // l'affectation du dossier.
             System.err.println(
                     "⚠️ Impossible d'envoyer "
                             + "l'email d'affectation à "
@@ -435,113 +229,47 @@ public class SuperviseurDossierServiceImpl
         }
     }
 
-    // =========================================================
-    // VERIFIER SUPERVISEUR
-    // =========================================================
 
-    private SuperviseurDTO verifierSuperviseurExiste(
-            String email) {
-
-        try {
-
-            SuperviseurDTO superviseur =
-                    userRestClient
-                            .getSuperviseurProfileByEmail(
-                                    email
-                            );
-
-            if (superviseur == null) {
-
-                throw new RuntimeException(
-                        "Superviseur introuvable dans ms-user : "
-                                + email
-                );
+    private void verifierSuperviseurExiste(String email)
+    {
+        if(!userRestClient.existsByEmail(email))
+        {
+            throw new RuntimeException("Superviseur introuvable dans ms-user : " + email);
+        }
+        else{
+            if(!"SUPERVISEUR".equals(userRestClient.getRoleByEmail(email)))
+            {
+                   throw new RuntimeException("Superviseur introuvable dans ms-user : " + email);
             }
-
-            return superviseur;
-
-        } catch (FeignException.NotFound e) {
-
-            throw new RuntimeException(
-                    "Profil superviseur non trouvé : "
-                            + email
-            );
-
-        } catch (FeignException e) {
-
-            throw new RuntimeException(
-                    "Erreur ms-user ("
-                            + e.status()
-                            + ") lors de la vérification du superviseur",
-                    e
-            );
         }
     }
 
-    // =========================================================
-    // VERIFIER AGENT
-    // =========================================================
+    private void verifierAgentExiste(String email)
+    {
 
-    private AgentDTO verifierAgentExiste(
-            String email) {
-
-        try {
-
-            AgentDTO agent =
-                    userRestClient
-                            .getAgentProfileByEmail(email);
-
-            if (agent == null) {
-
-                throw new RuntimeException(
-                        "Agent introuvable dans ms-user : "
-                                + email
-                );
+        if (!userRestClient.existsByEmail(email))
+        {
+            throw new RuntimeException("Agent introuvable");
+        } else
+        {
+            if (!"AGENT".equals(userRestClient.getRoleByEmail(email)))
+            {
+                throw new RuntimeException("Agent introuvable");
             }
-
-            return agent;
-
-        } catch (FeignException.NotFound e) {
-
-            throw new RuntimeException(
-                    "Profil agent non trouvé : "
-                            + email
-            );
-
-        } catch (FeignException e) {
-
-            throw new RuntimeException(
-                    "Erreur ms-user ("
-                            + e.status()
-                            + ") lors de la vérification de l'agent",
-                    e
-            );
         }
     }
 
-    // =========================================================
-    // HISTORIQUE
-    // =========================================================
+    private void addHistorique(DemandeFranchise demande, String observation, String etat) {
 
-    private void addHistorique(
-            DemandeFranchise demande,
-            String observation,
-            String etat) {
+        HistoriqueDemande h = new HistoriqueDemande();
 
-        HistoriqueDemande h =
-                new HistoriqueDemande();
-
-        h.setNumeroEchange(
-                UUID.randomUUID().toString()
-        );
+        h.setNumeroEchange(UUID.randomUUID().toString());
 
         h.setFonction("SUPERVISEUR");
 
         h.setEtatAtteint(etat);
 
-        h.setDateAction(
-                LocalDateTime.now()
-        );
+        h.setDateAction(LocalDateTime.now());
 
         h.setObservation(observation);
 
@@ -550,15 +278,10 @@ public class SuperviseurDossierServiceImpl
         historiqueRepository.save(h);
     }
 
-    // =========================================================
-    // DTO LISTE
-    // =========================================================
+    private DemandeFranchiseDTO toDtoListe(DemandeFranchise d)
+    {
 
-    private DemandeFranchiseDTO toDtoListe(
-            DemandeFranchise d) {
-
-        DemandeFranchiseDTO dto =
-                new DemandeFranchiseDTO();
+        DemandeFranchiseDTO dto = new DemandeFranchiseDTO();
 
         dto.setNumeroDfd(d.getNumeroDfd());
         dto.setCategorie(d.getCategorie());
@@ -568,35 +291,21 @@ public class SuperviseurDossierServiceImpl
         dto.setExpediteur(d.getExpediteur());
         dto.setAdresseExpediteur(d.getAdresseExpediteur());
         dto.setDevise(d.getDevise());
-        dto.setNumeroTitreDeChange(
-                d.getNumeroTitreDeChange()
-        );
+        dto.setNumeroTitreDeChange(d.getNumeroTitreDeChange());
         dto.setCommentaire(d.getCommentaire());
 
-        dto.setOperateurId(
-                d.getOperateurEmail()
-        );
+        dto.setOperateurId(d.getOperateurEmail());
 
-        dto.setAgentId(
-                d.getAgentEmail()
-        );
+        dto.setAgentId(d.getAgentEmail());
 
-        dto.setSuperviseurId(
-                d.getSuperviseurEmail()
-        );
+        dto.setSuperviseurId(d.getSuperviseurEmail());
 
         return dto;
     }
 
-    // =========================================================
-    // DTO DETAIL
-    // =========================================================
+    private DemandeFranchiseDTO toDtoDetail(DemandeFranchise d) {
 
-    private DemandeFranchiseDTO toDtoDetail(
-            DemandeFranchise d) {
-
-        DemandeFranchiseDTO dto =
-                toDtoListe(d);
+        DemandeFranchiseDTO dto = toDtoListe(d);
 
         if (d.getMarchandises() != null) {
 
@@ -1085,19 +794,7 @@ public class SuperviseurDossierServiceImpl
                         )
                         .count();
 
-        // =========================================================
-        // AFFECTEES
-        // =========================================================
-        //
-        // AFFECTEE_AGENT = dossier actuellement affecté à un agent
-        //
-        // On peut également considérer certains états terminaux
-        // comme ayant été affectés si agentEmail est présent.
-        //
-        // Ici on compte les dossiers avec agentEmail non vide
-        // pour que la statistique "Affectés" corresponde réellement
-        // aux dossiers affectés aux agents.
-        // =========================================================
+
 
         long affectees =
                 toutes.stream()

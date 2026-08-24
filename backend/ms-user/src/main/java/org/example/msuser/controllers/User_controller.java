@@ -49,7 +49,10 @@ public class User_controller {
         user_service.updatePassword(email, newPassword);
     }
 
-
+    @GetMapping("/get-role")
+    public String getRoleByEmail(@RequestParam String email){
+        return user_service.getRoleByEmail(email);
+    }
 
 }
 

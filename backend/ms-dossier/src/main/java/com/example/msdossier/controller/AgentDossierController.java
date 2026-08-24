@@ -8,6 +8,7 @@ import com.example.msdossier.service.AgentDossierService;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
@@ -23,17 +24,10 @@ public class AgentDossierController {
         this.agentDossierService = agentDossierService;
     }
 
-    // ============================================================
-    // 1. DOSSIERS AFFECTÉS À L'AGENT
-    // ============================================================
 
     @GetMapping
     public ResponseEntity<List<DemandeFranchiseDTO>> getDossiersAffectes(
 
-            /*
-             * Ton frontend envoie actuellement X-User-Id.
-             * On accepte également X-User-Email.
-             */
             @RequestHeader(value = "X-User-Id", required = false)
             String userId,
 
@@ -55,11 +49,8 @@ public class AgentDossierController {
         return ResponseEntity.ok(dossiers);
     }
 
-    // ============================================================
-    // 2. DETAIL D'UN DOSSIER
-    // ============================================================
-
     @GetMapping("/{numeroDfd}")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<DemandeFranchiseDTO> getDossierParNumero(
 
             @PathVariable String numeroDfd,
@@ -88,11 +79,8 @@ public class AgentDossierController {
         return ResponseEntity.ok(dossier);
     }
 
-    // ============================================================
-    // 3. COMMENTAIRE / ANNOTATION
-    // ============================================================
-
     @PostMapping("/{numeroDfd}/commentaire")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<DemandeFranchiseDTO> ajouterCommentaire(
 
             @PathVariable String numeroDfd,
@@ -131,11 +119,8 @@ public class AgentDossierController {
         return ResponseEntity.ok(dto);
     }
 
-    // ============================================================
-    // 4. DECISION
-    // ============================================================
-
     @PutMapping("/{numeroDfd}/decision")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<DemandeFranchiseDTO> statuerSurDemande(
 
             @PathVariable String numeroDfd,
@@ -171,10 +156,6 @@ public class AgentDossierController {
         return ResponseEntity.ok(dto);
     }
 
-    // ============================================================
-    // 5. RECUPERATION DE L'EMAIL
-    // ============================================================
-
     private String getEmail(
             String userId,
             String userEmail,
@@ -195,9 +176,7 @@ public class AgentDossierController {
         return null;
     }
 
-    // ============================================================
-    // DTO COMMENTAIRE
-    // ============================================================
+
 
     public static class CommentaireRequest {
 
@@ -215,6 +194,7 @@ public class AgentDossierController {
         }
     }
     @GetMapping("/{numeroDfd}/historique")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<List<HistoriqueDTO>> getHistoriqueDossier(
             @PathVariable String numeroDfd,
             Principal principal /* ou @RequestHeader("Authorization") / Email selon votre sécu */) {
@@ -227,7 +207,9 @@ public class AgentDossierController {
 
         return ResponseEntity.ok(historique);
     }
+
     @GetMapping("/{numeroDfd}/documents/{documentId}/download")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<byte[]> telechargerDocumentAgent(
             @PathVariable String numeroDfd,
             @PathVariable Long documentId,

@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -31,18 +32,11 @@ public class DemandeOperateurController {
                 operateurDossierService;
     }
 
-    // =========================================================
-    // EXTRAIRE EMAIL
-    // =========================================================
-
     private String extractEmail(String headerValue) {
-
         if (headerValue == null ||
                 headerValue.isBlank()) {
-
             return null;
         }
-
         try {
 
             return URLDecoder
@@ -59,6 +53,7 @@ public class DemandeOperateurController {
     }
 
     @PostMapping("/brouillon")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> creeBrouillon(
 
             @RequestBody DemandeFranchiseDTO dto,
@@ -105,11 +100,9 @@ public class DemandeOperateurController {
         }
     }
 
-    // =========================================================
-    // LISTE MES DEMANDES
-    // =========================================================
 
     @GetMapping
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> getMesDemandes(
 
             @RequestHeader(
@@ -170,6 +163,7 @@ public class DemandeOperateurController {
         }
     }
     @GetMapping("/{numeroDfd}")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> getDemandeDetail(
 
             @PathVariable String numeroDfd,
@@ -212,6 +206,7 @@ public class DemandeOperateurController {
         }
     }
     @PutMapping("/{numeroDfd}/soumettre")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> soumettre(
 
             @PathVariable String numeroDfd,
@@ -254,6 +249,7 @@ public class DemandeOperateurController {
         }
     }
     @PutMapping("/{numeroDfd}")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> modifierDemande(
 
             @PathVariable String numeroDfd,
@@ -300,6 +296,7 @@ public class DemandeOperateurController {
     }
 
     @DeleteMapping("/{numeroDfd}")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> supprimerDemande(
 
             @PathVariable String numeroDfd,
@@ -343,6 +340,7 @@ public class DemandeOperateurController {
         }
     }
     @GetMapping("/{numeroDfd}/pdf")
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<byte[]> telechargerPdf(
 
             @PathVariable String numeroDfd,
@@ -426,6 +424,7 @@ public class DemandeOperateurController {
             value = "/{numeroDfd}/documents/upload",
             consumes = MediaType.MULTIPART_FORM_DATA_VALUE
     )
+    @PreAuthorize("hasRole('OPERATEUR')")
     public ResponseEntity<?> uploadDocument(
             @PathVariable String numeroDfd,
             @RequestParam("file") MultipartFile file,

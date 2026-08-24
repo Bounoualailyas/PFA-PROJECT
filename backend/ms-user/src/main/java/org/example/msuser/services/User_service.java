@@ -29,4 +29,6 @@ public interface User_service {
     void updatePassword(String email, String newPassword);
 
     UserResetPasswordInfo getUserForResetPassword(String email);
+
+    String getRoleByEmail(String email);
 }

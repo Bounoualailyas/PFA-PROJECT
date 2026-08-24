@@ -4,6 +4,7 @@ import org.example.msuser.dto.Agent;
 import org.example.msuser.services.Agent_service_implement;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -22,13 +23,15 @@ public class Agent_controller {
     }
 
     @GetMapping("/Profil/{email}")
+    @PreAuthorize("hasRole('AGENT')")
     public ResponseEntity<Agent> getAgentProfile(@PathVariable String email) {
         Agent agent= agent_service_implement.getAgentProfile(email);
         return ResponseEntity.ok(agent);
     }
-    @GetMapping
+
+    @GetMapping("/tous-agents")
     public ResponseEntity<List<Agent>> getTousLesAgents() {
-        List<Agent> agents = agent_service_implement.getTousLesAgents(); // Assure-toi que cette méthode existe dans ton service
+        List<Agent> agents = agent_service_implement.getTousLesAgents();
         return ResponseEntity.ok(agents);
     }
 }

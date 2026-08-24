@@ -170,4 +170,10 @@ public class User_service_implement implements User_service {
         user.setPassword(newPassword); // Le mot de passe est déjà haché par ms-authentication
         user_repositorie.save(user);
     }
+
+    @Override
+    public String getRoleByEmail(String email){
+        User user=user_repositorie.findByEmail(email).orElse(null);
+        return user.getRole().name();
+    }
 }

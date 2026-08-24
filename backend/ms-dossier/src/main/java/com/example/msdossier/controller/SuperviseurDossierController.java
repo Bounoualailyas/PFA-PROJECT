@@ -9,6 +9,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -30,12 +34,14 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<List<DemandeFranchiseDTO>>
-    getToutesLesDemandes() {
-
-        return ResponseEntity.ok(
-                service.getToutesLesDemandes()
-        );
+    getToutesLesDemandes()
+    {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        System.out.println(">>> Utilisateur : " + auth.getName());
+        System.out.println(">>> Autorités réelles : " + auth.getAuthorities());
+        return ResponseEntity.ok(service.getToutesLesDemandes());
     }
 
     // =========================================================
@@ -43,12 +49,10 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/en-attente")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<List<DemandeFranchiseDTO>>
     getDemandesEnAttente() {
-
-        return ResponseEntity.ok(
-                service.getDemandesEnAttenteAffectation()
-        );
+        return ResponseEntity.ok(service.getDemandesEnAttenteAffectation());
     }
 
     // =========================================================
@@ -56,6 +60,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/affectees")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<List<DemandeFranchiseDTO>>
     getDemandesAffectees() {
 
@@ -69,13 +74,10 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/{numeroDfd}")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<DemandeFranchiseDTO>
-    getDemande(
-            @PathVariable String numeroDfd) {
-
-        return ResponseEntity.ok(
-                service.getDemandeByNumero(numeroDfd)
-        );
+    getDemande(@PathVariable String numeroDfd) {
+        return ResponseEntity.ok(service.getDemandeByNumero(numeroDfd));
     }
 
     // =========================================================
@@ -83,6 +85,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/agents")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<?> getAgents() {
 
         return ResponseEntity.ok(
@@ -95,6 +98,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @PutMapping("/{numeroDfd}/affecter")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<DemandeFranchiseDTO>
     affecterAgent(
 
@@ -119,6 +123,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @PutMapping("/{numeroDfd}/reaffecter")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<DemandeFranchiseDTO>
     reaffecterAgent(
 
@@ -143,6 +148,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @PutMapping("/{numeroDfd}/rejeter")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<DemandeFranchiseDTO>
     rejeterDemande(
 
@@ -167,12 +173,11 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/stats")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<DashboardStatsDTO>
-    getStats() {
-
-        return ResponseEntity.ok(
-                service.getStatistiquesGlobales()
-        );
+    getStats()
+    {
+        return ResponseEntity.ok(service.getStatistiquesGlobales());
     }
 
     // =========================================================
@@ -180,6 +185,7 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/charge-agents")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<List<AgentChargeDTO>>
     getChargeAgents() {
 
@@ -193,16 +199,13 @@ public class SuperviseurDossierController {
     // =========================================================
 
     @GetMapping("/export/csv")
+    @PreAuthorize("hasRole('SUPERVISEUR')")
     public ResponseEntity<byte[]> exporterCsv() {
 
         byte[] csv =
                 service.exporterDemandesCsv();
 
-        return ResponseEntity.ok()
-                .header(
-                        HttpHeaders.CONTENT_DISPOSITION,
-                        "attachment; filename=demandes_franchise.csv"
-                )
+        return ResponseEntity.ok().header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=demandes_franchise.csv")
                 .contentType(
                         MediaType.parseMediaType(
                                 "text/csv; charset=UTF-8"
