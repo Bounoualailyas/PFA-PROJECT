@@ -890,9 +890,7 @@ public class OperateurDossierServiceImpl implements OperateurDossierService {
 
         String extension = "";
 
-        if (originalFilename.contains(".")) {
-            extension = originalFilename.substring(
-                    originalFilename.lastIndexOf(".") + 1
+        if (originalFilename.contains(".")) {extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1
             );
         }
 

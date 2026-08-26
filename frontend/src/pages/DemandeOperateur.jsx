@@ -3577,7 +3577,7 @@ const styles = {
     gap: '7px',
 
     background:
-      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+      'linear-gradient(135deg, #1E3A8A, #F5B719)',
 
     color: '#FFFFFF',
 
@@ -3810,8 +3810,8 @@ const styles = {
 
   btnPrimary: {
 
-    background:
-      'linear-gradient(135deg, #1E3A8A, #2563EB)',
+     background:
+               'linear-gradient(135deg, #1E3A8A, #F5B719)',
 
     color: '#FFFFFF',
 

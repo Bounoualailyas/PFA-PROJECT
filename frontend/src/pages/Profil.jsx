@@ -99,7 +99,7 @@ const Profile = () => {
 
   useEffect(() => {
     const token = sessionStorage.getItem('accessToken');
-  
+
   if (!token) {
     window.location.replace('/login');
     return;

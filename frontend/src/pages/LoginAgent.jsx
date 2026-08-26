@@ -1,178 +1,553 @@
 {
-  /*ce fichier est pour login via deux etapes :
-  1- saisir l'email et le mot de passe.
-  2- sasir le code de verification 
-  aprés la validaton de ces duex etapes y a une redirection vers la page xxxxxxxxx(n'est pas encore determiner ou on a oublie rde l'ajouter ici ) */
+  /*
+    Login Agent en deux étapes :
+
+    1 - Saisir l'email et le mot de passe
+    2 - Saisir le code de vérification reçu par email
+
+    Après validation :
+    Redirection vers /profil-agent
+  */
 }
 
 import React, { useState, useEffect } from "react";
 import { authAgentService } from "../services/authAgentService";
-import MonImageFond from "../assets/bg-auth.jpg";
 import { useNavigate } from "react-router-dom";
+
+import BackgroundVideo from "../assets/abdo.mp4";
 
 function LoginAgent() {
   const navigate = useNavigate();
+
+  /* ============================================================
+     CONFIGURATION BODY
+  ============================================================ */
 
   useEffect(() => {
     document.body.style.margin = "0";
     document.body.style.padding = "0";
     document.body.style.overflowX = "hidden";
+
+    return () => {
+      document.body.style.margin = "";
+      document.body.style.padding = "";
+      document.body.style.overflowX = "";
+    };
   }, []);
 
-  // --- LOGIQUE METIER INTACTE ---
+  /* ============================================================
+     ÉTAT LOGIN
+  ============================================================ */
+
   const [credentials, setCredentials] = useState({
     email: "",
     password: "",
     role: "AGENT",
   });
-  const [otpData, setOtpData] = useState({ email: "", code: "" });
+
+  const [otpData, setOtpData] = useState({
+    email: "",
+    code: "",
+  });
+
   const [step, setStep] = useState(1);
+
   const [message, setMessage] = useState("");
+
   const [error, setError] = useState("");
+
   const [isLoading, setIsLoading] = useState(false);
 
+  /* ============================================================
+     CHANGEMENT INPUT
+  ============================================================ */
+
   const handleInputChange = (e) => {
-    setCredentials({ ...credentials, [e.target.name]: e.target.value });
+    setCredentials({
+      ...credentials,
+      [e.target.name]: e.target.value,
+    });
   };
+
+  /* ============================================================
+     ÉTAPE 1
+     EMAIL + MOT DE PASSE
+  ============================================================ */
 
   const handleStartLogin = async (e) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
-    // 🟢 ACTIVER LE CHARGEMENT
     setIsLoading(true);
+
     try {
       const res = await authAgentService.startLogin(credentials);
-      setMessage(
-        res.message || "Code de vérification envoyé sur votre adresse mail !",
-      );
-      setOtpData({ ...otpData, email: credentials.email });
+
+      console.log("Réponse startLogin :", res);
+
+
+
+      setOtpData({
+        email: credentials.email,
+        code: "",
+      });
+
       setStep(2);
     } catch (err) {
-      console.error("Erreur startLogin :", err.response?.data);
-    
-    // Récupère le message d'erreur précis renvoyé par le backend
-    const backendMessage = err.response?.data?.message || err.response?.data;
-    setError(typeof backendMessage === "string" ? backendMessage : "Email ou mot de passe incorrect.");
-      
+      console.error(
+        "Erreur startLogin :",
+        err.response?.data || err
+      );
+
+      const backendMessage =
+        err.response?.data?.message ||
+        err.response?.data;
+
+      setError(
+        typeof backendMessage === "string"
+          ? backendMessage
+          : "Email ou mot de passe incorrect."
+      );
     } finally {
-      // 🟢 DÉSACTIVER LE CHARGEMENT
       setIsLoading(false);
     }
   };
 
+  /* ============================================================
+     ÉTAPE 2
+     VALIDATION OTP
+  ============================================================ */
+
   const handleConfirmLogin = async (e) => {
-  e.preventDefault();
-  setError("");
-  setMessage("");
-  setIsLoading(true);
+    e.preventDefault();
 
-  try {
-    const res = await authAgentService.confirmLogin(otpData);
- 
-    const data = res.data || res;
+    setError("");
+    setMessage("");
+    setIsLoading(true);
 
-    if (data.accessToken) {
-      sessionStorage.setItem("accessToken", data.accessToken);
-      sessionStorage.setItem("refreshToken", data.refreshToken);
-      sessionStorage.setItem("userEmail", data.email);
-      sessionStorage.setItem("userRole", data.role);
-    } else {
-      console.error("Structure de la réponse inattendue:", res);
+    try {
+      const res =
+        await authAgentService.confirmLogin(otpData);
+
+      console.log(
+        "Réponse confirmLogin :",
+        res
+      );
+
+      const data = res.data || res;
+
+      console.log(
+        "Données reçues :",
+        data
+      );
+
+      /* ========================================================
+         VÉRIFICATION TOKEN
+      ======================================================== */
+
+      if (!data.accessToken) {
+        console.error(
+          "Structure de la réponse inattendue :",
+          data
+        );
+
+        setError(
+          "Connexion impossible : aucun token reçu du serveur."
+        );
+
+        return;
+      }
+
+      /* ========================================================
+         SAUVEGARDE SESSION
+      ======================================================== */
+
+      sessionStorage.setItem(
+        "accessToken",
+        data.accessToken
+      );
+
+      sessionStorage.setItem(
+        "refreshToken",
+        data.refreshToken || ""
+      );
+
+      sessionStorage.setItem(
+        "userEmail",
+        data.email || credentials.email
+      );
+
+      sessionStorage.setItem(
+        "userRole",
+        data.role || "AGENT"
+      );
+
+      if (data.userId) {
+        sessionStorage.setItem(
+          "userId",
+          data.userId
+        );
+      }
+
+      console.log(
+        "Token enregistré :",
+        sessionStorage.getItem("accessToken")
+      );
+
+      console.log(
+        "Email enregistré :",
+        sessionStorage.getItem("userEmail")
+      );
+
+      console.log(
+        "Role enregistré :",
+        sessionStorage.getItem("userRole")
+      );
+
+      /* ========================================================
+         CONNEXION RÉUSSIE
+      ======================================================== */
+
+      setMessage(
+        "Connexion réussie ! Redirection..."
+      );
+
+      setTimeout(() => {
+        navigate(
+          "/profil-agent",
+          {
+            replace: true,
+          }
+        );
+      }, 1500);
+
+    } catch (err) {
+      console.error(
+        "Erreur confirmLogin :",
+        err.response?.data || err
+      );
+
+      if (err.response?.status === 500) {
+        setError(
+          "Une erreur serveur est survenue lors de la vérification."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Code de vérification invalide ou expiré."
+        );
+      }
+    } finally {
+      setIsLoading(false);
     }
+  };
 
-    setMessage("Connexion réussie ! Redirection...");
-    setTimeout(() => {
-      navigate("/profil-agent");
-    }, 1500);
-  } catch (err) {
-    if (err.response?.status === 500) {
-      setError("Une erreur serveur est survenue lors de la vérification.");
-    } else {
-      setError(err.response?.data?.message || "Code de vérification invalide ou expiré.");
-    }
-  } finally {
-    setIsLoading(false);
-  }
-};
-
-  if (step === 3) {
-    return (
-      <div
-        style={{
-          textAlign: "center",
-          marginTop: "100px",
-          fontFamily: '"Segoe UI", Roboto, sans-serif',
-        }}
-      >
-        {message && (
-          <p style={{ color: "#2f855a", fontSize: "20px", fontWeight: "bold" }}>
-            {message}
-          </p>
-        )}
-      </div>
-    );
-  }
+  /* ============================================================
+     RENDER
+  ============================================================ */
 
   return (
     <div style={styles.container}>
+
+      {/* ========================================================
+          PARTIE GAUCHE
+          VIDÉO BACKGROUND
+      ======================================================== */}
+
       <div style={styles.leftSection}>
-        <div style={styles.logoContainer}>
-          <h1 style={styles.logoText}>PORTNET</h1>
-          <p style={styles.logoSubtext}>— COMMERCE EXTÉRIEUR —</p>
-        </div>
 
-        <div style={styles.badgeLine}>
-          <span style={styles.badgeText}>Votre Espace</span>
-        </div>
+        {/* ======================================================
+            VIDÉO
+        ====================================================== */}
 
-        <h2 style={styles.mainTitle}>
-          Agent Douaniére
-          <br />
-        </h2>
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          style={styles.backgroundVideo}
+        >
+          <source
+            src={BackgroundVideo}
+            type="video/mp4"
+          />
 
-        <p style={styles.descriptionText}>
-          Le Portail Marocain des Procédures du Commerce Extérieur met à votre
-          disposition un espace de simulation des coûts d'importation et
-          d'exportation. Conçu pour simplifier vos démarches, cet outil vous
-          permet d'obtenir une estimation claire et fiable des coûts liés à vos
-          opérations, tout en vous offrant une meilleure visibilité pour
-          faciliter votre prise de décision.
-        </p>
+          Votre navigateur ne supporte pas la vidéo.
+        </video>
 
-        <div style={styles.featuresContainer}>
-          <div style={styles.featureBadge}>🛡️ Connexion sécurisée</div>
-          <div style={styles.featureBadge}>🕒 Disponibilité 24/24</div>
-          <div style={styles.featureBadge}>📈 Performance et traçabilité</div>
-        </div>
-      </div>
+        {/* ======================================================
+            OVERLAY
+        ====================================================== */}
 
-      <div style={styles.rightSection}>
-        <div style={styles.formCard}>
-          <h3 style={styles.formTitle}>Connexion</h3>
-          <p style={styles.formSubtitle}>
-            Accédez à votre compte opérateur en toute sécurité.
+        <div style={styles.videoOverlay} />
+
+        <div style={styles.videoGradient} />
+
+        {/* ======================================================
+            CONTENU GAUCHE
+        ====================================================== */}
+
+        <div style={styles.leftContent}>
+
+          {/* LOGO */}
+
+          <div style={styles.logoContainer}>
+
+            <h1 style={styles.logoText}>
+              PORTNET
+            </h1>
+
+            <p style={styles.logoSubtext}>
+              — COMMERCE EXTÉRIEUR —
+            </p>
+
+          </div>
+
+          {/* BADGE */}
+
+          <div style={styles.badgeLine}>
+
+            <span style={styles.badgeText}>
+              Votre Espace
+            </span>
+
+          </div>
+
+          {/* TITRE */}
+
+          <h2 style={styles.mainTitle}>
+
+            Agent
+
+            <br />
+
+            <span style={styles.titleAccent}>
+              Douanier
+            </span>
+
+          </h2>
+
+          {/* DESCRIPTION */}
+
+          <p style={styles.descriptionText}>
+
+            Le Portail Marocain des Procédures du
+            Commerce Extérieur met à votre disposition
+            un espace sécurisé pour gérer et suivre
+            les demandes de franchise douanière.
+
           </p>
 
-          {message && <p style={styles.successAlert}>{message}</p>}
-          {error && <p style={styles.errorAlert}>{error}</p>}
+          {/* FEATURES */}
+
+          <div style={styles.featuresContainer}>
+
+            <div style={styles.featureBadge}>
+
+              <span style={styles.featureIcon}>
+                🛡️
+              </span>
+
+              Connexion sécurisée
+
+            </div>
+
+            <div style={styles.featureBadge}>
+
+              <span style={styles.featureIcon}>
+                🕒
+              </span>
+
+              Disponibilité 24/24
+
+            </div>
+
+            <div style={styles.featureBadge}>
+
+              <span style={styles.featureIcon}>
+                📈
+              </span>
+
+              Performance et traçabilité
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* ========================================================
+          PARTIE DROITE
+          FORMULAIRE
+      ======================================================== */}
+
+      <div style={styles.rightSection}>
+
+        <div style={styles.formCard}>
+
+          {/* ====================================================
+              TITRE
+          ==================================================== */}
+
+          <div style={styles.formHeader}>
+
+            <div>
+
+              <h3 style={styles.formTitle}>
+                Connexion
+              </h3>
+
+              <p style={styles.formSubtitle}>
+                Accédez à votre espace agent
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* ====================================================
+              INDICATEUR ÉTAPES
+          ==================================================== */}
+
+          <div style={styles.stepsContainer}>
+
+            {/* ÉTAPE 1 */}
+
+            <div style={styles.stepItem}>
+
+              <div
+                style={{
+                  ...styles.stepCircle,
+                  ...styles.stepActive,
+                }}
+              >
+                1
+              </div>
+
+              <span
+                style={{
+                  ...styles.stepText,
+                  ...styles.stepTextActive,
+                }}
+              >
+                Identifiants
+              </span>
+
+            </div>
+
+            {/* LIGNE */}
+
+            <div style={styles.stepLine} />
+
+            {/* ÉTAPE 2 */}
+
+            <div style={styles.stepItem}>
+
+              <div
+                style={{
+                  ...styles.stepCircle,
+                  ...(step === 2
+                    ? styles.stepActive
+                    : styles.stepInactive),
+                }}
+              >
+                2
+              </div>
+
+              <span
+                style={{
+                  ...styles.stepText,
+                  ...(step === 2
+                    ? styles.stepTextActive
+                    : {}),
+                }}
+              >
+                Vérification
+              </span>
+
+            </div>
+
+          </div>
+
+          {/* ====================================================
+              MESSAGE SUCCÈS
+          ==================================================== */}
+
+          {message && (
+            <div style={styles.successAlert}>
+
+              <span style={styles.alertIcon}>
+                ✓
+              </span>
+
+              <span>
+                {message}
+              </span>
+
+            </div>
+          )}
+
+          {/* ====================================================
+              MESSAGE ERREUR
+          ==================================================== */}
+
+          {error && (
+            <div style={styles.errorAlert}>
+
+              <span style={styles.alertIcon}>
+                !
+              </span>
+
+              <span>
+                {error}
+              </span>
+
+            </div>
+          )}
+
+          {/* ====================================================
+              ÉTAPE 1
+          ==================================================== */}
 
           {step === 1 ? (
-            <form onSubmit={handleStartLogin}>
+
+            <form
+              onSubmit={handleStartLogin}
+            >
+
+              {/* EMAIL */}
+
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Adresse Email</label>
+
+                <label style={styles.label}>
+                  Adresse Email
+                </label>
+
                 <input
                   type="email"
                   name="email"
                   value={credentials.email}
                   onChange={handleInputChange}
                   required
+                  autoComplete="email"
                   style={styles.input}
+                  placeholder="exemple@email.com"
                 />
+
               </div>
 
+              {/* PASSWORD */}
+
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Mot de passe</label>
+
+                <label style={styles.label}>
+                  Mot de passe
+                </label>
+
                 <input
                   type="password"
                   name="password"
@@ -180,383 +555,1072 @@ function LoginAgent() {
                   onChange={handleInputChange}
                   required
                   maxLength={20}
+                  autoComplete="current-password"
                   style={styles.input}
                   placeholder="••••••••"
                 />
+
               </div>
+
+              {/* BOUTON */}
 
               <button
                 type="submit"
                 disabled={isLoading}
                 style={{
                   ...styles.primaryButton,
-                  opacity: isLoading ? 0.7 : 1,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
+
+                  opacity:
+                    isLoading ? 0.7 : 1,
+
+                  cursor:
+                    isLoading
+                      ? "not-allowed"
+                      : "pointer",
                 }}
               >
+
                 {isLoading ? (
+
                   <>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{ animation: "spin 1s linear infinite" }}
-                    >
-                      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="31.4 31.4"
-                        opacity="0.3"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="15 31.4"
-                      />
-                    </svg>
+
+                    <span
+                      style={styles.spinner}
+                    />
+
                     Connexion en cours...
+
                   </>
+
                 ) : (
-                  "Se connecter"
+
+                  <>
+                    Se connecter
+                  </>
+
                 )}
+
               </button>
 
             </form>
+
           ) : (
-            <form onSubmit={handleConfirmLogin}>
-              {/*<p style={styles.otpNotice}>Un code de vérification vous a été envoyé par mail pour sécuriser votre accès.</p>*/}
+
+            /* ==================================================
+               ÉTAPE 2
+            ================================================== */
+
+            <form
+              onSubmit={handleConfirmLogin}
+            >
+
+              {/* INFORMATIONS OTP */}
+
+              <div style={styles.otpInfo}>
+
+                <div style={styles.otpIcon}>
+                  ✉
+                </div>
+
+                <div>
+
+                  <strong>
+                    Vérifiez votre adresse email
+                  </strong>
+
+                  <p style={styles.otpDescription}>
+                    Un code de vérification a été
+                    envoyé à :
+                  </p>
+
+                  <span
+                    style={styles.emailHighlight}
+                  >
+                    {otpData.email}
+                  </span>
+
+                </div>
+
+              </div>
+
+              {/* OTP */}
 
               <div style={styles.inputGroup}>
-                <label style={styles.label}>Code de vérification</label>
+
+                <label style={styles.label}>
+                  Code de vérification
+                </label>
+
                 <input
                   type="text"
                   value={otpData.code}
-                  onChange={(e) =>
-                    setOtpData({ ...otpData, code: e.target.value })
-                  }
+                  onChange={(e) => {
+
+                    const value =
+                      e.target.value
+                        .replace(/\D/g, "")
+                        .slice(0, 6);
+
+                    setOtpData({
+                      ...otpData,
+                      code: value,
+                    });
+
+                  }}
                   required
                   maxLength={6}
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  autoFocus
                   style={styles.inputOtp}
-                  placeholder="Entrez votre code"
+                  placeholder="000000"
                 />
+
               </div>
+
+              {/* BOUTON VALIDATION */}
 
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={
+                  isLoading ||
+                  otpData.code.length !== 6
+                }
                 style={{
-                  ...styles.successButton,
-                  opacity: isLoading ? 0.7 : 1,
-                  cursor: isLoading ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: "8px",
+                  ...styles.primaryButton,
+
+                  opacity:
+                    isLoading ||
+                    otpData.code.length !== 6
+                      ? 0.7
+                      : 1,
+
+                  cursor:
+                    isLoading ||
+                    otpData.code.length !== 6
+                      ? "not-allowed"
+                      : "pointer",
                 }}
               >
+
                 {isLoading ? (
+
                   <>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      xmlns="http://www.w3.org/2000/svg"
-                      style={{ animation: "spin 1s linear infinite" }}
-                    >
-                      <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="31.4 31.4"
-                        opacity="0.3"
-                      />
-                      <circle
-                        cx="12"
-                        cy="12"
-                        r="10"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="4"
-                        strokeDasharray="15 31.4"
-                      />
-                    </svg>
+
+                    <span
+                      style={styles.spinner}
+                    />
+
                     Validation...
+
                   </>
+
                 ) : (
-                  "Valider le code"
+
+                  <>
+
+                    Valider le code
+
+
+                  </>
+
                 )}
+
               </button>
+
+              {/* RETOUR */}
+
               <button
                 type="button"
-                onClick={() => window.location.reload()}
-                style={styles.registerLinkButton}
+                onClick={() => {
+
+                  setStep(1);
+
+                  setError("");
+
+                  setMessage("");
+
+                  setOtpData({
+                    email: "",
+                    code: "",
+                  });
+
+                }}
+                style={styles.retryButton}
               >
-                Réessayer la connexion
+
+                ← Réessayer la connexion
+
               </button>
+
             </form>
+
           )}
+
+          {/* ====================================================
+              FOOTER
+          ==================================================== */}
+
+          <div style={styles.formFooter}>
+
+            <span>
+              PORTNET
+            </span>
+
+            <span style={styles.footerDot}>
+              •
+            </span>
+
+            <span>
+              Guichet Unique National
+            </span>
+
+          </div>
+
         </div>
+
       </div>
+
     </div>
   );
 }
 
+/* ==============================================================
+   STYLES
+================================================================ */
+
 const styles = {
+
+  /* ============================================================
+     CONTAINER
+  ============================================================ */
+
   container: {
+    position: "relative",
+
     display: "flex",
-    position: "absolute",
-    top: 0,
-    left: 0,
+
     width: "100vw",
+
     minHeight: "100vh",
+
+    height: "100vh",
+
     margin: 0,
+
     padding: 0,
+
     boxSizing: "border-box",
-    fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+
+    overflow: "hidden",
+
+    fontFamily:
+      '"Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+
     backgroundColor: "#ffffff",
   },
 
+  /* ============================================================
+     PARTIE GAUCHE
+  ============================================================ */
+
   leftSection: {
-    flex: 1,
-    backgroundColor: "#f4f6f8",
-    backgroundImage: `linear-gradient(rgba(201, 196, 196, 0.45), rgba(255, 255, 255, 0.88 )), url(${MonImageFond})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-    padding: "0px 60px 60px 60px",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    textAlign: "center",
-    borderRight: "1px solid #e1e4e8",
     position: "relative",
-    zIndex: 1,
+
+    flex: "1.05",
+
+    minWidth: 0,
+
+    height: "100vh",
+
+    overflow: "hidden",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    textAlign: "center",
+
+    color: "#ffffff",
   },
-  logoContainer: {
+
+  /* ============================================================
+     VIDÉO
+  ============================================================ */
+
+  backgroundVideo: {
     position: "absolute",
-    top: "0px",
-    left: "50%",
-    transform: "translateX(-50%)",
+
+    top: 0,
+
+    left: 0,
+
+    width: "100%",
+
+    height: "100%",
+
+    objectFit: "cover",
+
+    objectPosition: "center",
+
+    zIndex: 0,
+
+    transform: "scale(1.02)",
   },
+
+  /* ============================================================
+     OVERLAY
+  ============================================================ */
+
+  videoOverlay: {
+    position: "absolute",
+
+    inset: 0,
+
+    zIndex: 1,
+
+    background:
+      "rgba(3, 24, 55, 0.58)",
+  },
+
+  videoGradient: {
+    position: "absolute",
+
+    inset: 0,
+
+    zIndex: 2,
+
+
+    pointerEvents: "none",
+  },
+
+  /* ============================================================
+     CONTENU GAUCHE
+  ============================================================ */
+
+  leftContent: {
+    position: "relative",
+
+    zIndex: 5,
+
+    width: "100%",
+
+    maxWidth: "600px",
+
+    padding: "50px",
+
+    boxSizing: "border-box",
+
+    display: "flex",
+
+    flexDirection: "column",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+  },
+
+  /* ============================================================
+     LOGO
+  ============================================================ */
+
+  logoContainer: {
+    marginBottom: "55px",
+  },
+
   logoText: {
-    fontSize: "50px",
-    fontWeight: "500",
-    fontFamily: "Roboto, serif",
-    letterSpacing: "3px",
-    color: "#00438b",
-    marginBottom: "5px",
-    textShadow: "2px 2px 4px rgba(0, 0, 0, 0.5)",
+    margin: 0,
+
+    fontSize: "58px",
+
+    lineHeight: "1",
+
+    fontWeight: "800",
+
+    fontFamily:
+      '"Times New Roman", Georgia, serif',
+
+    letterSpacing: "4px",
+
+    color: "#ffffff",
+
+    textShadow:
+      "0 5px 20px rgba(0,0,0,0.40)",
   },
+
   logoSubtext: {
+    margin: "8px 0 0",
+
+    color: "#F5B719",
+
     fontSize: "10px",
-    letterSpacing: "2px",
-    color: "#faab00",
-    margin: "0 0 0 0",
-    fontWeight: "600",
-    fontFamily: "Roboto, serif",
+
+    fontWeight: "700",
+
+    letterSpacing: "2.5px",
   },
+
+  /* ============================================================
+     BADGE
+  ============================================================ */
+
   badgeLine: {
     display: "flex",
+
     alignItems: "center",
-    gap: "10px",
-    marginBottom: "10px",
+
+    justifyContent: "center",
+
+    marginBottom: "16px",
   },
+
   badgeText: {
-    fontSize: "40px",
-    fontWeight: "500",
-    fontFamily: "Roboto, serif",
-    color: "#00438b",
-    letterSpacing: "1px",
-    marginTop: "100px",
+    padding: "8px 18px",
+
+    borderRadius: "30px",
+
+    background:
+      "rgba(245,183,25,0.15)",
+
+    border:
+      "1px solid rgba(245,183,25,0.50)",
+
+    color: "#F5B719",
+
+    fontSize: "11px",
+
+    fontWeight: "800",
+
+    letterSpacing: "2px",
+
+    textTransform: "uppercase",
   },
+
+  /* ============================================================
+     TITRE
+  ============================================================ */
+
   mainTitle: {
-    fontSize: "40px",
-    color: "rgb(5, 5, 5)",
-    fontFamily: "Roboto, serif",
-    lineHeight: "1.2",
-    fontWeight: "100",
-    marginBottom: "25px",
-    letterSpacing: "1px",
+    margin: 0,
+
+    color: "#ffffff",
+
+    fontSize:
+      "clamp(2.5rem, 4vw, 4.2rem)",
+
+    lineHeight: "1.05",
+
+    fontWeight: "700",
+
+    letterSpacing: "-1.8px",
+
+    textShadow:
+      "0 7px 25px rgba(0,0,0,0.35)",
   },
+
+  titleAccent: {
+    color: "#F5B719",
+  },
+
+  /* ============================================================
+     DESCRIPTION
+  ============================================================ */
+
   descriptionText: {
-    fontSize: "15px",
-    color: "#000000",
-    lineHeight: "1.6",
-    marginBottom: "40px",
     maxWidth: "500px",
+
+    margin:
+      "22px auto 32px",
+
+    color:
+      "rgba(255,255,255,0.85)",
+
+    fontSize: "14px",
+
+    lineHeight: "1.7",
+
+    fontWeight: "400",
   },
+
+  /* ============================================================
+     FEATURES
+  ============================================================ */
+
   featuresContainer: {
     display: "flex",
-    gap: "12px",
+
+    justifyContent: "center",
+
+    gap: "10px",
+
     flexWrap: "wrap",
   },
+
   featureBadge: {
-    backgroundColor: "#faab00",
-    padding: "8px 16px",
-    borderRadius: "20px",
-    fontSize: "13px",
-    color: "#4a5568",
-    border: "1px solid #e2e8f0",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-  },
-  rightSection: {
-    flex: 1,
     display: "flex",
+
     alignItems: "center",
-    justifyContent: "center",
-    padding: "40px",
+
+    gap: "6px",
+
+    padding: "9px 13px",
+
+    borderRadius: "30px",
+
+    background:
+      "rgba(255,255,255,0.10)",
+
+    border:
+      "1px solid rgba(255,255,255,0.20)",
+
+    backdropFilter: "blur(10px)",
+
+    WebkitBackdropFilter: "blur(10px)",
+
+    color:
+      "rgba(255,255,255,0.95)",
+
+    fontSize: "10px",
+
+    fontWeight: "600",
   },
+
+  featureIcon: {
+    fontSize: "12px",
+  },
+
+  /* ============================================================
+     PARTIE DROITE
+  ============================================================ */
+
+  rightSection: {
+    flex: "0.95",
+
+    height: "100vh",
+
+    minWidth: 0,
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    padding: "40px 70px",
+
+    boxSizing: "border-box",
+
+    background:
+      "linear-gradient(145deg, #ffffff 0%, #f7faff 100%)",
+  },
+
+  /* ============================================================
+     FORM CARD
+  ============================================================ */
+
   formCard: {
     width: "100%",
-    maxWidth: "460px",
+
+    maxWidth: "450px",
   },
+
+  formHeader: {
+    width: "100%",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    textAlign: "center",
+
+    marginBottom: "30px",
+  },
+
   formTitle: {
-    fontSize: "28px",
-    color: "#1a202c",
-    fontWeight: "700",
-    margin: "0 0 8px 0",
+    margin: 0,
+
+    color: "#102A43",
+
+    fontSize: "29px",
+
+    fontWeight: "750",
+
+    letterSpacing: "-0.8px",
+
+    textAlign: "center",
   },
+
   formSubtitle: {
-    fontSize: "14px",
+    margin: "5px 0 0",
+
     color: "#718096",
-    margin: "0 0 30px 0",
+
+    fontSize: "13px",
+
+    textAlign: "center",
   },
+
+  /* ============================================================
+     ÉTAPES
+  ============================================================ */
+
+  stepsContainer: {
+    display: "flex",
+
+    alignItems: "center",
+
+    marginBottom: "28px",
+  },
+
+  stepItem: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "8px",
+  },
+
+  stepCircle: {
+    width: "28px",
+
+    height: "28px",
+
+    borderRadius: "50%",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    fontSize: "11px",
+
+    fontWeight: "800",
+  },
+
+  stepActive: {
+    backgroundColor: "#00438B",
+
+    color: "#ffffff",
+
+    boxShadow:
+      "0 5px 12px rgba(0,67,139,0.22)",
+  },
+
+  stepInactive: {
+    backgroundColor: "#EDF2F7",
+
+    color: "#A0AEC0",
+  },
+
+  stepText: {
+    fontSize: "10px",
+
+    color: "#A0AEC0",
+
+    fontWeight: "600",
+  },
+
+  stepTextActive: {
+    color: "#00438B",
+  },
+
+  stepLine: {
+    flex: 1,
+
+    height: "1px",
+
+    margin: "0 12px",
+
+    backgroundColor: "#E2E8F0",
+  },
+
+  /* ============================================================
+     ALERTS
+  ============================================================ */
+
+  successAlert: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "9px",
+
+    marginBottom: "20px",
+
+    padding: "12px 14px",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F0FFF4",
+
+    border:
+      "1px solid #C6F6D5",
+
+    color: "#276749",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  errorAlert: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "9px",
+
+    marginBottom: "20px",
+
+    padding: "12px 14px",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#FFF5F5",
+
+    border:
+      "1px solid #FED7D7",
+
+    color: "#C53030",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  alertIcon: {
+    width: "20px",
+
+    height: "20px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    borderRadius: "50%",
+
+    fontWeight: "800",
+  },
+
+  /* ============================================================
+     INPUTS
+  ============================================================ */
+
   inputGroup: {
-    marginBottom: "18px",
+    marginBottom: "19px",
+
     textAlign: "left",
   },
+
   label: {
     display: "block",
-    fontSize: "14px",
-    fontWeight: "600",
-    color: "#2d3748",
-    marginBottom: "6px",
+
+    marginBottom: "7px",
+
+    color: "#2D3748",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
   },
+
   input: {
     width: "100%",
-    padding: "11px 14px",
-    border: "1px solid #cbd5e0",
-    borderRadius: "10px",
-    backgroundColor: "#d3e1f0",
-    fontSize: "15px",
-    color: "#020202",
+
+    height: "48px",
+
+    padding: "0 15px",
+
     boxSizing: "border-box",
-    transition: "border-color 0.2s",
+
+    border:
+      "1px solid #CBD5E0",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F8FAFC",
+
+    color: "#1A202C",
+
+    fontSize: "14px",
+
     outline: "none",
-    fontWeight: "bold",
+
+    transition:
+      "all 0.2s ease",
   },
+
   inputOtp: {
     width: "100%",
-    padding: "12px 14px",
-    border: "2px dashed #cbd5e0",
-    borderRadius: "6px",
-    backgroundColor: "#f7fafc",
-    fontSize: "18px",
-    textAlign: "center",
-    color: "#000000",
-    letterSpacing: "2px",
+
+    height: "58px",
+
+    padding: "0 15px",
+
     boxSizing: "border-box",
-  },
-  successAlert: {
-    backgroundColor: "#f0fff4",
-    color: "#2f855a",
-    padding: "12px",
-    borderRadius: "4px",
-    fontSize: "14px",
-    marginBottom: "20px",
-    border: "1px solid #c6f6d5",
-  },
-  errorAlert: {
-    backgroundColor: "#fff5f5",
-    color: "#c53030",
-    padding: "12px",
-    borderRadius: "4px",
-    fontSize: "14px",
-    marginBottom: "20px",
-    border: "1px solid #fed7d7",
-  },
-  otpNotice: {
-    fontSize: "14px",
-    color: "#099b22",
-    lineHeight: "1.5",
-    marginBottom: "20px",
-  },
-  primaryButton: {
-    width: "100%",
-    padding: "13px",
-    backgroundColor: "#1a365d",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "16px",
-    fontWeight: "600",
-    cursor: "pointer",
-    marginTop: "10px",
-  },
-  successButton: {
-    width: "100%",
-    padding: "13px",
-    backgroundColor: "#2f855a",
-    color: "#ffffff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "16px",
-    fontWeight: "600",
-    cursor: "pointer",
-    marginTop: "10px",
-  },
-  forgotPasswordContainer: {
-    textAlign: "right",
-    marginTop: "-8px",
-    marginBottom: "15px",
-  },
-  linkButton: {
-    background: "none",
-    border: "none",
-    color: "#00438b",
-    fontSize: "13px",
-    cursor: "pointer",
-    padding: 0,
-    textDecoration: "underline",
-    fontWeight: "500",
-  },
-  registerPromptContainer: {
+
+    border:
+      "1.5px dashed #B8C7D9",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F8FAFC",
+
+    color: "#00438B",
+
+    fontSize: "25px",
+
+    fontWeight: "700",
+
     textAlign: "center",
-    marginTop: "20px",
+
+    letterSpacing: "8px",
+
+    outline: "none",
   },
-  registerPromptText: {
-    fontSize: "14px",
+
+  /* ============================================================
+     OTP INFO
+  ============================================================ */
+
+  otpInfo: {
+    display: "flex",
+
+    alignItems: "flex-start",
+
+    gap: "12px",
+
+    marginBottom: "22px",
+
+    padding: "15px",
+
+    borderRadius: "12px",
+
+    background:
+      "rgba(0,67,139,0.05)",
+
+    border:
+      "1px solid rgba(0,67,139,0.10)",
+
+    color: "#2D3748",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  otpIcon: {
+    width: "35px",
+
+    height: "35px",
+
+    flexShrink: 0,
+
+    borderRadius: "10px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    backgroundColor: "#00438B",
+
+    color: "#ffffff",
+
+    fontSize: "15px",
+  },
+
+  otpDescription: {
+    margin:
+      "4px 0 2px",
+
     color: "#718096",
   },
-  registerLinkButton: {
-    background: "none",
+
+  emailHighlight: {
+    color: "#00438B",
+
+    fontWeight: "700",
+  },
+
+  /* ============================================================
+     BOUTON PRINCIPAL
+  ============================================================ */
+
+  primaryButton: {
+    width: "100%",
+
+    height: "48px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    gap: "10px",
+
     border: "none",
-    color: "#00438b",
-    fontSize: "14px",
-    fontWeight: "bold",
+
+    borderRadius: "10px",
+
+    background:
+      "linear-gradient(135deg, #00438B, #0065B3)",
+
+    color: "#ffffff",
+
+    fontSize: "13px",
+
+    fontWeight: "700",
+
     cursor: "pointer",
-    padding: 0,
-    textDecoration: "underline",
+
+    boxShadow:
+      "0 8px 20px rgba(0,67,139,0.20)",
+
+    transition:
+      "all 0.25s ease",
+  },
+
+  buttonArrow: {
+    fontSize: "18px",
+
+    lineHeight: "1",
+  },
+
+  /* ============================================================
+     SPINNER
+  ============================================================ */
+
+  spinner: {
+    width: "16px",
+
+    height: "16px",
+
+    border:
+      "2px solid rgba(255,255,255,0.35)",
+
+    borderTop:
+      "2px solid #ffffff",
+
+    borderRadius: "50%",
+
+    animation:
+      "loginAgentSpin 0.8s linear infinite",
+  },
+
+  /* ============================================================
+     RETOUR
+  ============================================================ */
+
+  retryButton: {
+    width: "100%",
+
+    marginTop: "15px",
+
+    padding: "10px",
+
+    border: "none",
+
+    background: "transparent",
+
+    color: "#00438B",
+
+    fontSize: "11px",
+
+    fontWeight: "600",
+
+    cursor: "pointer",
+  },
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+
+  formFooter: {
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    gap: "8px",
+
+    marginTop: "38px",
+
+    paddingTop: "18px",
+
+    borderTop:
+      "1px solid #EDF2F7",
+
+    color: "#A0AEC0",
+
+    fontSize: "9px",
+
+    fontWeight: "600",
+
+    textTransform: "uppercase",
+
+    letterSpacing: "0.7px",
+  },
+
+  footerDot: {
+    color: "#F5B719",
   },
 };
+
+/* ==============================================================
+   ANIMATION
+================================================================ */
+
+if (
+  typeof document !== "undefined" &&
+  !document.getElementById(
+    "login-agent-animation-style"
+  )
+) {
+  const styleElement =
+    document.createElement("style");
+
+  styleElement.id =
+    "login-agent-animation-style";
+
+  styleElement.innerHTML = `
+    @keyframes loginAgentSpin {
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    input:focus {
+      border-color: #00438B !important;
+      box-shadow:
+        0 0 0 3px rgba(0,67,139,0.08);
+
+      background-color:
+        #ffffff !important;
+    }
+
+    button:hover {
+      filter: brightness(1.04);
+    }
+  `;
+
+  document.head.appendChild(
+    styleElement
+  );
+}
 
 export default LoginAgent;

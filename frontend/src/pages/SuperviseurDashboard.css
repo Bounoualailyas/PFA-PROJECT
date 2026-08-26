@@ -95,15 +95,15 @@
 }
 
 .btn-export {
-    background: #ffffff;
+    background: #008000;
 
     border: 1px solid #cbd5e1;
 
-    color: #334155;
+    color: white;
 }
 
 .btn-export:hover {
-    background: #f8fafc;
+    background: black;
 
     border-color: #94a3b8;
 }

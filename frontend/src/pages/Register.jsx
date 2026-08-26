@@ -1,21 +1,58 @@
 {
-  /*cette page est pour l'inscription, et se fait via deux etape : 
-  1.le remplissage des info indiqué dans le formulaire et bien apres que le client va appyer sur le button s'inscrire un code de verification envoyé vers l'email du client 
-  2. le client doit saisir le code qu'il a reçus pour avoir un compte sinon le compte ne va pas être crée */
+  /*
+    REGISTER EN PLUSIEURS ÉTAPES
+
+    ÉTAPE 1 :
+    Informations personnelles
+    + reconnaissance faciale
+    + mot de passe
+
+    ÉTAPE 2 :
+    Informations entreprise
+
+    APRÈS INSCRIPTION :
+    Envoi d'un code OTP par email
+
+    ÉTAPE 3 :
+    Validation du code OTP
+
+    APRÈS VALIDATION :
+    Compte créé et activation de la connexion
+  */
 }
+
 import React, { useState, useEffect, useRef } from "react";
 import { authService } from "../services/authService";
-import MonImageFond from "../assets/bg-auth.jpg";
 import { useNavigate } from "react-router-dom";
-import { PAYS_LIST } from "../data/countries";
+
+import BackgroundVideo from "../assets/abdo.mp4";
+
 import * as faceapi from "@vladmandic/face-api";
 
 function Register() {
+  const navigate = useNavigate();
+
+  /* ============================================================
+     BODY
+  ============================================================ */
+
   useEffect(() => {
     document.body.style.margin = "0";
     document.body.style.padding = "0";
     document.body.style.overflowX = "hidden";
+    document.body.style.overflowY = "auto";
+
+    return () => {
+      document.body.style.margin = "";
+      document.body.style.padding = "";
+      document.body.style.overflowX = "";
+      document.body.style.overflowY = "";
+    };
   }, []);
+
+  /* ============================================================
+     FORM DATA
+  ============================================================ */
 
   const [formData, setFormData] = useState({
     nom: "",
@@ -26,8 +63,10 @@ function Register() {
     telephoneMobile: "",
     adresse: "",
     role: "OPERATEUR",
+
     faceDescriptor: null,
-    // Infos Opérateur
+
+    // Informations opérateur
     raisonSociale: "",
     centreRC: "",
     ifu: "",
@@ -43,33 +82,72 @@ function Register() {
   });
 
   const [confirmPassword, setConfirmPassword] = useState("");
+
   const [code, setCode] = useState("");
+
+  /*
+    formStep :
+    1 = informations personnelles
+    2 = informations entreprise
+
+    step :
+    1 = formulaire
+    2 = OTP
+  */
   const [formStep, setFormStep] = useState(1);
   const [step, setStep] = useState(1);
+
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const navigate = useNavigate();
+
   const [isCompleted, setIsCompleted] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+
+  /* ============================================================
+     PASSWORD
+  ============================================================ */
+
   const passwordRegex =
     /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*?&.#_-])[A-Za-z\d@$!%*?&.#_-]{10,20}$/;
+
+  /* ============================================================
+     FACE API
+  ============================================================ */
+
   const [showCamera, setShowCamera] = useState(false);
   const [isModelsLoaded, setIsModelsLoaded] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
+
   const videoRef = useRef(null);
   const streamRef = useRef(null);
-  const [isLoading, setIsLoading] = useState(false);
+
+  /* ============================================================
+     CHANGEMENT INPUT
+  ============================================================ */
 
   const handleInputChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+
+    setFormData((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
   };
+
+  /* ============================================================
+     DÉMARRER INSCRIPTION
+  ============================================================ */
 
   const handleStartRegister = async (e) => {
     e.preventDefault();
+
     setError("");
     setMessage("");
 
     if (!formData.faceDescriptor) {
-      setError("Veuillez scanner votre visage avant de continuer.");
+      setError(
+        "Veuillez scanner votre visage avant de continuer."
+      );
       return;
     }
 
@@ -77,34 +155,58 @@ function Register() {
       !passwordRegex.test(formData.password) ||
       formData.password !== confirmPassword
     ) {
-      setError("Veuillez corriger les erreurs avant de soumettre.");
+      setError(
+        "Veuillez corriger les erreurs du mot de passe avant de continuer."
+      );
       return;
     }
 
     setIsLoading(true);
 
     try {
-      const res = await authService.startRegister({ email: formData.email });
-      setMessage(res.message || "Code de validation envoyé par mail !");
+      const res = await authService.startRegister({
+        email: formData.email,
+      });
+
+      setMessage(
+        res.message ||
+          "Un code de vérification a été envoyé à votre adresse email."
+      );
+
       setStep(2);
 
+      /*
+        Expiration après 5 minutes
+      */
       setTimeout(() => {
         setStep(1);
+
         setError(
           "Le code de vérification a expiré (limite de 5 minutes). Veuillez recommencer."
         );
+
         setMessage("");
         setCode("");
       }, 300000);
     } catch (err) {
+      console.error(
+        "Erreur startRegister :",
+        err.response?.data
+      );
+
       if (err.response?.status === 500) {
         setError(
           "Une erreur technique est survenue. Veuillez contacter l'administrateur."
         );
       } else {
-        setError(
+        const backendMessage =
           err.response?.data?.message ||
-            "Une erreur est survenue lors de l'envoi du code."
+          err.response?.data;
+
+        setError(
+          typeof backendMessage === "string"
+            ? backendMessage
+            : "Une erreur est survenue lors de l'envoi du code."
         );
       }
     } finally {
@@ -112,555 +214,1262 @@ function Register() {
     }
   };
 
+  /* ============================================================
+     ÉTAPE PERSONNELLE → ENTREPRISE
+  ============================================================ */
+
+  const handleNextStep = () => {
+    setError("");
+    setMessage("");
+
+    if (
+      !formData.nom ||
+      !formData.prenom ||
+      !formData.email ||
+      !formData.password ||
+      !formData.telephoneMobile ||
+      !formData.adresse
+    ) {
+      setError(
+        "Veuillez remplir tous les champs personnels obligatoires."
+      );
+      return;
+    }
+
+    if (!formData.faceDescriptor) {
+      setError(
+        "Veuillez scanner votre visage avant de continuer."
+      );
+      return;
+    }
+
+    if (!passwordRegex.test(formData.password)) {
+      setError(
+        "Le mot de passe doit contenir entre 10 et 20 caractères, avec des lettres, des chiffres et un caractère spécial."
+      );
+      return;
+    }
+
+    if (formData.password !== confirmPassword) {
+      setError(
+        "Les mots de passe ne correspondent pas."
+      );
+      return;
+    }
+
+    setFormStep(2);
+  };
+
+  /* ============================================================
+     CONFIRMATION INSCRIPTION
+  ============================================================ */
+
+  const handleConfirmRegister = async (e) => {
+    e.preventDefault();
+
+    setError("");
+    setMessage("");
+    setIsLoading(true);
+
+    try {
+      const res = await authService.confirmRegister(
+        code,
+        formData
+      );
+
+      setMessage(
+        res.message ||
+          "Compte activé avec succès ! Vous pouvez maintenant vous connecter."
+      );
+
+      setIsCompleted(true);
+    } catch (err) {
+      console.error(
+        "Erreur confirmRegister :",
+        err.response?.data
+      );
+
+      if (err.response?.status === 500) {
+        setError(
+          "Une erreur serveur est survenue lors de la création de votre compte. Veuillez réessayer plus tard."
+        );
+      } else {
+        setError(
+          err.response?.data?.message ||
+            "Code invalide ou expiré."
+        );
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /* ============================================================
+     OUVRIR CAMÉRA
+  ============================================================ */
+
   const openCamera = async () => {
     setError("");
+    setMessage("");
     setShowCamera(true);
     setIsScanning(true);
 
     try {
+      /*
+        Backend TensorFlow CPU
+      */
       if (faceapi.tf && faceapi.tf.setBackend) {
         await faceapi.tf.setBackend("cpu");
+        await faceapi.tf.ready();
       }
 
+      /*
+        Chargement modèles
+      */
       if (!isModelsLoaded) {
-        await faceapi.nets.tinyFaceDetector.loadFromUri("/models");
-        await faceapi.nets.faceLandmark68Net.loadFromUri("/models");
-        await faceapi.nets.faceRecognitionNet.loadFromUri("/models");
+        await faceapi.nets.tinyFaceDetector.loadFromUri(
+          "/models"
+        );
+
+        await faceapi.nets.faceLandmark68Net.loadFromUri(
+          "/models"
+        );
+
+        await faceapi.nets.faceRecognitionNet.loadFromUri(
+          "/models"
+        );
+
         setIsModelsLoaded(true);
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 640 }, height: { ideal: 480 } },
-      });
+      /*
+        Accès caméra
+      */
+      const stream =
+        await navigator.mediaDevices.getUserMedia({
+          video: {
+            width: {
+              ideal: 640,
+            },
+            height: {
+              ideal: 480,
+            },
+            facingMode: "user",
+          },
+          audio: false,
+        });
 
       streamRef.current = stream;
+
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
       }
     } catch (err) {
-      console.error("Erreur openCamera :", err);
-      setError("Erreur lors de l'accès à la caméra ou du chargement.");
+      console.error(
+        "Erreur openCamera :",
+        err
+      );
+
+      setError(
+        "Impossible d'accéder à la caméra ou de charger le système de reconnaissance faciale."
+      );
+
       closeCamera();
     } finally {
       setIsScanning(false);
     }
   };
 
+  /* ============================================================
+     FERMER CAMÉRA
+  ============================================================ */
+
   const closeCamera = () => {
     if (streamRef.current) {
-      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current
+        .getTracks()
+        .forEach((track) => track.stop());
+
       streamRef.current = null;
     }
+
     setShowCamera(false);
   };
 
+  /* ============================================================
+     CAPTURE VISAGE
+  ============================================================ */
+
   const captureFace = async () => {
-    if (!videoRef.current) return;
+    if (!videoRef.current) {
+      return;
+    }
+
     setIsScanning(true);
     setError("");
+    setMessage("");
 
     try {
       if (faceapi.tf && faceapi.tf.setBackend) {
         await faceapi.tf.setBackend("cpu");
+        await faceapi.tf.ready();
       }
 
       const video = videoRef.current;
-      const canvas = document.createElement("canvas");
-      canvas.width = video.videoWidth || 640;
-      canvas.height = video.videoHeight || 480;
-      const ctx = canvas.getContext("2d");
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-      const detection = await faceapi
-        .detectSingleFace(
-          canvas,
-          new faceapi.TinyFaceDetectorOptions({
-            inputSize: 320,
-            scoreThreshold: 0.75,
-          })
-        )
-        .withFaceLandmarks()
-        .withFaceDescriptor();
+      /*
+        Canvas temporaire
+      */
+      const canvas =
+        document.createElement("canvas");
+
+      canvas.width =
+        video.videoWidth || 640;
+
+      canvas.height =
+        video.videoHeight || 480;
+
+      const ctx =
+        canvas.getContext("2d");
+
+      ctx.drawImage(
+        video,
+        0,
+        0,
+        canvas.width,
+        canvas.height
+      );
+
+      /*
+        Détection visage
+      */
+      const detection =
+        await faceapi
+          .detectSingleFace(
+            canvas,
+            new faceapi.TinyFaceDetectorOptions(
+              {
+                inputSize: 320,
+                scoreThreshold: 0.75,
+              }
+            )
+          )
+          .withFaceLandmarks()
+          .withFaceDescriptor();
 
       if (detection) {
-        const descriptorArray = Array.from(detection.descriptor);
+        const descriptorArray =
+          Array.from(
+            detection.descriptor
+          );
+
         setFormData((prev) => ({
           ...prev,
-          faceDescriptor: JSON.stringify(descriptorArray),
+
+          faceDescriptor:
+            JSON.stringify(
+              descriptorArray
+            ),
         }));
-        setMessage("Visage scanné avec succès !");
+
+        setMessage(
+          "Visage scanné avec succès !"
+        );
+
         closeCamera();
       } else {
-        setError("Visage non détecté. Assurez-vous d'être bien de face.");
+        setError(
+          "Visage non détecté. Assurez-vous d'être bien de face, dans un endroit suffisamment éclairé."
+        );
       }
     } catch (err) {
-      console.error("Erreur capture :", err);
-      setError("Erreur technique lors du calcul du visage.");
+      console.error(
+        "Erreur capture :",
+        err
+      );
+
+      setError(
+        "Une erreur technique est survenue lors de l'analyse du visage."
+      );
     } finally {
       setIsScanning(false);
     }
   };
 
-  const handleNextStep = () => {
-    setError("");
-    if (
-      !formData.nom ||
-      !formData.prenom ||
-      !formData.email ||
-      !formData.password ||
-      !formData.telephoneMobile
-    ) {
-      setError("Veuillez remplir tous les champs personnels obligatoires.");
-      return;
-    }
-    if (!formData.faceDescriptor) {
-      setError("Veuillez scanner votre visage avant de continuer.");
-      return;
-    }
-    if (
-      !passwordRegex.test(formData.password) ||
-      formData.password !== confirmPassword
-    ) {
-      setError("Veuillez corriger votre mot de passe.");
-      return;
-    }
-    setFormStep(2);
-  };
+  /* ============================================================
+     NETTOYAGE CAMÉRA
+  ============================================================ */
 
-  const handleConfirmRegister = async (e) => {
-    e.preventDefault();
-    setError("");
-    setMessage("");
-    setIsLoading(true);
-    try {
-      const res = await authService.confirmRegister(code, formData);
-      setMessage(
-        res.message || "Compte activé avec succès ! Tu peux te connecter."
-      );
-      setIsCompleted(true);
-    } catch (err) {
-      if (err.response?.status === 500) {
-        setError(
-          "Une erreur serveur est survenue lors de la création de votre compte. Veuillez réessayer plus tard."
-        );
-      } else {
-        setError(err.response?.data?.message || "Code invalide ou expiré.");
+  useEffect(() => {
+    return () => {
+      if (streamRef.current) {
+        streamRef.current
+          .getTracks()
+          .forEach((track) =>
+            track.stop()
+          );
       }
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    };
+  }, []);
+
+  /* ============================================================
+     RENDER
+  ============================================================ */
 
   return (
     <div style={styles.container}>
+
+      {/* ========================================================
+          PARTIE GAUCHE
+          VIDÉO
+      ======================================================== */}
+
       <div style={styles.leftSection}>
-        <div style={styles.logoContainer}>
-          <h1 style={styles.logoText}>PORTNET</h1>
-          <p style={styles.logoSubtext}>— COMMERCE EXTÉRIEUR —</p>
-        </div>
 
-        <div style={styles.badgeLine}>
-          <span style={styles.badgeText}>Votre Espace</span>
-        </div>
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          style={styles.backgroundVideo}
+        >
+          <source
+            src={BackgroundVideo}
+            type="video/mp4"
+          />
 
-        <h2 style={styles.mainTitle}>
-          Simulateur Des Coûts
-          <br />
-        </h2>
+          Votre navigateur ne supporte pas la vidéo.
+        </video>
 
-        <p style={styles.descriptionText}>
-          Le Portail Marocain des Procédures du Commerce Extérieur met à votre
-          disposition un espace de simulation des coûts d'importation et
-          d'exportation. Conçu pour simplifier vos démarches, cet outil vous
-          permet d'obtenir une estimation claire et fiable des coûts liés à vos
-          opérations, tout en vous offrant une meilleure visibilité pour
-          faciliter votre prise de décision.
-        </p>
+        <div style={styles.videoOverlay} />
 
-        <div style={styles.featuresContainer}>
-          <div style={styles.featureBadge}>🛡️ Connexion sécurisée</div>
-          <div style={styles.featureBadge}>🕒 Disponibilité 24/24</div>
-          <div style={styles.featureBadge}>📈 Performance et traçabilité</div>
+        <div style={styles.videoGradient} />
+
+        <div style={styles.leftContent}>
+
+          {/* LOGO */}
+
+          <div style={styles.logoContainer}>
+
+            <h1 style={styles.logoText}>
+              PORTNET
+            </h1>
+
+            <p style={styles.logoSubtext}>
+              — COMMERCE EXTÉRIEUR —
+            </p>
+
+          </div>
+
+          {/* BADGE */}
+
+          <div style={styles.badgeLine}>
+
+            <span style={styles.badgeText}>
+              Votre Espace
+            </span>
+
+          </div>
+
+          {/* TITRE */}
+
+          <h2 style={styles.mainTitle}>
+            Franchise
+            <br />
+
+            <span style={styles.titleAccent}>
+              Douanière
+            </span>
+          </h2>
+
+          {/* DESCRIPTION */}
+
+          <p style={styles.descriptionText}>
+            Le Portail Marocain des Procédures du
+            Commerce Extérieur met à votre disposition
+            un espace sécurisé pour gérer vos demandes
+            de franchise douanière.
+          </p>
+
+          {/* FEATURES */}
+
+          <div style={styles.featuresContainer}>
+
+            <div style={styles.featureBadge}>
+              <span style={styles.featureIcon}>
+                🛡️
+              </span>
+
+              Connexion sécurisée
+            </div>
+
+            <div style={styles.featureBadge}>
+              <span style={styles.featureIcon}>
+                🕒
+              </span>
+
+              Disponibilité 24/24
+            </div>
+
+            <div style={styles.featureBadge}>
+              <span style={styles.featureIcon}>
+                📈
+              </span>
+
+              Performance et traçabilité
+            </div>
+
+          </div>
+
         </div>
       </div>
 
+      {/* ========================================================
+          PARTIE DROITE
+      ======================================================== */}
+
       <div style={styles.rightSection}>
+
         <div style={styles.formCard}>
-          <h3 style={styles.formTitle}>Créer mon espace</h3>
-          <p style={styles.formSubtitle}>
-            Renseignez vos informations pour créer votre compte opérateur.
-          </p>
 
-          {message && <p style={styles.successAlert}>{message}</p>}
-          {error && <p style={styles.errorAlert}>{error}</p>}
+          {/* ====================================================
+              HEADER
+          ==================================================== */}
 
-          {step === 1 ? (
-            <form onSubmit={handleStartRegister}>
+          <div style={styles.formHeader}>
+
+            <div>
+
+              <h3 style={styles.formTitle}>
+                Créer mon espace
+              </h3>
+
+              <p style={styles.formSubtitle}>
+                Créez votre espace opérateur sécurisé
+              </p>
+
+            </div>
+
+          </div>
+
+          {/* ====================================================
+              INDICATEUR ÉTAPES PRINCIPALES
+          ==================================================== */}
+
+          <div style={styles.stepsContainer}>
+
+            <div style={styles.stepItem}>
+
               <div
                 style={{
-                  marginBottom: "15px",
-                  fontWeight: "bold",
-                  textAlign: "center",
+                  ...styles.stepCircle,
+                  ...styles.stepActive,
                 }}
               >
-                Étape {formStep} sur 2 :{" "}
-                {formStep === 1
-                  ? "Informations Personnelles"
-                  : "Informations Entreprise"}
+                1
               </div>
 
-              {/* 🟢 SOUS-ÉTAPE 1 : INFORMATIONS PERSONNELLES */}
+              <span
+                style={{
+                  ...styles.stepText,
+                  ...styles.stepTextActive,
+                }}
+              >
+                Informations
+              </span>
+
+            </div>
+
+            <div style={styles.stepLine} />
+
+            <div style={styles.stepItem}>
+
+              <div
+                style={{
+                  ...styles.stepCircle,
+
+                  ...(step === 2
+                    ? styles.stepActive
+                    : styles.stepInactive),
+                }}
+              >
+                2
+              </div>
+
+              <span
+                style={{
+                  ...styles.stepText,
+
+                  ...(step === 2
+                    ? styles.stepTextActive
+                    : {}),
+                }}
+              >
+                Vérification
+              </span>
+
+            </div>
+
+          </div>
+
+          {/* ====================================================
+              ALERT SUCCESS
+          ==================================================== */}
+
+          {message && (
+            <div style={styles.successAlert}>
+
+              <span style={styles.alertIcon}>
+                ✓
+              </span>
+
+              <span>
+                {message}
+              </span>
+
+            </div>
+          )}
+
+          {/* ====================================================
+              ALERT ERROR
+          ==================================================== */}
+
+          {error && (
+            <div style={styles.errorAlert}>
+
+              <span style={styles.alertIcon}>
+                !
+              </span>
+
+              <span>
+                {error}
+              </span>
+
+            </div>
+          )}
+
+          {/* ====================================================
+              FORMULAIRE INSCRIPTION
+          ==================================================== */}
+
+          {step === 1 ? (
+
+            <form
+              onSubmit={handleStartRegister}
+            >
+
+              {/* =================================================
+                  SOUS ÉTAPE
+              ================================================= */}
+
+              <div style={styles.subStepTitle}>
+
+                Étape {formStep} sur 2
+
+                <span>
+                  {formStep === 1
+                    ? "Informations personnelles"
+                    : "Informations entreprise"}
+                </span>
+
+              </div>
+
+              {/* =================================================
+                  INFORMATIONS PERSONNELLES
+              ================================================= */}
+
               {formStep === 1 && (
                 <>
+
+                  {/* NOM */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Nom</label>
+
+                    <label style={styles.label}>
+                      Nom
+                    </label>
+
                     <input
                       type="text"
                       name="nom"
                       value={formData.nom}
-                      onChange={handleInputChange}
+                      onChange={
+                        handleInputChange
+                      }
                       required
+                      autoComplete="family-name"
                       style={styles.input}
+                      placeholder="Votre nom"
                     />
+
                   </div>
 
+                  {/* PRÉNOM */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Prénom</label>
+
+                    <label style={styles.label}>
+                      Prénom
+                    </label>
+
                     <input
                       type="text"
                       name="prenom"
-                      value={formData.prenom}
-                      onChange={handleInputChange}
+                      value={
+                        formData.prenom
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
-                      style={{ ...styles.input }}
+                      autoComplete="given-name"
+                      style={styles.input}
+                      placeholder="Votre prénom"
                     />
+
                   </div>
 
+                  {/* TÉLÉPHONE FIXE */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Téléphone Fixe</label>
+
+                    <label style={styles.label}>
+                      Téléphone fixe
+                    </label>
+
                     <input
                       type="text"
                       name="telephoneFixe"
-                      value={formData.telephoneFixe}
-                      onChange={handleInputChange}
+                      value={
+                        formData.telephoneFixe
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       style={styles.input}
+                      placeholder="05XXXXXXXX"
                     />
+
                   </div>
 
+                  {/* MOBILE */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Téléphone Mobile</label>
+
+                    <label style={styles.label}>
+                      Téléphone mobile
+                    </label>
+
                     <input
                       type="text"
                       name="telephoneMobile"
-                      value={formData.telephoneMobile}
-                      onChange={handleInputChange}
+                      value={
+                        formData.telephoneMobile
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
+                      placeholder="06XXXXXXXX"
                     />
+
                   </div>
 
+                  {/* ADRESSE */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Adresse</label>
+
+                    <label style={styles.label}>
+                      Adresse
+                    </label>
+
                     <input
                       type="text"
                       name="adresse"
-                      value={formData.adresse}
-                      onChange={handleInputChange}
+                      value={
+                        formData.adresse
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
+                      placeholder="Votre adresse"
                     />
+
                   </div>
 
+                  {/* EMAIL */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Adresse Email</label>
+
+                    <label style={styles.label}>
+                      Adresse Email
+                    </label>
+
                     <input
                       type="email"
                       name="email"
-                      value={formData.email}
-                      onChange={handleInputChange}
+                      value={
+                        formData.email
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
+                      autoComplete="email"
                       style={styles.input}
+                      placeholder="exemple@email.com"
                     />
+
                   </div>
 
-                  {/* SCAN FACIAL */}
+                  {/* =================================================
+                      RECONNAISSANCE FACIALE
+                  ================================================= */}
+
                   <div style={styles.inputGroup}>
+
                     <label style={styles.label}>
-                      Reconnaissance faciale (Requis)
+                      Reconnaissance faciale
                     </label>
+
                     {!formData.faceDescriptor ? (
+
                       <button
                         type="button"
                         onClick={openCamera}
-                        style={styles.cameraButton}
+                        disabled={isScanning}
+                        style={{
+                          ...styles.cameraButton,
+
+                          opacity:
+                            isScanning
+                              ? 0.7
+                              : 1,
+
+                          cursor:
+                            isScanning
+                              ? "not-allowed"
+                              : "pointer",
+                        }}
                       >
+
+                        <span style={styles.cameraIcon}>
+                          📷
+                        </span>
+
                         {isScanning
                           ? "Chargement de la caméra..."
-                          : "📷 Scanner mon visage"}
+                          : "Scanner mon visage"}
+
                       </button>
+
                     ) : (
-                      <div style={styles.faceSuccessBadge}>
-                        ✅ Visage enregistré !
+
+                      <div
+                        style={
+                          styles.faceSuccessBadge
+                        }
+                      >
+
+                        <span>
+                          ✓ Visage enregistré
+                        </span>
+
                         <button
                           type="button"
-                          onClick={openCamera}
-                          style={styles.reScanLink}
+                          onClick={
+                            openCamera
+                          }
+                          style={
+                            styles.reScanLink
+                          }
                         >
                           Refaire
                         </button>
+
                       </div>
+
                     )}
+
                   </div>
 
-                  {/* WEBCAM MODAL */}
+                  {/* =================================================
+                      CAMERA
+                  ================================================= */}
+
                   {showCamera && (
-                    <div style={styles.cameraModal}>
+
+                    <div
+                      style={
+                        styles.cameraModal
+                      }
+                    >
+
+                      <div
+                        style={
+                          styles.cameraTitle
+                        }
+                      >
+                        Positionnez votre visage
+                        devant la caméra
+                      </div>
+
                       <video
                         ref={videoRef}
                         autoPlay
                         playsInline
                         muted
-                        style={styles.videoPreview}
+                        style={
+                          styles.videoPreview
+                        }
                       />
+
                       <div
-                        style={{
-                          display: "flex",
-                          gap: "10px",
-                          marginTop: "10px",
-                        }}
+                        style={
+                          styles.cameraActions
+                        }
                       >
+
                         <button
                           type="button"
-                          onClick={captureFace}
-                          disabled={isScanning}
-                          style={styles.captureButton}
+                          onClick={
+                            captureFace
+                          }
+                          disabled={
+                            isScanning
+                          }
+                          style={{
+                            ...styles.captureButton,
+
+                            opacity:
+                              isScanning
+                                ? 0.7
+                                : 1,
+
+                            cursor:
+                              isScanning
+                                ? "not-allowed"
+                                : "pointer",
+                          }}
                         >
+
                           {isScanning
                             ? "Analyse..."
                             : "Capturer mon visage"}
+
                         </button>
+
                         <button
                           type="button"
-                          onClick={closeCamera}
-                          style={styles.cancelCameraButton}
+                          onClick={
+                            closeCamera
+                          }
+                          style={
+                            styles.cancelCameraButton
+                          }
                         >
                           Annuler
                         </button>
+
                       </div>
+
                     </div>
+
                   )}
 
+                  {/* =================================================
+                      PASSWORD
+                  ================================================= */}
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Mot de passe</label>
+
+                    <label style={styles.label}>
+                      Mot de passe
+                    </label>
+
                     <input
                       type="password"
                       name="password"
-                      value={formData.password}
-                      onChange={handleInputChange}
-                      maxLength={20}
+                      value={
+                        formData.password
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
+                      maxLength={20}
+                      autoComplete="new-password"
                       style={styles.input}
                       placeholder="••••••••"
                     />
+
                     {formData.password &&
-                      !passwordRegex.test(formData.password) && (
-                        <span style={styles.fieldError}>
-                          Au moins 10 caractères, incluant lettres, chiffres et un
-                          caractère spécial (@$!%*?&.#_-).
+                      !passwordRegex.test(
+                        formData.password
+                      ) && (
+
+                        <span
+                          style={
+                            styles.fieldError
+                          }
+                        >
+                          10 à 20 caractères,
+                          avec lettres, chiffres
+                          et caractère spécial
+                          (@$!%*?&.#_-).
                         </span>
+
                       )}
+
                   </div>
 
+                  {/* =================================================
+                      CONFIRM PASSWORD
+                  ================================================= */}
+
                   <div style={styles.inputGroup}>
+
                     <label style={styles.label}>
                       Confirmer le mot de passe
                     </label>
+
                     <input
                       type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      maxLength={20}
+                      value={
+                        confirmPassword
+                      }
+                      onChange={(e) =>
+                        setConfirmPassword(
+                          e.target.value
+                        )
+                      }
                       required
+                      maxLength={20}
+                      autoComplete="new-password"
                       style={styles.input}
+                      placeholder="••••••••"
                     />
+
                     {confirmPassword &&
-                      formData.password !== confirmPassword && (
-                        <span style={styles.fieldError}>
-                          Les mots de passe ne correspondent pas.
+                      formData.password !==
+                        confirmPassword && (
+
+                        <span
+                          style={
+                            styles.fieldError
+                          }
+                        >
+                          Les mots de passe ne
+                          correspondent pas.
                         </span>
+
                       )}
+
                   </div>
+
+                  {/* SUIVANT */}
 
                   <button
                     type="button"
-                    onClick={handleNextStep}
-                    style={styles.primaryButton}
+                    onClick={
+                      handleNextStep
+                    }
+                    style={
+                      styles.primaryButton
+                    }
                   >
-                    Suivant ➔
+                    Continuer
+
                   </button>
+
                 </>
               )}
 
-              {/* 🟢 SOUS-ÉTAPE 2 : INFORMATIONS ENTREPRISE */}
+              {/* =================================================
+                  INFORMATIONS ENTREPRISE
+              ================================================= */}
+
               {formStep === 2 && (
                 <>
+
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Raison sociale</label>
+
+                    <label style={styles.label}>
+                      Raison sociale
+                    </label>
+
                     <input
                       type="text"
                       name="raisonSociale"
-                      value={formData.raisonSociale}
-                      onChange={handleInputChange}
+                      value={
+                        formData.raisonSociale
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Centre RC</label>
+
+                    <label style={styles.label}>
+                      Centre RC
+                    </label>
+
                     <input
                       type="text"
                       name="centreRC"
-                      value={formData.centreRC}
-                      onChange={handleInputChange}
+                      value={
+                        formData.centreRC
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>IFU</label>
+
+                    <label style={styles.label}>
+                      IFU
+                    </label>
+
                     <input
                       type="text"
                       name="ifu"
-                      value={formData.ifu}
-                      onChange={handleInputChange}
+                      value={
+                        formData.ifu
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>N° d'Enregistrement</label>
+
+                    <label style={styles.label}>
+                      N° d'enregistrement
+                    </label>
+
                     <input
                       type="text"
                       name="numeroEnregistrement"
-                      value={formData.numeroEnregistrement}
-                      onChange={handleInputChange}
+                      value={
+                        formData.numeroEnregistrement
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>N° RC</label>
+
+                    <label style={styles.label}>
+                      N° RC
+                    </label>
+
                     <input
                       type="text"
                       name="numeroRC"
-                      value={formData.numeroRC}
-                      onChange={handleInputChange}
+                      value={
+                        formData.numeroRC
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Code PIN</label>
+
+                    <label style={styles.label}>
+                      Code PIN
+                    </label>
+
                     <input
                       type="text"
                       name="codePIN"
-                      value={formData.codePIN}
-                      onChange={handleInputChange}
+                      value={
+                        formData.codePIN
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Taxe Professionnelle</label>
+
+                    <label style={styles.label}>
+                      Taxe professionnelle
+                    </label>
+
                     <input
                       type="text"
                       name="taxeProfessionnelle"
-                      value={formData.taxeProfessionnelle}
-                      onChange={handleInputChange}
+                      value={
+                        formData.taxeProfessionnelle
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>N° Fichier DCE</label>
+
+                    <label style={styles.label}>
+                      N° fichier DCE
+                    </label>
+
                     <input
                       type="text"
                       name="numeroFichierDCE"
-                      value={formData.numeroFichierDCE}
-                      onChange={handleInputChange}
+                      value={
+                        formData.numeroFichierDCE
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>N° Voie</label>
+
+                    <label style={styles.label}>
+                      N° voie
+                    </label>
+
                     <input
                       type="text"
                       name="numeroVoie"
-                      value={formData.numeroVoie}
-                      onChange={handleInputChange}
+                      value={
+                        formData.numeroVoie
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Libellé Voie</label>
+
+                    <label style={styles.label}>
+                      Libellé voie
+                    </label>
+
                     <input
                       type="text"
                       name="libelleVoie"
-                      value={formData.libelleVoie}
-                      onChange={handleInputChange}
+                      value={
+                        formData.libelleVoie
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Code Postal</label>
+
+                    <label style={styles.label}>
+                      Code postal
+                    </label>
+
                     <input
                       type="text"
                       name="codePostal"
-                      value={formData.codePostal}
-                      onChange={handleInputChange}
+                      value={
+                        formData.codePostal
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
                   <div style={styles.inputGroup}>
-                    <label style={styles.label}>Localité</label>
+
+                    <label style={styles.label}>
+                      Localité
+                    </label>
+
                     <input
                       type="text"
                       name="localite"
-                      value={formData.localite}
-                      onChange={handleInputChange}
+                      value={
+                        formData.localite
+                      }
+                      onChange={
+                        handleInputChange
+                      }
                       required
                       style={styles.input}
                     />
+
                   </div>
 
+                  {/* =================================================
+                      ACTIONS
+                  ================================================= */}
+
                   <div
-                    style={{
-                      display: "flex",
-                      gap: "10px",
-                      marginTop: "15px",
-                    }}
+                    style={
+                      styles.formActions
+                    }
                   >
+
                     <button
                       type="button"
-                      onClick={() => setFormStep(1)}
-                      style={styles.cancelCameraButton}
+                      onClick={() => {
+                        setError("");
+                        setMessage("");
+                        setFormStep(1);
+                      }}
+                      style={
+                        styles.cancelCameraButton
+                      }
                     >
-                      ⬅ Retour
+                      ← Retour
                     </button>
 
                     <button
@@ -668,483 +1477,1527 @@ function Register() {
                       disabled={isLoading}
                       style={{
                         ...styles.primaryButton,
-                        opacity: isLoading ? 0.7 : 1,
-                        cursor: isLoading ? "not-allowed" : "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: "8px",
+
+                        opacity:
+                          isLoading
+                            ? 0.7
+                            : 1,
+
+                        cursor:
+                          isLoading
+                            ? "not-allowed"
+                            : "pointer",
+
+                        flex: 1,
                       }}
                     >
+
                       {isLoading ? (
                         <>
-                          <svg
-                            width="18"
-                            height="18"
-                            viewBox="0 0 24 24"
-                            xmlns="http://www.w3.org/2000/svg"
-                            style={{
-                              animation: "spin 1s linear infinite",
-                            }}
-                          >
-                            <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                            <circle
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                              strokeDasharray="31.4 31.4"
-                              opacity="0.3"
-                            />
-                            <circle
-                              cx="12"
-                              cy="12"
-                              r="10"
-                              fill="none"
-                              stroke="currentColor"
-                              strokeWidth="4"
-                              strokeDasharray="15 31.4"
-                            />
-                          </svg>
+                          <span
+                            style={
+                              styles.spinner
+                            }
+                          />
+
                           Envoi en cours...
                         </>
                       ) : (
-                        "S'inscrire"
+                        <>
+                          S'inscrire
+
+
+                        </>
                       )}
+
                     </button>
+
                   </div>
+
                 </>
               )}
 
-              <div style={styles.loginPromptContainer}>
-                <span style={styles.loginPromptText}>
-                  Vous avez déjà un compte ?{" "}
+              {/* =================================================
+                  LOGIN
+              ================================================= */}
+
+              <div
+                style={
+                  styles.registerPromptContainer
+                }
+              >
+
+                <span
+                  style={
+                    styles.registerPromptText
+                  }
+                >
+                  Vous avez déjà un compte ?
                 </span>
+
                 <button
                   type="button"
-                  onClick={() => navigate("/login")}
-                  style={styles.loginLinkButton}
+                  onClick={() =>
+                    navigate("/login")
+                  }
+                  style={
+                    styles.registerLinkButton
+                  }
                 >
                   Se connecter
                 </button>
+
               </div>
+
             </form>
+
           ) : (
+
+            /* ==================================================
+               OTP
+            ================================================== */
+
             <div>
+
               {!isCompleted ? (
-                <form onSubmit={handleConfirmRegister}>
-                  <div style={styles.inputGroup}>
-                    <label style={styles.label}>Code de confirmation</label>
+
+                <form
+                  onSubmit={
+                    handleConfirmRegister
+                  }
+                >
+
+                  {/* INFO EMAIL */}
+
+                  <div
+                    style={
+                      styles.otpInfo
+                    }
+                  >
+
+                    <div
+                      style={
+                        styles.otpIcon
+                      }
+                    >
+                      ✉
+                    </div>
+
+                    <div>
+
+                      <strong>
+                        Vérifiez votre adresse email
+                      </strong>
+
+                      <p>
+                        Un code de vérification
+                        a été envoyé à :
+                      </p>
+
+                      <span
+                        style={
+                          styles.emailHighlight
+                        }
+                      >
+                        {formData.email}
+                      </span>
+
+                    </div>
+
+                  </div>
+
+                  {/* CODE */}
+
+                  <div
+                    style={
+                      styles.inputGroup
+                    }
+                  >
+
+                    <label
+                      style={
+                        styles.label
+                      }
+                    >
+                      Code de vérification
+                    </label>
+
                     <input
                       type="text"
                       value={code}
                       onChange={(e) => {
-                        const val = e.target.value
-                          .replace(/\D/g, "")
-                          .slice(0, 6);
-                        setCode(val);
+                        const value =
+                          e.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 6);
+
+                        setCode(value);
                       }}
-                      maxLength={6}
                       required
-                      style={styles.inputOtp}
-                      placeholder="123456"
+                      maxLength={6}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      style={
+                        styles.inputOtp
+                      }
+                      placeholder="000000"
                     />
+
                   </div>
+
+                  {/* VALIDATION */}
 
                   <button
                     type="submit"
                     disabled={isLoading}
                     style={{
-                      ...styles.successButton,
-                      opacity: isLoading ? 0.7 : 1,
-                      cursor: isLoading ? "not-allowed" : "pointer",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      gap: "8px",
+                      ...styles.primaryButton,
+
+                      opacity:
+                        isLoading
+                          ? 0.7
+                          : 1,
+
+                      cursor:
+                        isLoading
+                          ? "not-allowed"
+                          : "pointer",
                     }}
                   >
+
                     {isLoading ? (
                       <>
-                        <svg
-                          width="18"
-                          height="18"
-                          viewBox="0 0 24 24"
-                          xmlns="http://www.w3.org/2000/svg"
-                          style={{ animation: "spin 1s linear infinite" }}
-                        >
-                          <style>{`@keyframes spin { 100% { transform: rotate(360deg); } }`}</style>
-                          <circle
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                            strokeDasharray="31.4 31.4"
-                            opacity="0.3"
-                          />
-                          <circle
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                            strokeDasharray="15 31.4"
-                          />
-                        </svg>
+                        <span
+                          style={
+                            styles.spinner
+                          }
+                        />
+
                         Validation...
                       </>
                     ) : (
-                      "Valider le code"
+                      <>
+                        Valider le code
+
+                        <span
+                          style={
+                            styles.buttonArrow
+                          }
+                        >
+                          →
+                        </span>
+                      </>
                     )}
+
                   </button>
+
+                  {/* RETOUR */}
+
                   <button
                     type="button"
-                    onClick={() => window.location.reload()}
-                    style={styles.loginLinkButton}
+                    onClick={() => {
+                      setStep(1);
+                      setFormStep(1);
+                      setCode("");
+                      setError("");
+                      setMessage("");
+                    }}
+                    style={
+                      styles.retryButton
+                    }
                   >
-                    Réessayer l'inscription
+                    ← Réessayer l'inscription
                   </button>
+
                 </form>
+
               ) : (
-                <button
-                  onClick={() => navigate("/login")}
-                  style={styles.primaryButton}
+
+                /* =================================================
+                   INSCRIPTION TERMINÉE
+                ================================================= */
+
+                <div
+                  style={
+                    styles.completedContainer
+                  }
                 >
-                  Se connecter maintenant
-                </button>
+
+                  <div
+                    style={
+                      styles.completedIcon
+                    }
+                  >
+                    ✓
+                  </div>
+
+                  <h3
+                    style={
+                      styles.completedTitle
+                    }
+                  >
+                    Compte créé avec succès
+                  </h3>
+
+                  <p
+                    style={
+                      styles.completedText
+                    }
+                  >
+                    Votre adresse email a été
+                    vérifiée et votre compte
+                    opérateur est maintenant
+                    activé.
+                  </p>
+
+                  <button
+                    type="button"
+                    onClick={() =>
+                      navigate("/login")
+                    }
+                    style={
+                      styles.primaryButton
+                    }
+                  >
+                    Se connecter maintenant
+                    <span
+                      style={
+                        styles.buttonArrow
+                      }
+                    >
+                      →
+                    </span>
+                  </button>
+
+                </div>
+
               )}
+
             </div>
+
           )}
+
+          {/* ====================================================
+              FOOTER
+          ==================================================== */}
+
+          <div
+            style={
+              styles.formFooter
+            }
+          >
+
+            <span>
+              PORTNET
+            </span>
+
+            <span
+              style={
+                styles.footerDot
+              }
+            >
+              •
+            </span>
+
+            <span>
+              Guichet Unique National
+            </span>
+
+          </div>
+
         </div>
+
       </div>
+
     </div>
   );
 }
 
+/* ==============================================================
+   STYLES
+================================================================ */
 
 const styles = {
+
+  /* ============================================================
+     CONTAINER
+  ============================================================ */
+
   container: {
+    position: "relative",
+
     display: "flex",
-    position: "absolute",
-    top: 0,
-    left: 0,
+
     width: "100vw",
+
     minHeight: "100vh",
+
     margin: 0,
     padding: 0,
+
     boxSizing: "border-box",
-    fontFamily: '"Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+
+    overflow: "hidden",
+
+    fontFamily:
+      '"Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
+
     backgroundColor: "#ffffff",
   },
 
+  /* ============================================================
+     LEFT
+  ============================================================ */
+
   leftSection: {
-    flex: 1,
-    backgroundColor: "#f4f6f8",
-    backgroundImage: `linear-gradient(rgba(201, 196, 196, 0.45), rgba(255, 255, 255, 0.88 )), url(${MonImageFond})`,
-    backgroundSize: "cover",
-    backgroundPosition: "center",
-    backgroundRepeat: "no-repeat",
-    padding: "0px 60px 60px 60px",
-    display: "flex",
-    flexDirection: "column",
-    justifyContent: "center",
-    alignItems: "center",
-    textAlign: "center",
-    borderRight: "1px solid #e1e4e8",
     position: "relative",
-    zIndex: 1,
+
+    flex: "1.05",
+
+    minWidth: 0,
+
+    minHeight: "100vh",
+
+    overflow: "hidden",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    textAlign: "center",
+
+    color: "#ffffff",
   },
-  logoContainer: {
+
+  /* ============================================================
+     VIDEO
+  ============================================================ */
+
+  backgroundVideo: {
     position: "absolute",
-    top: "0px",
-    left: "50%",
-    transform: "translateX(-50%)",
+
+    top: 0,
+    left: 0,
+
+    width: "100%",
+    height: "100%",
+
+    objectFit: "cover",
+
+    objectPosition: "center",
+
+    zIndex: 0,
+
+    transform: "scale(1.02)",
   },
+
+  /* ============================================================
+     OVERLAY
+  ============================================================ */
+
+  videoOverlay: {
+    position: "absolute",
+
+    inset: 0,
+
+    zIndex: 1,
+
+    background:
+      "rgba(3, 24, 55, 0.58)",
+  },
+
+  videoGradient: {
+    position: "absolute",
+
+    inset: 0,
+
+    zIndex: 2,
+
+    pointerEvents: "none",
+  },
+
+  /* ============================================================
+     LEFT CONTENT
+  ============================================================ */
+
+  leftContent: {
+    position: "relative",
+
+    zIndex: 5,
+
+    width: "100%",
+
+    maxWidth: "600px",
+
+    padding: "50px",
+
+    boxSizing: "border-box",
+
+    display: "flex",
+
+    flexDirection: "column",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+  },
+
+  /* ============================================================
+     LOGO
+  ============================================================ */
+
+  logoContainer: {
+    marginBottom: "55px",
+  },
+
   logoText: {
-    fontSize: "50px",
-    fontWeight: "500",
-    fontFamily: "Roboto, serif",
-    letterSpacing: "3px",
-    color: "#00438b",
-    marginBottom: "5px",
-    textShadow: "2px 2px 4px rgba(0, 0, 0, 0.5)",
+    margin: 0,
+
+    fontSize: "58px",
+
+    lineHeight: "1",
+
+    fontWeight: "800",
+
+    fontFamily:
+      '"Times New Roman", Georgia, serif',
+
+    letterSpacing: "4px",
+
+    color: "#ffffff",
+
+    textShadow:
+      "0 5px 20px rgba(0,0,0,0.40)",
   },
+
   logoSubtext: {
+    margin: "8px 0 0",
+
+    color: "#F5B719",
+
     fontSize: "10px",
-    letterSpacing: "2px",
-    color: "#faab00",
-    margin: "0 0 0 0",
-    fontWeight: "600",
-    fontFamily: "Roboto, serif",
+
+    fontWeight: "700",
+
+    letterSpacing: "2.5px",
   },
+
+  /* ============================================================
+     BADGE
+  ============================================================ */
+
   badgeLine: {
     display: "flex",
+
     alignItems: "center",
-    gap: "10px",
-    marginBottom: "10px",
+
+    justifyContent: "center",
+
+    marginBottom: "16px",
   },
+
   badgeText: {
-    fontSize: "40px",
-    fontWeight: "100",
-    fontFamily: "Roboto, serif",
-    color: "#00438b",
-    letterSpacing: "1px",
+    padding: "8px 18px",
+
+    borderRadius: "30px",
+
+    background:
+      "rgba(245,183,25,0.12)",
+
+    border:
+      "1px solid rgba(245,183,25,0.45)",
+
+    color: "#F5B719",
+
+    fontSize: "11px",
+
+    fontWeight: "800",
+
+    letterSpacing: "2px",
+
+    textTransform: "uppercase",
   },
+
+  /* ============================================================
+     TITLE
+  ============================================================ */
+
   mainTitle: {
-    fontSize: "36px",
-    color: "rgb(5, 5, 5)",
-    fontFamily: "Roboto, serif",
-    lineHeight: "1.2",
+    margin: 0,
+
+    color: "#ffffff",
+
+    fontSize:
+      "clamp(2.5rem, 4vw, 4.2rem)",
+
+    lineHeight: "1.05",
+
     fontWeight: "700",
-    marginBottom: "25px",
-    letterSpacing: "1px",
+
+    letterSpacing: "-1.8px",
+
+    textShadow:
+      "0 7px 25px rgba(0,0,0,0.35)",
   },
-  /*mainTitleAccent: {
-    color: '#00438b',
-    borderBottom: '3px solid #2f855a',
-    display: 'inline-block',
-    paddingBottom: '2px',
-  },*/
+
+  titleAccent: {
+    color: "#F5B719",
+  },
+
+  /* ============================================================
+     DESCRIPTION
+  ============================================================ */
+
   descriptionText: {
-    fontSize: "15px",
-    color: "#000000",
-    lineHeight: "1.6",
-    marginBottom: "40px",
     maxWidth: "500px",
+
+    margin:
+      "22px auto 32px",
+
+    color:
+      "rgba(255,255,255,0.80)",
+
+    fontSize: "14px",
+
+    lineHeight: "1.7",
+
+    fontWeight: "400",
   },
+
+  /* ============================================================
+     FEATURES
+  ============================================================ */
+
   featuresContainer: {
     display: "flex",
-    gap: "12px",
+
+    justifyContent: "center",
+
+    gap: "10px",
+
     flexWrap: "wrap",
   },
+
   featureBadge: {
-    backgroundColor: "#faab00",
-    padding: "8px 16px",
-    borderRadius: "20px",
-    fontSize: "13px",
-    color: "#4a5568",
-    border: "1px solid #e2e8f0",
-    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-  },
-  rightSection: {
-    flex: 1,
     display: "flex",
+
     alignItems: "center",
-    justifyContent: "center",
-    padding: "40px",
+
+    gap: "6px",
+
+    padding: "9px 13px",
+
+    borderRadius: "30px",
+
+    background:
+      "rgba(255,255,255,0.10)",
+
+    border:
+      "1px solid rgba(255,255,255,0.20)",
+
+    backdropFilter: "blur(10px)",
+
+    WebkitBackdropFilter: "blur(10px)",
+
+    color:
+      "rgba(255,255,255,0.90)",
+
+    fontSize: "10px",
+
+    fontWeight: "600",
   },
+
+  featureIcon: {
+    fontSize: "12px",
+  },
+
+  /* ============================================================
+     RIGHT
+  ============================================================ */
+
+  rightSection: {
+    flex: "0.95",
+
+    minWidth: 0,
+
+    minHeight: "100vh",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    padding: "40px 70px",
+
+    boxSizing: "border-box",
+
+    background:
+      "linear-gradient(145deg, #ffffff 0%, #f7faff 100%)",
+
+    overflowY: "auto",
+  },
+
+  /* ============================================================
+     FORM CARD
+  ============================================================ */
+
   formCard: {
     width: "100%",
-    maxWidth: "460px",
+
+    maxWidth: "450px",
+
+    paddingTop: "20px",
+
+    paddingBottom: "20px",
   },
+
+  /* ============================================================
+     HEADER
+  ============================================================ */
+
+  formHeader: {
+    width: "100%",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    textAlign: "center",
+
+    marginBottom: "30px",
+  },
+
   formTitle: {
-    fontSize: "28px",
-    color: "#1a202c",
-    fontWeight: "700",
-    margin: "0 0 8px 0",
+    margin: 0,
+
+    color: "#102A43",
+
+    fontSize: "29px",
+
+    fontWeight: "750",
+
+    letterSpacing: "-0.8px",
+
+    textAlign: "center",
   },
+
   formSubtitle: {
-    fontSize: "14px",
+    margin: "5px 0 0",
+
     color: "#718096",
-    margin: "0 0 10px 0",
+
+    fontSize: "13px",
+
+    textAlign: "center",
   },
+
+  /* ============================================================
+     STEPS
+  ============================================================ */
+
+  stepsContainer: {
+    display: "flex",
+
+    alignItems: "center",
+
+    marginBottom: "28px",
+  },
+
+  stepItem: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "8px",
+  },
+
+  stepCircle: {
+    width: "28px",
+
+    height: "28px",
+
+    flexShrink: 0,
+
+    borderRadius: "50%",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    fontSize: "11px",
+
+    fontWeight: "800",
+  },
+
+  stepActive: {
+    backgroundColor: "#00438B",
+
+    color: "#ffffff",
+
+    boxShadow:
+      "0 5px 12px rgba(0,67,139,0.22)",
+  },
+
+  stepInactive: {
+    backgroundColor: "#EDF2F7",
+
+    color: "#A0AEC0",
+  },
+
+  stepText: {
+    fontSize: "10px",
+
+    color: "#A0AEC0",
+
+    fontWeight: "600",
+  },
+
+  stepTextActive: {
+    color: "#00438B",
+  },
+
+  stepLine: {
+    flex: 1,
+
+    height: "1px",
+
+    margin: "0 12px",
+
+    backgroundColor: "#E2E8F0",
+  },
+
+  /* ============================================================
+     SUB STEP
+  ============================================================ */
+
+  subStepTitle: {
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "space-between",
+
+    marginBottom: "20px",
+
+    paddingBottom: "10px",
+
+    borderBottom:
+      "1px solid #EDF2F7",
+
+    color: "#A0AEC0",
+
+    fontSize: "10px",
+
+    fontWeight: "700",
+
+    textTransform: "uppercase",
+
+    letterSpacing: "0.7px",
+  },
+
+  /* ============================================================
+     ALERTS
+  ============================================================ */
+
+  successAlert: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "9px",
+
+    marginBottom: "20px",
+
+    padding: "12px 14px",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F0FFF4",
+
+    border:
+      "1px solid #C6F6D5",
+
+    color: "#276749",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  errorAlert: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "9px",
+
+    marginBottom: "20px",
+
+    padding: "12px 14px",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#FFF5F5",
+
+    border:
+      "1px solid #FED7D7",
+
+    color: "#C53030",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  alertIcon: {
+    width: "20px",
+
+    height: "20px",
+
+    flexShrink: 0,
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    borderRadius: "50%",
+
+    fontWeight: "800",
+  },
+
+  /* ============================================================
+     INPUTS
+  ============================================================ */
+
   inputGroup: {
-    marginBottom: "18px",
+    marginBottom: "19px",
+
     textAlign: "left",
   },
+
   label: {
     display: "block",
-    fontSize: "14px",
-    fontWeight: "600",
-    color: "#2d3748",
-    marginBottom: "6px",
+
+    marginBottom: "7px",
+
+    color: "#2D3748",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
   },
+
   input: {
     width: "100%",
-    padding: "11px 14px",
-    border: "1px solid #cbd5e0",
-    borderRadius: "10px",
-    backgroundColor: "#d3e1f0",
-    fontSize: "15px",
-    color: "#020202",
+
+    height: "48px",
+
+    padding: "0 15px",
+
     boxSizing: "border-box",
-    transition: "border-color 0.2s",
-    outline: "none",
-    fontWeight: "bold",
-  },
-  selectInput: {
-    width: "100%",
-    padding: "11px 14px",
-    border: "1px solid #cbd5e0",
+
+    border:
+      "1px solid #CBD5E0",
+
     borderRadius: "10px",
-    backgroundColor: "#d3e1f0",
-    fontSize: "15px",
-    color: "#020202",
-    boxSizing: "border-box",
+
+    backgroundColor: "#F8FAFC",
+
+    color: "#1A202C",
+
+    fontSize: "14px",
+
     outline: "none",
-    fontWeight: "bold",
-    cursor: "pointer",
+
+    transition:
+      "all 0.2s ease",
   },
+
   inputOtp: {
     width: "100%",
-    padding: "12px 14px",
-    border: "2px dashed #cbd5e0",
-    borderRadius: "6px",
-    backgroundColor: "#f7fafc",
-    fontSize: "18px",
-    textAlign: "center",
-    color: "#000000",
-    letterSpacing: "2px",
+
+    height: "58px",
+
+    padding: "0 15px",
+
     boxSizing: "border-box",
+
+    border:
+      "1.5px dashed #B8C7D9",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F8FAFC",
+
+    color: "#00438B",
+
+    fontSize: "25px",
+
+    fontWeight: "700",
+
+    textAlign: "center",
+
+    letterSpacing: "8px",
+
+    outline: "none",
   },
+
   fieldError: {
-    color: "#e53e3e",
-    fontSize: "12px",
     display: "block",
+
     marginTop: "5px",
-  },
-  successAlert: {
-    backgroundColor: "#f0fff4",
-    color: "#2f855a",
-    padding: "12px",
-    borderRadius: "4px",
-    fontSize: "14px",
-    marginBottom: "20px",
-    border: "1px solid #c6f6d5",
-  },
-  errorAlert: {
-    backgroundColor: "#fff5f5",
-    color: "#c53030",
-    padding: "12px",
-    borderRadius: "4px",
-    fontSize: "14px",
-    marginBottom: "20px",
-    border: "1px solid #fed7d7",
-  },
-  otpNotice: {
-    fontSize: "14px",
-    color: "#099b22",
+
+    color: "#C53030",
+
+    fontSize: "10px",
+
     lineHeight: "1.5",
-    marginBottom: "20px",
   },
+
+  /* ============================================================
+     PRIMARY BUTTON
+  ============================================================ */
+
   primaryButton: {
     width: "100%",
-    padding: "13px",
-    backgroundColor: "#1a365d",
-    color: "#ffffff",
+
+    minHeight: "48px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    gap: "10px",
+
     border: "none",
-    borderRadius: "4px",
-    fontSize: "16px",
-    fontWeight: "600",
-    cursor: "pointer",
-    marginTop: "10px",
-  },
-  successButton: {
-    width: "100%",
-    padding: "13px",
-    backgroundColor: "#2f855a",
+
+    borderRadius: "10px",
+
+    background:
+      "linear-gradient(135deg, #00438B, #0065B3)",
+
     color: "#ffffff",
-    border: "none",
-    borderRadius: "4px",
-    fontSize: "16px",
-    fontWeight: "600",
+
+    fontSize: "13px",
+
+    fontWeight: "700",
+
     cursor: "pointer",
-    marginTop: "10px",
+
+    boxShadow:
+      "0 8px 20px rgba(0,67,139,0.20)",
+
+    transition:
+      "all 0.25s ease",
   },
 
-  loginPromptContainer: {
+  buttonArrow: {
+    fontSize: "18px",
+
+    lineHeight: "1",
+  },
+
+  spinner: {
+    width: "16px",
+
+    height: "16px",
+
+    border:
+      "2px solid rgba(255,255,255,0.35)",
+
+    borderTop:
+      "2px solid #ffffff",
+
+    borderRadius: "50%",
+
+    animation:
+      "registerSpin 0.8s linear infinite",
+  },
+
+  /* ============================================================
+     REGISTER PROMPT
+  ============================================================ */
+
+  registerPromptContainer: {
+    marginTop: "22px",
+
     textAlign: "center",
-    marginTop: "20px",
   },
-  loginPromptText: {
-    fontSize: "14px",
+
+  registerPromptText: {
     color: "#718096",
+
+    fontSize: "12px",
   },
-  loginLinkButton: {
-    background: "none",
-    border: "none",
-    color: "#00438b",
-    fontSize: "14px",
-    fontWeight: "bold",
-    cursor: "pointer",
+
+  registerLinkButton: {
+    marginLeft: "5px",
+
     padding: 0,
+
+    border: "none",
+
+    background: "none",
+
+    color: "#00438B",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
+
+    cursor: "pointer",
+
     textDecoration: "underline",
   },
-  //CSS de reconnaissance faciale
+
+  /* ============================================================
+     CAMERA BUTTON
+  ============================================================ */
+
   cameraButton: {
     width: "100%",
-    padding: "10px",
-    backgroundColor: "#e2e8f0",
-    color: "#2d3748",
-    border: "1px dashed #4a5568",
-    borderRadius: "8px",
-    fontSize: "14px",
-    fontWeight: "bold",
+
+    minHeight: "48px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    gap: "8px",
+
+    padding: "10px 15px",
+
+    border:
+      "1px dashed #B8C7D9",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F8FAFC",
+
+    color: "#00438B",
+
+    fontSize: "13px",
+
+    fontWeight: "700",
+
     cursor: "pointer",
+
+    transition:
+      "all 0.2s ease",
   },
 
+  cameraIcon: {
+    fontSize: "16px",
+  },
+
+  /* ============================================================
+     FACE SUCCESS
+  ============================================================ */
+
   faceSuccessBadge: {
-    backgroundColor: "#c6f6d5",
-    color: "#22543d",
-    padding: "10px 14px",
-    borderRadius: "8px",
-    fontSize: "13px",
-    fontWeight: "bold",
     display: "flex",
-    justifyContent: "space-between",
+
     alignItems: "center",
+
+    justifyContent: "space-between",
+
+    minHeight: "48px",
+
+    padding: "0 14px",
+
+    boxSizing: "border-box",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#F0FFF4",
+
+    border:
+      "1px solid #C6F6D5",
+
+    color: "#276749",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
   },
 
   reScanLink: {
-    background: "none",
+    padding: 0,
+
     border: "none",
-    color: "#2b6cb0",
+
+    background: "none",
+
+    color: "#00438B",
+
     textDecoration: "underline",
+
     cursor: "pointer",
-    fontSize: "12px",
+
+    fontSize: "11px",
+
+    fontWeight: "700",
   },
 
+  /* ============================================================
+     CAMERA MODAL
+  ============================================================ */
+
   cameraModal: {
-    border: "1px solid #cbd5e0",
-    borderRadius: "10px",
-    padding: "12px",
-    backgroundColor: "#f8fafc",
-    marginBottom: "18px",
+    marginBottom: "19px",
+
+    padding: "15px",
+
+    borderRadius: "12px",
+
+    backgroundColor: "#F8FAFC",
+
+    border:
+      "1px solid #E2E8F0",
+
+    boxShadow:
+      "0 8px 25px rgba(0,0,0,0.05)",
+  },
+
+  cameraTitle: {
+    marginBottom: "12px",
+
+    color: "#2D3748",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
+
     textAlign: "center",
   },
 
   videoPreview: {
+    display: "block",
+
     width: "100%",
-    maxHeight: "220px",
-    borderRadius: "8px",
-    backgroundColor: "#000000",
+
+    height: "240px",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#020617",
+
     objectFit: "cover",
+
+    objectPosition: "center",
+
+  },
+
+  cameraActions: {
+    display: "flex",
+
+    gap: "10px",
+
+    marginTop: "12px",
   },
 
   captureButton: {
     flex: 1,
-    padding: "8px",
-    backgroundColor: "#2b6cb0",
-    color: "#ffffff",
+
+    minHeight: "42px",
+
+    padding: "8px 12px",
+
     border: "none",
-    borderRadius: "6px",
-    fontWeight: "bold",
+
+    borderRadius: "9px",
+
+    background:
+      "linear-gradient(135deg, #00438B, #0065B3)",
+
+    color: "#ffffff",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
+
     cursor: "pointer",
   },
 
   cancelCameraButton: {
-    padding: "8px 12px",
-    backgroundColor: "#e2e8f0",
-    color: "#4a5568",
-    border: "none",
-    borderRadius: "6px",
+    minHeight: "42px",
+
+    padding: "8px 15px",
+
+    border:
+      "1px solid #E2E8F0",
+
+    borderRadius: "9px",
+
+    backgroundColor: "#EDF2F7",
+
+    color: "#4A5568",
+
+    fontSize: "12px",
+
+    fontWeight: "600",
+
     cursor: "pointer",
   },
+
+  /* ============================================================
+     FORM ACTIONS
+  ============================================================ */
+
+  formActions: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "10px",
+
+    marginTop: "10px",
+  },
+
+  /* ============================================================
+     OTP INFO
+  ============================================================ */
+
+  otpInfo: {
+    display: "flex",
+
+    alignItems: "flex-start",
+
+    gap: "12px",
+
+    marginBottom: "22px",
+
+    padding: "15px",
+
+    borderRadius: "12px",
+
+    background:
+      "rgba(0,67,139,0.05)",
+
+    border:
+      "1px solid rgba(0,67,139,0.10)",
+
+    color: "#2D3748",
+
+    fontSize: "12px",
+
+    lineHeight: "1.5",
+  },
+
+  otpIcon: {
+    width: "35px",
+
+    height: "35px",
+
+    flexShrink: 0,
+
+    borderRadius: "10px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    backgroundColor: "#00438B",
+
+    color: "#ffffff",
+
+    fontSize: "15px",
+  },
+
+  emailHighlight: {
+    color: "#00438B",
+
+    fontWeight: "700",
+  },
+
+  /* ============================================================
+     RETRY
+  ============================================================ */
+
+  retryButton: {
+    width: "100%",
+
+    marginTop: "15px",
+
+    padding: "10px",
+
+    border: "none",
+
+    background: "transparent",
+
+    color: "#00438B",
+
+    fontSize: "11px",
+
+    fontWeight: "600",
+
+    cursor: "pointer",
+  },
+
+  /* ============================================================
+     COMPLETED
+  ============================================================ */
+
+  completedContainer: {
+    textAlign: "center",
+
+    paddingTop: "15px",
+  },
+
+  completedIcon: {
+    width: "65px",
+
+    height: "65px",
+
+    margin:
+      "0 auto 18px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    borderRadius: "50%",
+
+    backgroundColor: "#F0FFF4",
+
+    border:
+      "2px solid #9AE6B4",
+
+    color: "#276749",
+
+    fontSize: "30px",
+
+    fontWeight: "800",
+  },
+
+  completedTitle: {
+    margin:
+      "0 0 10px",
+
+    color: "#102A43",
+
+    fontSize: "21px",
+
+    fontWeight: "750",
+  },
+
+  completedText: {
+    margin:
+      "0 auto 25px",
+
+    maxWidth: "380px",
+
+    color: "#718096",
+
+    fontSize: "13px",
+
+    lineHeight: "1.7",
+  },
+
+  /* ============================================================
+     FOOTER
+  ============================================================ */
+
+  formFooter: {
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    gap: "8px",
+
+    marginTop: "38px",
+
+    paddingTop: "18px",
+
+    borderTop:
+      "1px solid #EDF2F7",
+
+    color: "#A0AEC0",
+
+    fontSize: "9px",
+
+    fontWeight: "600",
+
+    textTransform: "uppercase",
+
+    letterSpacing: "0.7px",
+  },
+
+  footerDot: {
+    color: "#F5B719",
+  },
 };
+
+/* ==============================================================
+   ANIMATION + INPUT FOCUS
+================================================================ */
+
+if (
+  typeof document !== "undefined" &&
+  !document.getElementById(
+    "register-animation-style"
+  )
+) {
+  const styleElement =
+    document.createElement("style");
+
+  styleElement.id =
+    "register-animation-style";
+
+  styleElement.innerHTML = `
+
+    @keyframes registerSpin {
+
+      from {
+        transform: rotate(0deg);
+      }
+
+      to {
+        transform: rotate(360deg);
+      }
+
+    }
+
+    input:focus {
+
+      border-color: #00438B !important;
+
+      box-shadow:
+        0 0 0 3px rgba(0,67,139,0.08);
+
+      background-color:
+        #ffffff !important;
+
+    }
+
+    button:hover {
+      filter: brightness(1.04);
+    }
+
+  `;
+
+  document.head.appendChild(
+    styleElement
+  );
+}
 
 export default Register;
