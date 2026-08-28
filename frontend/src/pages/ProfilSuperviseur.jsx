@@ -8,7 +8,7 @@ import {
   Lock,
   Briefcase,
 } from "lucide-react";
-import { getSuperviseurProfile } from "../services/profileSuperviseurService";
+import { getSuperviseurProfile } from "../services/ProfileSuperviseurService";
 
 const ProfileCard = ({ title, icon: Icon, children }) => (
   <div style={styles.card}>

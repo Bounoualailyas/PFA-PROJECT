@@ -24,7 +24,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/users/**","/api/Agent/tous-agents").permitAll()
+                        .requestMatchers("/users/**","/api/Agent/tous-agents","/admin/**").permitAll()
                         .anyRequest().authenticated() // La Gateway gère le filtrage global
                 )
                 // Injecter notre filtre personnalisé avant UsernamePasswordAuthenticationFilter

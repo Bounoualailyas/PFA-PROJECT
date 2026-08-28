@@ -1,0 +1,86 @@
+version: '3.8'
+
+services:
+  # 1. BASE DE DONNÉES
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: postgres-db
+    environment:
+      POSTGRES_DB: ma_base_de_donnees
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: RfTMc_ioF
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - app-network
+
+  # 2. DISCOVERY SERVICE (EUREKA)
+  ms-discovery:
+    build: ./ms-discovery
+    container_name: ms-discovery
+    ports:
+      - "8761:8761"
+    networks:
+      - app-network
+
+  # 3. AUTHENTICATION SERVICE
+  ms-authentication:
+    build: ./ms-authentication
+    container_name: ms-authentication
+    depends_on:
+      - postgres-db
+      - ms-discovery
+    networks:
+      - app-network
+
+  # 4. USER SERVICE
+  ms-user:
+    build: ./ms-user
+    container_name: ms-user
+    depends_on:
+      - postgres-db
+      - ms-discovery
+    networks:
+      - app-network
+
+  # 5. DOSSIER SERVICE
+  ms-dossier:
+    build: ./ms-dossier
+    container_name: ms-dossier
+    depends_on:
+      - postgres-db
+      - ms-discovery
+    networks:
+      - app-network
+
+  # 6. GATEWAY SERVICE
+  ms-gateway:
+    build: ./ms-gatway
+    container_name: ms-gatway
+    ports:
+      - "8082:8082"
+    depends_on:
+      - ms-discovery
+    networks:
+      - app-network
+
+  # 7. FRONTEND REACT
+  frontend:
+    build: ../frontend
+    container_name: react-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - ms-gateway
+    networks:
+      - app-network
+
+volumes:
+  postgres_data:
+
+networks:
+  app-network:
+    driver: bridge
