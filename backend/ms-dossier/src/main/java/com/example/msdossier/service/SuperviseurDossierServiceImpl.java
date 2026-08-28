@@ -201,31 +201,65 @@ public class SuperviseurDossierServiceImpl
 
     private void envoyerEmailAffectation(String agentEmail, String numeroDfd) {
         try {
-            String objet = "Affectation du dossier : " + numeroDfd;
+            String objet = "📌 Affectation du dossier N° " + numeroDfd;
 
-            String contenu = "Bonjour,\n\n" + "Vous avez reçu un nouveau dossier " + "à traiter.\n\n" + "Numéro du dossier : "
-                            + numeroDfd
-                            + "\n\n"
-                            + "Veuillez vous connecter à votre "
-                            + "espace agent pour consulter le dossier."
-                            + "\n\n"
-                            + "Cordialement.";
+            // Lien vers votre frontend (portail agent)
+            String portalUrl = "http://localhost/agent/dossiers/" + numeroDfd;
 
-            emailService.sendOtpEmail(
-                    agentEmail,
-                    objet,
-                    contenu
-            );
+            String contenuHtml = """
+            <!DOCTYPE html>
+            <html lang="fr">
+            <head>
+                <meta charset="UTF-8">
+                <style>
+                    body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+                    .container { max-width: 600px; background-color: #ffffff; margin: 0 auto; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+                    .header { background-color: #1b365d; color: #ffffff; padding: 25px; text-align: center; }
+                    .header h1 { margin: 0; font-size: 20px; font-weight: 600; text-transform: uppercase; letter-spacing: 1px; }
+                    .content { padding: 30px; color: #333333; line-height: 1.6; }
+                    .alert-box { background-color: #eef4ff; border-left: 4px solid #1b365d; padding: 15px 20px; margin: 20px 0; border-radius: 0 6px 6px 0; }
+                    .dossier-num { font-size: 18px; font-weight: bold; color: #1b365d; }
+                    .btn-container { text-align: center; margin: 30px 0; }
+                    .btn { background-color: #008080; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 5px; font-weight: bold; display: inline-block; font-size: 14px; }
+                    .footer { background-color: #f8f9fa; border-top: 1px solid #eeeeee; padding: 15px; text-align: center; font-size: 12px; color: #777777; }
+                </style>
+            </head>
+            <body>
+                <div class="container">
+                    <div class="header">
+                        <h1>Administration Douanière</h1>
+                    </div>
+                    <div class="content">
+                        <p>Bonjour,</p>
+                        <p>Un nouveau dossier vous a été attribué par votre superviseur pour traitement.</p>
+                        
+                        <div class="alert-box">
+                            <span>Référence de la Déclaration :</span><br>
+                            <span class="dossier-num">%s</span>
+                        </div>
+                        
+                        <p>Veuillez prendre en charge ce dossier dans les meilleurs délais via votre espace de travail.</p>
+                        
+                        <div class="btn-container">
+                            <a href="%s" class="btn">Accéder au dossier</a>
+                        </div>
+                        
+                        <p>Cordialement,<br><strong>Le Système de Gestion Douanière</strong></p>
+                    </div>
+                    <div class="footer">
+                        <p>Ceci est un message automatique, merci de ne pas y répondre directement.<br>
+                        © 2026 Administration des Douanes - Tous droits réservés.</p>
+                    </div>
+                </div>
+            </body>
+            </html>
+            """.formatted(numeroDfd, portalUrl);
+
+            // Envoyer l'email au format HTML
+            emailService.sendHtmlEmail(agentEmail, objet, contenuHtml);
 
         } catch (Exception e) {
-
-            System.err.println(
-                    "⚠️ Impossible d'envoyer "
-                            + "l'email d'affectation à "
-                            + agentEmail
-                            + " : "
-                            + e.getMessage()
-            );
+            System.err.println("⚠️ Impossible d'envoyer l'email d'affectation à " + agentEmail + " : " + e.getMessage());
         }
     }
 
