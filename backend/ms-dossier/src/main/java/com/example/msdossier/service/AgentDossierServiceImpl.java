@@ -114,6 +114,7 @@ public class AgentDossierServiceImpl implements AgentDossierService {
         }
 
 
+
         String ancienEtat = etatToString(demande.getEtat());
 
         EtatDemande nouvelEtat;
@@ -157,13 +158,92 @@ public class AgentDossierServiceImpl implements AgentDossierService {
 
         addHistorique(updated, observation.toString(), nouvelleDecision);
 
-        String emailOperateur = demande.getOperateurEmail();
-        String objet="[PORTNET] Mise à jour de votre demande N°"+numeroDfd;
-        String contenue="« Votre dossier n° " + numeroDfd +" a été traité. Veuillez consulter votre compte pour en savoir plus.";
-        emailService.sendOtpEmail(emailOperateur, objet, contenue);
+        envoyerEmailNotificationOperateur(demande.getOperateurEmail(), numeroDfd, nouvelleDecision, commentaire, numeroVisa);
 
         return toDto(updated);
     }
+    private void envoyerEmailNotificationOperateur(String emailOperateur, String numeroDfd, String decision, String motif, String numeroVisa) {
+        try {
+            String objet = "🔔 [PORTNET] Décision concernant votre demande N° " + numeroDfd;
+            String portalUrl = "http://localhost:5173/login" + numeroDfd;
+
+            String badgeColor = switch (decision) {
+                case "APPROUVEE" -> "#28a745"; // Vert
+                case "REFUSEE" -> "#dc3545";   // Rouge
+                default -> "#ffc107";         // Orange
+            };
+
+            String libelleDecision = switch (decision) {
+                case "APPROUVEE" -> "APPROUVÉE";
+                case "REFUSEE" -> "REFUSÉE";
+                case "COMPLEMENT_DEMANDE" -> "COMPLÉMENT DEMANDÉ";
+                default -> decision;
+            };
+
+            String sectionVisa = (numeroVisa != null && !numeroVisa.isBlank())
+                    ? "<p style='margin: 5px 0;'><strong>N° Visa Douanier :</strong> " + numeroVisa + "</p>"
+                    : "";
+
+            String contenuHtml = """
+        <!DOCTYPE html>
+        <html lang="fr">
+        <head>
+            <meta charset="UTF-8">
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; background-color: #f4f6f9; margin: 0; padding: 20px; }
+                .container { max-width: 600px; background-color: #ffffff; margin: 0 auto; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+                .header { background-color: #1b365d; color: #ffffff; padding: 25px; text-align: center; }
+                .header h1 { margin: 0; font-size: 20px; font-weight: 600; text-transform: uppercase; }
+                .content { padding: 30px; color: #333333; line-height: 1.6; }
+                .status-badge { display: inline-block; background-color: %s; color: #ffffff; padding: 6px 16px; border-radius: 20px; font-weight: bold; font-size: 14px; margin-top: 10px; }
+                .details-box { background-color: #f8f9fa; border: 1px solid #e9ecef; padding: 20px; margin: 20px 0; border-radius: 6px; }
+                .btn-container { text-align: center; margin: 30px 0; }
+                .btn { background-color: #1b365d; color: #ffffff !important; text-decoration: none; padding: 12px 28px; border-radius: 5px; font-weight: bold; display: inline-block; }
+                .footer { background-color: #f8f9fa; border-top: 1px solid #eeeeee; padding: 15px; text-align: center; font-size: 12px; color: #777777; }
+            </style>
+        </head>
+        <body>
+            <div class="container">
+                <div class="header">
+                    <h1>Portail Guichet Unique PORTNET</h1>
+                </div>
+                <div class="content">
+                    <p>Bonjour,</p>
+                    <p>Une décision a été rendue par l'Administration Douanière concernant votre dossier de franchise.</p>
+                    
+                    <div class="details-box">
+                        <p style="margin: 5px 0;"><strong>N° de Dossier :</strong> %s</p>
+                        %s
+                        <p style="margin: 15px 0 5px 0;"><strong>Statut de la demande :</strong></p>
+                        <span class="status-badge">%s</span>
+                        
+                        <hr style="border: 0; border-top: 1px solid #de2e2e00; margin: 15px 0;">
+                        <p style="margin: 5px 0;"><strong>Motif / Remarque de l'agent :</strong></p>
+                        <p style="margin: 5px 0; color: #555555; font-style: italic;">« %s »</p>
+                    </div>
+                    
+                    <div class="btn-container">
+                        <a href="%s" class="btn">Consulter mon dossier</a>
+                    </div>
+                    
+                    <p>Cordialement,<br><strong>Service du Franchise Douanier</strong></p>
+                </div>
+                <div class="footer">
+                    <p>Ceci est un message automatique, merci de ne pas y répondre.<br>
+                    © 2026 PORTNET S.A. - Administration des Douanes.</p>
+                </div>
+            </div>
+        </body>
+        </html>
+        """.formatted(badgeColor, numeroDfd, sectionVisa, libelleDecision, motif, portalUrl);
+
+            emailService.sendHtmlEmail(emailOperateur, objet, contenuHtml);
+
+        } catch (Exception e) {
+            System.err.println("⚠️ Erreur envoi email statut dossier " + numeroDfd + " : " + e.getMessage());
+        }
+    }
+
 
     private DemandeFranchise getEntiteParNumeroEtAgent(String numeroDfd, String agentEmail) {
         if (numeroDfd == null || numeroDfd.isBlank()) {
@@ -236,7 +316,6 @@ public class AgentDossierServiceImpl implements AgentDossierService {
 
         return dto;
     }
-
     private MarchandiseDTO toMarchandiseDto(Marchandise m) {
         MarchandiseDTO dto = new MarchandiseDTO();
         dto.setNomenclatureDouniere(m.getNomenclatureDouniere());
@@ -252,7 +331,6 @@ public class AgentDossierServiceImpl implements AgentDossierService {
         dto.setObservation(m.getObservation());
         return dto;
     }
-
     private DocumentDTO toDocumentDtoSansContenu(Document doc) {
         DocumentDTO dto = new DocumentDTO();
         dto.setId(doc.getId() != null ? String.valueOf(doc.getId()) : null);
@@ -275,6 +353,7 @@ public class AgentDossierServiceImpl implements AgentDossierService {
         dto.setUtilisateur(h.getFonction());
         return dto;
     }
+
     @Override
     @Transactional(readOnly = true)
     public List<HistoriqueDTO> getHistoriqueParDossier(
@@ -291,12 +370,12 @@ public class AgentDossierServiceImpl implements AgentDossierService {
         if (demande.getHistoriques() == null) {
             return List.of();
         }
-
         return demande.getHistoriques()
                 .stream()
                 .map(this::toHistoriqueDto)
                 .toList();
     }
+
     @Override
     public Document getDocument(String numeroDfd, Long documentId, String operateurEmail) {
         // 1. Récupérer la demande
@@ -311,4 +390,5 @@ public class AgentDossierServiceImpl implements AgentDossierService {
                 .findFirst()
                 .orElseThrow(() -> new RuntimeException("Document introuvable avec l'ID : " + documentId));
     }
+
 }

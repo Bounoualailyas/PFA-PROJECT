@@ -4,6 +4,7 @@ import org.example.msuser.dto.RegisterRequestAgent;
 import org.example.msuser.dto.RegisterRequestSuperviseur;
 import org.example.msuser.entities.User;
 import org.example.msuser.services.User_service_implement;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,15 +21,16 @@ public class Admin_controller {
     }
 
     @PostMapping("/save-superviseur")
-    public User saveSuperviseur(@RequestBody RegisterRequestSuperviseur request)
-    {
+    public User saveSuperviseur(
+            @RequestBody RegisterRequestSuperviseur request) {
+
         return user_service.saveSuperviseur(request);
     }
 
     @PostMapping("/save-agent")
-    public User saveAgent(@RequestBody RegisterRequestAgent request)
-    {
+    public User saveAgent(
+            @RequestBody RegisterRequestAgent request) {
+
         return user_service.saveAgent(request);
     }
-
 }

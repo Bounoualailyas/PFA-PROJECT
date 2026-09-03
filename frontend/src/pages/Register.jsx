@@ -1,32 +1,9 @@
-{
-  /*
-    REGISTER EN PLUSIEURS ÉTAPES
-
-    ÉTAPE 1 :
-    Informations personnelles
-    + reconnaissance faciale
-    + mot de passe
-
-    ÉTAPE 2 :
-    Informations entreprise
-
-    APRÈS INSCRIPTION :
-    Envoi d'un code OTP par email
-
-    ÉTAPE 3 :
-    Validation du code OTP
-
-    APRÈS VALIDATION :
-    Compte créé et activation de la connexion
-  */
-}
 
 import React, { useState, useEffect, useRef } from "react";
 import { authService } from "../services/authService";
 import { useNavigate } from "react-router-dom";
 
 import BackgroundVideo from "../assets/abdo.mp4";
-
 import * as faceapi from "@vladmandic/face-api";
 
 function Register() {
@@ -55,18 +32,20 @@ function Register() {
   ============================================================ */
 
   const [formData, setFormData] = useState({
+    /* Informations personnelles */
     nom: "",
     prenom: "",
     email: "",
-    password: "",
     telephoneFixe: "",
     telephoneMobile: "",
     adresse: "",
-    role: "OPERATEUR",
 
+    /* Sécurité */
+    password: "",
+    role: "OPERATEUR",
     faceDescriptor: null,
 
-    // Informations opérateur
+    /* Informations entreprise */
     raisonSociale: "",
     centreRC: "",
     ifu: "",
@@ -86,15 +65,18 @@ function Register() {
   const [code, setCode] = useState("");
 
   /*
-    formStep :
-    1 = informations personnelles
-    2 = informations entreprise
+    currentStep :
+    1 = Informations personnelles
+    2 = Informations entreprise
+    3 = Sécurité
+  */
+  const [currentStep, setCurrentStep] = useState(1);
 
+  /*
     step :
     1 = formulaire
     2 = OTP
   */
-  const [formStep, setFormStep] = useState(1);
   const [step, setStep] = useState(1);
 
   const [message, setMessage] = useState("");
@@ -132,6 +114,222 @@ function Register() {
       ...prev,
       [name]: value,
     }));
+
+    setError("");
+    setMessage("");
+  };
+
+  /* ============================================================
+     VALIDATION ÉTAPE 1
+  ============================================================ */
+
+  const validateStep1 = () => {
+    setError("");
+    setMessage("");
+
+    if (!formData.nom.trim()) {
+      setError("Veuillez saisir votre nom.");
+      return false;
+    }
+
+    if (!formData.prenom.trim()) {
+      setError("Veuillez saisir votre prénom.");
+      return false;
+    }
+
+    if (!formData.email.trim()) {
+      setError("Veuillez saisir votre adresse email.");
+      return false;
+    }
+
+    const emailRegex =
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(formData.email)) {
+      setError("Veuillez saisir une adresse email valide.");
+      return false;
+    }
+
+    if (!formData.telephoneMobile.trim()) {
+      setError("Veuillez saisir votre numéro de téléphone mobile.");
+      return false;
+    }
+
+    if (!formData.adresse.trim()) {
+      setError("Veuillez saisir votre adresse.");
+      return false;
+    }
+
+    return true;
+  };
+
+  /* ============================================================
+     VALIDATION ÉTAPE 2
+  ============================================================ */
+
+  const validateStep2 = () => {
+    setError("");
+    setMessage("");
+
+    const fields = [
+      {
+        value: formData.raisonSociale,
+        label: "la raison sociale",
+      },
+      {
+        value: formData.centreRC,
+        label: "le centre RC",
+      },
+      {
+        value: formData.ifu,
+        label: "l'IFU",
+      },
+      {
+        value: formData.numeroEnregistrement,
+        label: "le numéro d'enregistrement",
+      },
+      {
+        value: formData.numeroRC,
+        label: "le numéro RC",
+      },
+      {
+        value: formData.codePIN,
+        label: "le code PIN",
+      },
+      {
+        value: formData.taxeProfessionnelle,
+        label: "la taxe professionnelle",
+      },
+      {
+        value: formData.numeroFichierDCE,
+        label: "le numéro fichier DCE",
+      },
+      {
+        value: formData.numeroVoie,
+        label: "le numéro de voie",
+      },
+      {
+        value: formData.libelleVoie,
+        label: "le libellé de la voie",
+      },
+      {
+        value: formData.codePostal,
+        label: "le code postal",
+      },
+      {
+        value: formData.localite,
+        label: "la localité",
+      },
+    ];
+
+    for (const field of fields) {
+      if (!String(field.value || "").trim()) {
+        setError(`Veuillez renseigner ${field.label}.`);
+        return false;
+      }
+    }
+
+    return true;
+  };
+
+  /* ============================================================
+     VALIDATION ÉTAPE 3
+  ============================================================ */
+
+  const validateStep3 = () => {
+    setError("");
+    setMessage("");
+
+    if (!formData.password) {
+      setError("Veuillez saisir un mot de passe.");
+      return false;
+    }
+
+    if (!passwordRegex.test(formData.password)) {
+      setError(
+        "Le mot de passe doit contenir entre 10 et 20 caractères, avec des lettres, des chiffres et un caractère spécial."
+      );
+      return false;
+    }
+
+    if (!confirmPassword) {
+      setError("Veuillez confirmer votre mot de passe.");
+      return false;
+    }
+
+    if (formData.password !== confirmPassword) {
+      setError("Les mots de passe ne correspondent pas.");
+      return false;
+    }
+
+    if (!formData.faceDescriptor) {
+      setError(
+        "Veuillez scanner votre visage avant de continuer."
+      );
+      return false;
+    }
+
+    return true;
+  };
+
+  /* ============================================================
+     ÉTAPE 1 → ÉTAPE 2
+  ============================================================ */
+
+  const handleNextStep1 = () => {
+    if (!validateStep1()) {
+      return;
+    }
+
+    setCurrentStep(2);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  /* ============================================================
+     ÉTAPE 2 → ÉTAPE 3
+  ============================================================ */
+
+  const handleNextStep2 = () => {
+    if (!validateStep2()) {
+      return;
+    }
+
+    setCurrentStep(3);
+
+    window.scrollTo({
+      top: 0,
+      behavior: "smooth",
+    });
+  };
+
+  /* ============================================================
+     RETOUR
+  ============================================================ */
+
+  const handlePreviousStep = () => {
+    setError("");
+    setMessage("");
+
+    if (currentStep > 1) {
+      setCurrentStep((prev) => prev - 1);
+    }
+  };
+
+  /* ============================================================
+     ALLER DIRECTEMENT À UNE ÉTAPE DÉJÀ VALIDÉE
+  ============================================================ */
+
+  const handleStepClick = (targetStep) => {
+    setError("");
+    setMessage("");
+
+    if (targetStep < currentStep) {
+      setCurrentStep(targetStep);
+    }
   };
 
   /* ============================================================
@@ -141,27 +339,13 @@ function Register() {
   const handleStartRegister = async (e) => {
     e.preventDefault();
 
-    setError("");
-    setMessage("");
-
-    if (!formData.faceDescriptor) {
-      setError(
-        "Veuillez scanner votre visage avant de continuer."
-      );
-      return;
-    }
-
-    if (
-      !passwordRegex.test(formData.password) ||
-      formData.password !== confirmPassword
-    ) {
-      setError(
-        "Veuillez corriger les erreurs du mot de passe avant de continuer."
-      );
+    if (!validateStep3()) {
       return;
     }
 
     setIsLoading(true);
+    setError("");
+    setMessage("");
 
     try {
       const res = await authService.startRegister({
@@ -174,20 +358,6 @@ function Register() {
       );
 
       setStep(2);
-
-      /*
-        Expiration après 5 minutes
-      */
-      setTimeout(() => {
-        setStep(1);
-
-        setError(
-          "Le code de vérification a expiré (limite de 5 minutes). Veuillez recommencer."
-        );
-
-        setMessage("");
-        setCode("");
-      }, 300000);
     } catch (err) {
       console.error(
         "Erreur startRegister :",
@@ -215,53 +385,7 @@ function Register() {
   };
 
   /* ============================================================
-     ÉTAPE PERSONNELLE → ENTREPRISE
-  ============================================================ */
-
-  const handleNextStep = () => {
-    setError("");
-    setMessage("");
-
-    if (
-      !formData.nom ||
-      !formData.prenom ||
-      !formData.email ||
-      !formData.password ||
-      !formData.telephoneMobile ||
-      !formData.adresse
-    ) {
-      setError(
-        "Veuillez remplir tous les champs personnels obligatoires."
-      );
-      return;
-    }
-
-    if (!formData.faceDescriptor) {
-      setError(
-        "Veuillez scanner votre visage avant de continuer."
-      );
-      return;
-    }
-
-    if (!passwordRegex.test(formData.password)) {
-      setError(
-        "Le mot de passe doit contenir entre 10 et 20 caractères, avec des lettres, des chiffres et un caractère spécial."
-      );
-      return;
-    }
-
-    if (formData.password !== confirmPassword) {
-      setError(
-        "Les mots de passe ne correspondent pas."
-      );
-      return;
-    }
-
-    setFormStep(2);
-  };
-
-  /* ============================================================
-     CONFIRMATION INSCRIPTION
+     CONFIRMATION OTP
   ============================================================ */
 
   const handleConfirmRegister = async (e) => {
@@ -269,6 +393,14 @@ function Register() {
 
     setError("");
     setMessage("");
+
+    if (!code || code.length !== 6) {
+      setError(
+        "Veuillez saisir le code de vérification à 6 chiffres."
+      );
+      return;
+    }
+
     setIsLoading(true);
 
     try {
@@ -311,6 +443,7 @@ function Register() {
   const openCamera = async () => {
     setError("");
     setMessage("");
+
     setShowCamera(true);
     setIsScanning(true);
 
@@ -447,12 +580,10 @@ function Register() {
         await faceapi
           .detectSingleFace(
             canvas,
-            new faceapi.TinyFaceDetectorOptions(
-              {
-                inputSize: 320,
-                scoreThreshold: 0.75,
-              }
-            )
+            new faceapi.TinyFaceDetectorOptions({
+              inputSize: 320,
+              scoreThreshold: 0.75,
+            })
           )
           .withFaceLandmarks()
           .withFaceDescriptor();
@@ -511,6 +642,28 @@ function Register() {
       }
     };
   }, []);
+
+  /* ============================================================
+     INFORMATIONS ÉTAPES
+  ============================================================ */
+
+  const steps = [
+    {
+      number: 1,
+      title: "Informations",
+      shortTitle: "Personnel",
+    },
+    {
+      number: 2,
+      title: "Entreprise",
+      shortTitle: "Entreprise",
+    },
+    {
+      number: 3,
+      title: "Sécurité",
+      shortTitle: "Sécurité",
+    },
+  ];
 
   /* ============================================================
      RENDER
@@ -575,12 +728,14 @@ function Register() {
           {/* TITRE */}
 
           <h2 style={styles.mainTitle}>
+
             Franchise
             <br />
 
             <span style={styles.titleAccent}>
               Douanière
             </span>
+
           </h2>
 
           {/* DESCRIPTION */}
@@ -597,32 +752,39 @@ function Register() {
           <div style={styles.featuresContainer}>
 
             <div style={styles.featureBadge}>
+
               <span style={styles.featureIcon}>
                 🛡️
               </span>
 
               Connexion sécurisée
+
             </div>
 
             <div style={styles.featureBadge}>
+
               <span style={styles.featureIcon}>
                 🕒
               </span>
 
               Disponibilité 24/24
+
             </div>
 
             <div style={styles.featureBadge}>
+
               <span style={styles.featureIcon}>
                 📈
               </span>
 
               Performance et traçabilité
+
             </div>
 
           </div>
 
         </div>
+
       </div>
 
       {/* ========================================================
@@ -654,70 +816,181 @@ function Register() {
           </div>
 
           {/* ====================================================
-              INDICATEUR ÉTAPES PRINCIPALES
+              BARRE DE PROGRESSION 1 → 2 → 3
           ==================================================== */}
 
-          <div style={styles.stepsContainer}>
+          {step === 1 && (
 
-            <div style={styles.stepItem}>
+            <div style={styles.progressContainer}>
 
-              <div
-                style={{
-                  ...styles.stepCircle,
-                  ...styles.stepActive,
-                }}
-              >
-                1
+              <div style={styles.progressTop}>
+
+                <span style={styles.progressLabel}>
+                  Étape {currentStep} sur 3
+                </span>
+
+                <span style={styles.progressPercentage}>
+                  {Math.round(
+                    (currentStep / 3) * 100
+                  )}
+                  %
+                </span>
+
               </div>
 
-              <span
-                style={{
-                  ...styles.stepText,
-                  ...styles.stepTextActive,
-                }}
-              >
-                Informations
-              </span>
+              <div style={styles.progressTrack}>
 
-            </div>
+                <div
+                  style={{
+                    ...styles.progressFill,
+                    width:
+                      `${((currentStep - 1) / 2) * 100}%`,
+                  }}
+                />
 
-            <div style={styles.stepLine} />
-
-            <div style={styles.stepItem}>
-
-              <div
-                style={{
-                  ...styles.stepCircle,
-
-                  ...(step === 2
-                    ? styles.stepActive
-                    : styles.stepInactive),
-                }}
-              >
-                2
               </div>
 
-              <span
-                style={{
-                  ...styles.stepText,
+              <div style={styles.stepsContainer}>
 
-                  ...(step === 2
-                    ? styles.stepTextActive
-                    : {}),
-                }}
-              >
-                Vérification
-              </span>
+                {steps.map((item, index) => {
+
+                  const isActive =
+                    currentStep === item.number;
+
+                  const isCompleted =
+                    currentStep > item.number;
+
+                  const isLast =
+                    index === steps.length - 1;
+
+                  return (
+                    <React.Fragment
+                      key={item.number}
+                    >
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleStepClick(
+                            item.number
+                          )
+                        }
+                        disabled={
+                          item.number > currentStep
+                        }
+                        style={{
+                          ...styles.stepItem,
+                          cursor:
+                            item.number <
+                            currentStep
+                              ? "pointer"
+                              : "default",
+                        }}
+                      >
+
+                        <div
+                          style={{
+                            ...styles.stepCircle,
+
+                            ...(isActive
+                              ? styles.stepActive
+                              : {}),
+
+                            ...(isCompleted
+                              ? styles.stepCompleted
+                              : {}),
+                          }}
+                        >
+
+                          {isCompleted
+                            ? "✓"
+                            : item.number}
+
+                        </div>
+
+                        <div
+                          style={{
+                            ...styles.stepText,
+
+                            ...(isActive
+                              ? styles.stepTextActive
+                              : {}),
+
+                            ...(isCompleted
+                              ? styles.stepTextCompleted
+                              : {}),
+                          }}
+                        >
+
+                          <strong>
+                            {item.shortTitle}
+                          </strong>
+
+                          <span>
+                            {item.title}
+                          </span>
+
+                        </div>
+
+                      </button>
+
+                      {!isLast && (
+
+                        <div
+                          style={{
+                            ...styles.stepLine,
+
+                            ...(currentStep >
+                            item.number
+                              ? styles.stepLineActive
+                              : {}),
+                          }}
+                        />
+
+                      )}
+
+                    </React.Fragment>
+                  );
+                })}
+
+              </div>
 
             </div>
+          )}
 
-          </div>
+          {/* ====================================================
+              OTP
+          ==================================================== */}
+
+          {step === 2 && (
+
+            <div style={styles.otpStepIndicator}>
+
+              <div style={styles.otpStepCircle}>
+                ✓
+              </div>
+
+              <div>
+
+                <strong>
+                  Vérification finale
+                </strong>
+
+                <span>
+                  Code envoyé par email
+                </span>
+
+              </div>
+
+            </div>
+          )}
 
           {/* ====================================================
               ALERT SUCCESS
           ==================================================== */}
 
           {message && (
+
             <div style={styles.successAlert}>
 
               <span style={styles.alertIcon}>
@@ -736,6 +1009,7 @@ function Register() {
           ==================================================== */}
 
           {error && (
+
             <div style={styles.errorAlert}>
 
               <span style={styles.alertIcon}>
@@ -750,37 +1024,37 @@ function Register() {
           )}
 
           {/* ====================================================
-              FORMULAIRE INSCRIPTION
+              FORMULAIRE
           ==================================================== */}
 
           {step === 1 ? (
 
-            <form
-              onSubmit={handleStartRegister}
-            >
+            <form onSubmit={handleStartRegister}>
 
               {/* =================================================
-                  SOUS ÉTAPE
+                  ÉTAPE 1 — INFORMATIONS PERSONNELLES
               ================================================= */}
 
-              <div style={styles.subStepTitle}>
+              {currentStep === 1 && (
 
-                Étape {formStep} sur 2
-
-                <span>
-                  {formStep === 1
-                    ? "Informations personnelles"
-                    : "Informations entreprise"}
-                </span>
-
-              </div>
-
-              {/* =================================================
-                  INFORMATIONS PERSONNELLES
-              ================================================= */}
-
-              {formStep === 1 && (
                 <>
+
+                  <div style={styles.stepHeader}>
+
+                    <span style={styles.stepKicker}>
+                      ÉTAPE 1
+                    </span>
+
+                    <h4 style={styles.stepTitle}>
+                      Informations personnelles
+                    </h4>
+
+                    <p style={styles.stepDescription}>
+                      Renseignez vos informations personnelles
+                      et vos coordonnées.
+                    </p>
+
+                  </div>
 
                   {/* NOM */}
 
@@ -926,6 +1200,491 @@ function Register() {
 
                   </div>
 
+                  {/* ACTION */}
+
+                  <button
+                    type="button"
+                    onClick={
+                      handleNextStep1
+                    }
+                    style={styles.primaryButton}
+                  >
+                    Continuer
+                    <span style={styles.buttonArrow}>
+                      →
+                    </span>
+                  </button>
+
+                </>
+              )}
+
+              {/* =================================================
+                  ÉTAPE 2 — ENTREPRISE
+              ================================================= */}
+
+              {currentStep === 2 && (
+
+                <>
+
+                  <div style={styles.stepHeader}>
+
+                    <span style={styles.stepKicker}>
+                      ÉTAPE 2
+                    </span>
+
+                    <h4 style={styles.stepTitle}>
+                      Informations entreprise
+                    </h4>
+
+                    <p style={styles.stepDescription}>
+                      Renseignez les informations administratives
+                      de votre entreprise.
+                    </p>
+
+                  </div>
+
+                  {/* RAISON SOCIALE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Raison sociale
+                    </label>
+
+                    <input
+                      type="text"
+                      name="raisonSociale"
+                      value={
+                        formData.raisonSociale
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Nom officiel de l'entreprise"
+                    />
+
+                  </div>
+
+                  {/* CENTRE RC */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Centre RC
+                    </label>
+
+                    <input
+                      type="text"
+                      name="centreRC"
+                      value={
+                        formData.centreRC
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Centre RC"
+                    />
+
+                  </div>
+
+                  {/* IFU */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      IFU
+                    </label>
+
+                    <input
+                      type="text"
+                      name="ifu"
+                      value={
+                        formData.ifu
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Identifiant fiscal"
+                    />
+
+                  </div>
+
+                  {/* ENREGISTREMENT */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      N° d'enregistrement
+                    </label>
+
+                    <input
+                      type="text"
+                      name="numeroEnregistrement"
+                      value={
+                        formData.numeroEnregistrement
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Numéro d'enregistrement"
+                    />
+
+                  </div>
+
+                  {/* RC */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      N° RC
+                    </label>
+
+                    <input
+                      type="text"
+                      name="numeroRC"
+                      value={
+                        formData.numeroRC
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Numéro RC"
+                    />
+
+                  </div>
+
+                  {/* CODE PIN */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Code PIN
+                    </label>
+
+                    <input
+                      type="text"
+                      name="codePIN"
+                      value={
+                        formData.codePIN
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Code PIN"
+                    />
+
+                  </div>
+
+                  {/* TAXE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Taxe professionnelle
+                    </label>
+
+                    <input
+                      type="text"
+                      name="taxeProfessionnelle"
+                      value={
+                        formData.taxeProfessionnelle
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Taxe professionnelle"
+                    />
+
+                  </div>
+
+                  {/* DCE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      N° fichier DCE
+                    </label>
+
+                    <input
+                      type="text"
+                      name="numeroFichierDCE"
+                      value={
+                        formData.numeroFichierDCE
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Numéro fichier DCE"
+                    />
+
+                  </div>
+
+                  {/* NUMERO VOIE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      N° voie
+                    </label>
+
+                    <input
+                      type="text"
+                      name="numeroVoie"
+                      value={
+                        formData.numeroVoie
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Numéro de voie"
+                    />
+
+                  </div>
+
+                  {/* LIBELLE VOIE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Libellé voie
+                    </label>
+
+                    <input
+                      type="text"
+                      name="libelleVoie"
+                      value={
+                        formData.libelleVoie
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Rue, avenue..."
+                    />
+
+                  </div>
+
+                  {/* CODE POSTAL */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Code postal
+                    </label>
+
+                    <input
+                      type="text"
+                      name="codePostal"
+                      value={
+                        formData.codePostal
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Code postal"
+                    />
+
+                  </div>
+
+                  {/* LOCALITE */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Localité
+                    </label>
+
+                    <input
+                      type="text"
+                      name="localite"
+                      value={
+                        formData.localite
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      style={styles.input}
+                      placeholder="Ville / localité"
+                    />
+
+                  </div>
+
+                  {/* ACTIONS */}
+
+                  <div style={styles.formActions}>
+
+                    <button
+                      type="button"
+                      onClick={
+                        handlePreviousStep
+                      }
+                      style={
+                        styles.secondaryButton
+                      }
+                    >
+                      ← Retour
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={
+                        handleNextStep2
+                      }
+                      style={{
+                        ...styles.primaryButton,
+                        flex: 1,
+                      }}
+                    >
+                      Continuer
+                      <span
+                        style={
+                          styles.buttonArrow
+                        }
+                      >
+                        →
+                      </span>
+                    </button>
+
+                  </div>
+
+                </>
+              )}
+
+              {/* =================================================
+                  ÉTAPE 3 — SÉCURITÉ
+              ================================================= */}
+
+              {currentStep === 3 && (
+
+                <>
+
+                  <div style={styles.stepHeader}>
+
+                    <span style={styles.stepKicker}>
+                      ÉTAPE 3
+                    </span>
+
+                    <h4 style={styles.stepTitle}>
+                      Sécurité du compte
+                    </h4>
+
+                    <p style={styles.stepDescription}>
+                      Sécurisez votre espace avec un mot de passe
+                      et une reconnaissance faciale.
+                    </p>
+
+                  </div>
+
+                  {/* PASSWORD */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Mot de passe
+                    </label>
+
+                    <input
+                      type="password"
+                      name="password"
+                      value={
+                        formData.password
+                      }
+                      onChange={
+                        handleInputChange
+                      }
+                      required
+                      maxLength={20}
+                      autoComplete="new-password"
+                      style={styles.input}
+                      placeholder="••••••••"
+                    />
+
+                    {formData.password &&
+                      !passwordRegex.test(
+                        formData.password
+                      ) && (
+
+                        <span
+                          style={
+                            styles.fieldError
+                          }
+                        >
+                          10 à 20 caractères, avec
+                          lettres, chiffres et caractère
+                          spécial (@$!%*?&.#_-).
+                        </span>
+
+                      )}
+
+                  </div>
+
+                  {/* CONFIRM PASSWORD */}
+
+                  <div style={styles.inputGroup}>
+
+                    <label style={styles.label}>
+                      Confirmer le mot de passe
+                    </label>
+
+                    <input
+                      type="password"
+                      value={
+                        confirmPassword
+                      }
+                      onChange={(e) => {
+                        setConfirmPassword(
+                          e.target.value
+                        );
+
+                        setError("");
+                        setMessage("");
+                      }}
+                      required
+                      maxLength={20}
+                      autoComplete="new-password"
+                      style={styles.input}
+                      placeholder="••••••••"
+                    />
+
+                    {confirmPassword &&
+                      formData.password !==
+                        confirmPassword && (
+
+                        <span
+                          style={
+                            styles.fieldError
+                          }
+                        >
+                          Les mots de passe ne
+                          correspondent pas.
+                        </span>
+
+                      )}
+
+                  </div>
+
                   {/* =================================================
                       RECONNAISSANCE FACIALE
                   ================================================= */}
@@ -940,8 +1699,12 @@ function Register() {
 
                       <button
                         type="button"
-                        onClick={openCamera}
-                        disabled={isScanning}
+                        onClick={
+                          openCamera
+                        }
+                        disabled={
+                          isScanning
+                        }
                         style={{
                           ...styles.cameraButton,
 
@@ -957,7 +1720,11 @@ function Register() {
                         }}
                       >
 
-                        <span style={styles.cameraIcon}>
+                        <span
+                          style={
+                            styles.cameraIcon
+                          }
+                        >
                           📷
                         </span>
 
@@ -1018,15 +1785,29 @@ function Register() {
                         devant la caméra
                       </div>
 
-                      <video
-                        ref={videoRef}
-                        autoPlay
-                        playsInline
-                        muted
+                      <div
                         style={
-                          styles.videoPreview
+                          styles.cameraPreviewContainer
                         }
-                      />
+                      >
+
+                        <video
+                          ref={videoRef}
+                          autoPlay
+                          playsInline
+                          muted
+                          style={
+                            styles.videoPreview
+                          }
+                        />
+
+                        <div
+                          style={
+                            styles.faceFrame
+                          }
+                        />
+
+                      </div>
 
                       <div
                         style={
@@ -1078,395 +1859,19 @@ function Register() {
                       </div>
 
                     </div>
-
                   )}
 
-                  {/* =================================================
-                      PASSWORD
-                  ================================================= */}
+                  {/* ACTIONS */}
 
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Mot de passe
-                    </label>
-
-                    <input
-                      type="password"
-                      name="password"
-                      value={
-                        formData.password
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      maxLength={20}
-                      autoComplete="new-password"
-                      style={styles.input}
-                      placeholder="••••••••"
-                    />
-
-                    {formData.password &&
-                      !passwordRegex.test(
-                        formData.password
-                      ) && (
-
-                        <span
-                          style={
-                            styles.fieldError
-                          }
-                        >
-                          10 à 20 caractères,
-                          avec lettres, chiffres
-                          et caractère spécial
-                          (@$!%*?&.#_-).
-                        </span>
-
-                      )}
-
-                  </div>
-
-                  {/* =================================================
-                      CONFIRM PASSWORD
-                  ================================================= */}
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Confirmer le mot de passe
-                    </label>
-
-                    <input
-                      type="password"
-                      value={
-                        confirmPassword
-                      }
-                      onChange={(e) =>
-                        setConfirmPassword(
-                          e.target.value
-                        )
-                      }
-                      required
-                      maxLength={20}
-                      autoComplete="new-password"
-                      style={styles.input}
-                      placeholder="••••••••"
-                    />
-
-                    {confirmPassword &&
-                      formData.password !==
-                        confirmPassword && (
-
-                        <span
-                          style={
-                            styles.fieldError
-                          }
-                        >
-                          Les mots de passe ne
-                          correspondent pas.
-                        </span>
-
-                      )}
-
-                  </div>
-
-                  {/* SUIVANT */}
-
-                  <button
-                    type="button"
-                    onClick={
-                      handleNextStep
-                    }
-                    style={
-                      styles.primaryButton
-                    }
-                  >
-                    Continuer
-
-                  </button>
-
-                </>
-              )}
-
-              {/* =================================================
-                  INFORMATIONS ENTREPRISE
-              ================================================= */}
-
-              {formStep === 2 && (
-                <>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Raison sociale
-                    </label>
-
-                    <input
-                      type="text"
-                      name="raisonSociale"
-                      value={
-                        formData.raisonSociale
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Centre RC
-                    </label>
-
-                    <input
-                      type="text"
-                      name="centreRC"
-                      value={
-                        formData.centreRC
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      IFU
-                    </label>
-
-                    <input
-                      type="text"
-                      name="ifu"
-                      value={
-                        formData.ifu
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      N° d'enregistrement
-                    </label>
-
-                    <input
-                      type="text"
-                      name="numeroEnregistrement"
-                      value={
-                        formData.numeroEnregistrement
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      N° RC
-                    </label>
-
-                    <input
-                      type="text"
-                      name="numeroRC"
-                      value={
-                        formData.numeroRC
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Code PIN
-                    </label>
-
-                    <input
-                      type="text"
-                      name="codePIN"
-                      value={
-                        formData.codePIN
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Taxe professionnelle
-                    </label>
-
-                    <input
-                      type="text"
-                      name="taxeProfessionnelle"
-                      value={
-                        formData.taxeProfessionnelle
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      N° fichier DCE
-                    </label>
-
-                    <input
-                      type="text"
-                      name="numeroFichierDCE"
-                      value={
-                        formData.numeroFichierDCE
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      N° voie
-                    </label>
-
-                    <input
-                      type="text"
-                      name="numeroVoie"
-                      value={
-                        formData.numeroVoie
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Libellé voie
-                    </label>
-
-                    <input
-                      type="text"
-                      name="libelleVoie"
-                      value={
-                        formData.libelleVoie
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Code postal
-                    </label>
-
-                    <input
-                      type="text"
-                      name="codePostal"
-                      value={
-                        formData.codePostal
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  <div style={styles.inputGroup}>
-
-                    <label style={styles.label}>
-                      Localité
-                    </label>
-
-                    <input
-                      type="text"
-                      name="localite"
-                      value={
-                        formData.localite
-                      }
-                      onChange={
-                        handleInputChange
-                      }
-                      required
-                      style={styles.input}
-                    />
-
-                  </div>
-
-                  {/* =================================================
-                      ACTIONS
-                  ================================================= */}
-
-                  <div
-                    style={
-                      styles.formActions
-                    }
-                  >
+                  <div style={styles.formActions}>
 
                     <button
                       type="button"
-                      onClick={() => {
-                        setError("");
-                        setMessage("");
-                        setFormStep(1);
-                      }}
+                      onClick={
+                        handlePreviousStep
+                      }
                       style={
-                        styles.cancelCameraButton
+                        styles.secondaryButton
                       }
                     >
                       ← Retour
@@ -1474,9 +1879,13 @@ function Register() {
 
                     <button
                       type="submit"
-                      disabled={isLoading}
+                      disabled={
+                        isLoading
+                      }
                       style={{
                         ...styles.primaryButton,
+
+                        flex: 1,
 
                         opacity:
                           isLoading
@@ -1487,12 +1896,11 @@ function Register() {
                           isLoading
                             ? "not-allowed"
                             : "pointer",
-
-                        flex: 1,
                       }}
                     >
 
                       {isLoading ? (
+
                         <>
                           <span
                             style={
@@ -1502,12 +1910,21 @@ function Register() {
 
                           Envoi en cours...
                         </>
+
                       ) : (
+
                         <>
                           S'inscrire
 
-
+                          <span
+                            style={
+                              styles.buttonArrow
+                            }
+                          >
+                            →
+                          </span>
                         </>
+
                       )}
 
                     </button>
@@ -1626,12 +2043,15 @@ function Register() {
                       type="text"
                       value={code}
                       onChange={(e) => {
+
                         const value =
                           e.target.value
                             .replace(/\D/g, "")
                             .slice(0, 6);
 
                         setCode(value);
+
+                        setError("");
                       }}
                       required
                       maxLength={6}
@@ -1649,7 +2069,9 @@ function Register() {
 
                   <button
                     type="submit"
-                    disabled={isLoading}
+                    disabled={
+                      isLoading
+                    }
                     style={{
                       ...styles.primaryButton,
 
@@ -1666,6 +2088,7 @@ function Register() {
                   >
 
                     {isLoading ? (
+
                       <>
                         <span
                           style={
@@ -1675,7 +2098,9 @@ function Register() {
 
                         Validation...
                       </>
+
                     ) : (
+
                       <>
                         Valider le code
 
@@ -1687,6 +2112,7 @@ function Register() {
                           →
                         </span>
                       </>
+
                     )}
 
                   </button>
@@ -1696,17 +2122,23 @@ function Register() {
                   <button
                     type="button"
                     onClick={() => {
+
                       setStep(1);
-                      setFormStep(1);
+
+                      setCurrentStep(3);
+
                       setCode("");
+
                       setError("");
+
                       setMessage("");
+
                     }}
                     style={
                       styles.retryButton
                     }
                   >
-                    ← Réessayer l'inscription
+                    ← Modifier mes informations
                   </button>
 
                 </form>
@@ -1760,6 +2192,7 @@ function Register() {
                     }
                   >
                     Se connecter maintenant
+
                     <span
                       style={
                         styles.buttonArrow
@@ -1767,14 +2200,13 @@ function Register() {
                     >
                       →
                     </span>
+
                   </button>
 
                 </div>
-
               )}
 
             </div>
-
           )}
 
           {/* ====================================================
@@ -1809,13 +2241,63 @@ function Register() {
 
       </div>
 
+      {/* ========================================================
+          RESPONSIVE + ANIMATION
+      ======================================================== */}
+
+      <style>
+        {`
+
+          @keyframes registerSpin {
+            from {
+              transform: rotate(0deg);
+            }
+
+            to {
+              transform: rotate(360deg);
+            }
+          }
+
+          input:focus {
+            border-color: #00438B !important;
+
+            box-shadow:
+              0 0 0 3px rgba(0,67,139,0.08);
+
+            background-color:
+              #ffffff !important;
+          }
+
+          button:hover {
+            filter: brightness(1.04);
+          }
+
+          @media (max-width: 1000px) {
+
+            .register-left-section {
+              display: none !important;
+            }
+
+          }
+
+          @media (max-width: 700px) {
+
+            .register-right-section {
+              padding: 30px 20px !important;
+            }
+
+          }
+
+        `}
+      </style>
+
     </div>
   );
 }
 
 /* ==============================================================
    STYLES
-================================================================ */
+============================================================== */
 
 const styles = {
 
@@ -1833,6 +2315,7 @@ const styles = {
     minHeight: "100vh",
 
     margin: 0,
+
     padding: 0,
 
     boxSizing: "border-box",
@@ -1879,9 +2362,11 @@ const styles = {
     position: "absolute",
 
     top: 0,
+
     left: 0,
 
     width: "100%",
+
     height: "100%",
 
     objectFit: "cover",
@@ -2169,7 +2654,7 @@ const styles = {
 
     textAlign: "center",
 
-    marginBottom: "30px",
+    marginBottom: "28px",
   },
 
   formTitle: {
@@ -2197,15 +2682,75 @@ const styles = {
   },
 
   /* ============================================================
-     STEPS
+     PROGRESS
   ============================================================ */
+
+  progressContainer: {
+    marginBottom: "28px",
+  },
+
+  progressTop: {
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "space-between",
+
+    marginBottom: "8px",
+  },
+
+  progressLabel: {
+    color: "#718096",
+
+    fontSize: "10px",
+
+    fontWeight: "700",
+
+    textTransform: "uppercase",
+
+    letterSpacing: "0.7px",
+  },
+
+  progressPercentage: {
+    color: "#00438B",
+
+    fontSize: "10px",
+
+    fontWeight: "800",
+  },
+
+  progressTrack: {
+    width: "100%",
+
+    height: "3px",
+
+    borderRadius: "20px",
+
+    backgroundColor: "#E2E8F0",
+
+    overflow: "hidden",
+
+    marginBottom: "18px",
+  },
+
+  progressFill: {
+    height: "100%",
+
+    borderRadius: "20px",
+
+    background:
+      "linear-gradient(90deg, #00438B, #0065B3)",
+
+    transition:
+      "width 0.35s ease",
+  },
 
   stepsContainer: {
     display: "flex",
 
     alignItems: "center",
 
-    marginBottom: "28px",
+    width: "100%",
   },
 
   stepItem: {
@@ -2214,12 +2759,20 @@ const styles = {
     alignItems: "center",
 
     gap: "8px",
+
+    padding: 0,
+
+    border: "none",
+
+    background: "transparent",
+
+    textAlign: "left",
   },
 
   stepCircle: {
-    width: "28px",
+    width: "29px",
 
-    height: "28px",
+    height: "29px",
 
     flexShrink: 0,
 
@@ -2231,9 +2784,16 @@ const styles = {
 
     justifyContent: "center",
 
-    fontSize: "11px",
+    backgroundColor: "#EDF2F7",
+
+    color: "#A0AEC0",
+
+    fontSize: "10px",
 
     fontWeight: "800",
+
+    transition:
+      "all 0.25s ease",
   },
 
   stepActive: {
@@ -2245,21 +2805,33 @@ const styles = {
       "0 5px 12px rgba(0,67,139,0.22)",
   },
 
-  stepInactive: {
-    backgroundColor: "#EDF2F7",
+  stepCompleted: {
+    backgroundColor: "#00438B",
 
-    color: "#A0AEC0",
+    color: "#ffffff",
   },
 
   stepText: {
-    fontSize: "10px",
+    display: "flex",
+
+    flexDirection: "column",
+
+    gap: "2px",
 
     color: "#A0AEC0",
 
+    fontSize: "9px",
+
     fontWeight: "600",
+
+    whiteSpace: "nowrap",
   },
 
   stepTextActive: {
+    color: "#00438B",
+  },
+
+  stepTextCompleted: {
     color: "#00438B",
   },
 
@@ -2268,38 +2840,109 @@ const styles = {
 
     height: "1px",
 
-    margin: "0 12px",
+    margin:
+      "0 10px",
 
     backgroundColor: "#E2E8F0",
+
+    transition:
+      "background-color 0.3s ease",
+  },
+
+  stepLineActive: {
+    backgroundColor: "#00438B",
   },
 
   /* ============================================================
-     SUB STEP
+     STEP HEADER
   ============================================================ */
 
-  subStepTitle: {
+  stepHeader: {
+    marginBottom: "20px",
+
+    paddingBottom: "12px",
+
+    borderBottom:
+      "1px solid #EDF2F7",
+  },
+
+  stepKicker: {
+    color: "#F5B719",
+
+    fontSize: "10px",
+
+    fontWeight: "800",
+
+    letterSpacing: "1.5px",
+  },
+
+  stepTitle: {
+    margin:
+      "5px 0 4px",
+
+    color: "#102A43",
+
+    fontSize: "20px",
+
+    fontWeight: "750",
+  },
+
+  stepDescription: {
+    margin: 0,
+
+    color: "#718096",
+
+    fontSize: "11px",
+
+    lineHeight: "1.5",
+  },
+
+  /* ============================================================
+     OTP STEP
+  ============================================================ */
+
+  otpStepIndicator: {
     display: "flex",
 
     alignItems: "center",
 
-    justifyContent: "space-between",
+    justifyContent: "center",
 
-    marginBottom: "20px",
+    gap: "10px",
 
-    paddingBottom: "10px",
+    marginBottom: "25px",
 
-    borderBottom:
-      "1px solid #EDF2F7",
+    padding: "13px",
 
-    color: "#A0AEC0",
+    borderRadius: "10px",
 
-    fontSize: "10px",
+    background:
+      "rgba(0,67,139,0.05)",
 
-    fontWeight: "700",
+    border:
+      "1px solid rgba(0,67,139,0.09)",
+  },
 
-    textTransform: "uppercase",
+  otpStepCircle: {
+    width: "30px",
 
-    letterSpacing: "0.7px",
+    height: "30px",
+
+    borderRadius: "50%",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    backgroundColor: "#00438B",
+
+    color: "#ffffff",
+
+    fontSize: "12px",
+
+    fontWeight: "800",
   },
 
   /* ============================================================
@@ -2379,7 +3022,7 @@ const styles = {
   ============================================================ */
 
   inputGroup: {
-    marginBottom: "19px",
+    marginBottom: "18px",
 
     textAlign: "left",
   },
@@ -2464,7 +3107,7 @@ const styles = {
   },
 
   /* ============================================================
-     PRIMARY BUTTON
+     BUTTONS
   ============================================================ */
 
   primaryButton: {
@@ -2502,10 +3145,48 @@ const styles = {
       "all 0.25s ease",
   },
 
+  secondaryButton: {
+    minHeight: "48px",
+
+    padding:
+      "0 17px",
+
+    display: "flex",
+
+    alignItems: "center",
+
+    justifyContent: "center",
+
+    border:
+      "1px solid #E2E8F0",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#EDF2F7",
+
+    color: "#4A5568",
+
+    fontSize: "12px",
+
+    fontWeight: "600",
+
+    cursor: "pointer",
+  },
+
   buttonArrow: {
     fontSize: "18px",
 
     lineHeight: "1",
+  },
+
+  formActions: {
+    display: "flex",
+
+    alignItems: "center",
+
+    gap: "10px",
+
+    marginTop: "8px",
   },
 
   spinner: {
@@ -2523,42 +3204,6 @@ const styles = {
 
     animation:
       "registerSpin 0.8s linear infinite",
-  },
-
-  /* ============================================================
-     REGISTER PROMPT
-  ============================================================ */
-
-  registerPromptContainer: {
-    marginTop: "22px",
-
-    textAlign: "center",
-  },
-
-  registerPromptText: {
-    color: "#718096",
-
-    fontSize: "12px",
-  },
-
-  registerLinkButton: {
-    marginLeft: "5px",
-
-    padding: 0,
-
-    border: "none",
-
-    background: "none",
-
-    color: "#00438B",
-
-    fontSize: "12px",
-
-    fontWeight: "700",
-
-    cursor: "pointer",
-
-    textDecoration: "underline",
   },
 
   /* ============================================================
@@ -2653,7 +3298,7 @@ const styles = {
   },
 
   /* ============================================================
-     CAMERA MODAL
+     CAMERA
   ============================================================ */
 
   cameraModal: {
@@ -2684,6 +3329,18 @@ const styles = {
     textAlign: "center",
   },
 
+  cameraPreviewContainer: {
+    position: "relative",
+
+    width: "100%",
+
+    overflow: "hidden",
+
+    borderRadius: "10px",
+
+    backgroundColor: "#020617",
+  },
+
   videoPreview: {
     display: "block",
 
@@ -2699,6 +3356,32 @@ const styles = {
 
     objectPosition: "center",
 
+    transform: "scaleX(-1)",
+  },
+
+  faceFrame: {
+    position: "absolute",
+
+    top: "50%",
+
+    left: "50%",
+
+    width: "145px",
+
+    height: "185px",
+
+    transform:
+      "translate(-50%, -50%)",
+
+    border:
+      "2px solid rgba(255,255,255,0.80)",
+
+    borderRadius: "50%",
+
+    pointerEvents: "none",
+
+    boxShadow:
+      "0 0 0 9999px rgba(0,0,0,0.08)",
   },
 
   cameraActions: {
@@ -2754,17 +3437,39 @@ const styles = {
   },
 
   /* ============================================================
-     FORM ACTIONS
+     REGISTER PROMPT
   ============================================================ */
 
-  formActions: {
-    display: "flex",
+  registerPromptContainer: {
+    marginTop: "22px",
 
-    alignItems: "center",
+    textAlign: "center",
+  },
 
-    gap: "10px",
+  registerPromptText: {
+    color: "#718096",
 
-    marginTop: "10px",
+    fontSize: "12px",
+  },
+
+  registerLinkButton: {
+    marginLeft: "5px",
+
+    padding: 0,
+
+    border: "none",
+
+    background: "none",
+
+    color: "#00438B",
+
+    fontSize: "12px",
+
+    fontWeight: "700",
+
+    cursor: "pointer",
+
+    textDecoration: "underline",
   },
 
   /* ============================================================
@@ -2947,57 +3652,5 @@ const styles = {
   },
 };
 
-/* ==============================================================
-   ANIMATION + INPUT FOCUS
-================================================================ */
-
-if (
-  typeof document !== "undefined" &&
-  !document.getElementById(
-    "register-animation-style"
-  )
-) {
-  const styleElement =
-    document.createElement("style");
-
-  styleElement.id =
-    "register-animation-style";
-
-  styleElement.innerHTML = `
-
-    @keyframes registerSpin {
-
-      from {
-        transform: rotate(0deg);
-      }
-
-      to {
-        transform: rotate(360deg);
-      }
-
-    }
-
-    input:focus {
-
-      border-color: #00438B !important;
-
-      box-shadow:
-        0 0 0 3px rgba(0,67,139,0.08);
-
-      background-color:
-        #ffffff !important;
-
-    }
-
-    button:hover {
-      filter: brightness(1.04);
-    }
-
-  `;
-
-  document.head.appendChild(
-    styleElement
-  );
-}
-
 export default Register;
+
